@@ -31,10 +31,12 @@ import {
 import { useModalAnimationType } from '@/hooks/use-reduced-motion';
 import type { SharedDeckPayload } from "@/services/decks/share-code";
 import { fetchSharedDeck, ShortDeckShareError } from "@/services/decks/short-share";
+import { translateNow, getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 import type { PersonalDeck } from "@/types/models";
 
 export default function Decks() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const modalAnimation = useModalAnimationType();
@@ -64,7 +66,7 @@ export default function Decks() {
   useFocusEffect(load);
   const create = async () => {
     if (!name.trim()) {
-      Alert.alert("Thiếu tên bộ từ", "Hãy đặt một tên dễ nhớ.");
+      Alert.alert(tr("Thiếu tên bộ từ"), tr("Hãy đặt một tên dễ nhớ."));
       return;
     }
     setSaving(true);
@@ -74,7 +76,7 @@ export default function Decks() {
       setCreateModalVisible(false);
       router.push(`/decks/${id}` as Href);
     } catch {
-      Alert.alert("Chưa tạo được bộ từ", "Dữ liệu vẫn được giữ nguyên. Vui lòng thử lại.");
+      Alert.alert(tr("Chưa tạo được bộ từ"), tr("Dữ liệu vẫn được giữ nguyên. Vui lòng thử lại."));
     } finally {
       setSaving(false);
     }
@@ -87,7 +89,7 @@ export default function Decks() {
       setDecks((current) => current.filter((item) => item.id !== deck.id));
       setDeletedCount((count) => count + 1);
     } catch {
-      Alert.alert("Chưa thể xóa bộ từ", "Vui lòng thử lại sau.");
+      Alert.alert(tr("Chưa thể xóa bộ từ"), tr("Vui lòng thử lại sau."));
     } finally {
       setDeletingId(null);
     }
@@ -95,12 +97,12 @@ export default function Decks() {
   const confirmArchive = (deck: PersonalDeck) => {
     if (deletingId) return;
     Alert.alert(
-      `Xóa “${deck.name}”?`,
-      "Bộ từ sẽ được chuyển vào thùng rác. Các từ và lịch ôn vẫn được giữ để khôi phục.",
+      tr("Xóa “{value1}”?", { value1: deck.name }),
+      tr("Bộ từ sẽ được chuyển vào thùng rác. Các từ và lịch ôn vẫn được giữ để khôi phục."),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: tr("Hủy"), style: "cancel" },
         {
-          text: "Đưa vào thùng rác",
+          text: tr("Đưa vào thùng rác"),
           style: "destructive",
           onPress: () => void archive(deck),
         },
@@ -148,12 +150,12 @@ export default function Decks() {
   };
   return (
     <Screen
-      title="Bộ từ riêng"
+      title={tr("Bộ từ riêng")}
       hideTitle
-      subtitle="Tự chọn từ cần học, sửa nghĩa theo ngữ cảnh của bạn và ôn bằng lịch cấp nhớ."
+      subtitle={tr("Tự chọn từ cần học, sửa nghĩa theo ngữ cảnh của bạn và ôn bằng lịch cấp nhớ.")}
     >
       <PrimaryButton
-        label="＋  Tạo bộ từ mới"
+        label={tr("＋  Tạo bộ từ mới")}
         onPress={() => setCreateModalVisible(true)}
       />
       <View style={styles.secondaryActions}>
@@ -164,7 +166,7 @@ export default function Decks() {
         >
           <Ionicons name="trash-outline" size={18} color={theme.primaryText} />
           <Text style={styles.secondaryActionText} numberOfLines={1}>
-            {deletedCount ? `Thùng rác (${deletedCount})` : "Thùng rác"}
+            {deletedCount ? tr("Thùng rác ({value1})", { value1: deletedCount }) : tr("Thùng rác")}
           </Text>
         </Pressable>
         <Pressable
@@ -173,7 +175,7 @@ export default function Decks() {
           style={({ pressed }) => [styles.secondaryAction, pressed && styles.actionPressed]}
         >
           <Ionicons name="people-outline" size={19} color={theme.primaryText} />
-          <Text style={styles.secondaryActionText} numberOfLines={1}>Thêm bộ bạn bè</Text>
+          <Text style={styles.secondaryActionText} numberOfLines={1}>{tr("Thêm bộ bạn bè")}</Text>
         </Pressable>
       </View>
       {decks.length ? (
@@ -182,7 +184,7 @@ export default function Decks() {
             <Pressable
               style={styles.deckMain}
               accessibilityRole="button"
-              accessibilityLabel={`Mở bộ ${deck.name}, ${deck.wordCount} từ, ${deck.dueCount} đến hạn`}
+              accessibilityLabel={tr("Mở bộ {value1}, {value2} từ, {value3} đến hạn", { value1: deck.name, value2: deck.wordCount, value3: deck.dueCount })}
               onPress={() => router.push(`/decks/${deck.id}` as Href)}
             >
               <View
@@ -192,9 +194,7 @@ export default function Decks() {
               </View>
               <View style={styles.copy}>
                 <Text style={styles.name}>{deck.name}</Text>
-                <Text style={styles.meta}>
-                  {deck.wordCount} từ · {deck.dueCount} đến hạn
-                </Text>
+                <Text style={styles.meta}>{tr("{value1} từ · {value2} đến hạn", { value1: deck.wordCount, value2: deck.dueCount })}</Text>
               </View>
               <Ionicons
                 name="chevron-forward"
@@ -204,13 +204,13 @@ export default function Decks() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Tùy chọn bộ ${deck.name}`}
-              accessibilityHint="Mở bộ từ hoặc chuyển bộ từ vào thùng rác để có thể khôi phục sau."
+              accessibilityLabel={tr("Tùy chọn bộ {value1}", { value1: deck.name })}
+              accessibilityHint={tr("Mở bộ từ hoặc chuyển bộ từ vào thùng rác để có thể khôi phục sau.")}
               disabled={deletingId !== null}
-              onPress={() => Alert.alert(`Bộ từ: ${deck.name}`, "Chọn một thao tác.", [
-                { text: "Mở bộ từ", onPress: () => router.push(`/decks/${deck.id}` as Href) },
-                { text: "Đưa vào thùng rác", style: "destructive", onPress: () => confirmArchive(deck) },
-                { text: "Đóng", style: "cancel" },
+              onPress={() => Alert.alert(translateNow("Bộ từ: {value1}", { value1: (deck.name) }), translateNow("Chọn một thao tác."), [
+                { text: translateNow("Mở bộ từ"), onPress: () => router.push(`/decks/${deck.id}` as Href) },
+                { text: translateNow("Đưa vào thùng rác"), style: "destructive", onPress: () => confirmArchive(deck) },
+                { text: translateNow("Đóng"), style: "cancel" },
               ])}
               style={({ pressed }) => [
                 styles.moreButton,
@@ -231,7 +231,7 @@ export default function Decks() {
           icon="册"
           variant="vocabulary"
           scene="deck"
-          title="Chưa có bộ từ riêng"
+          title={tr("Chưa có bộ từ riêng")}
           message="Tạo bộ đầu tiên rồi thêm những từ thực sự hữu ích với bạn."
         />
       )}
@@ -243,26 +243,26 @@ export default function Decks() {
       >
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalBackdrop}>
           <View style={[cardStyle, styles.modalCard]}>
-            <Text style={styles.modalTitle}>Tạo bộ từ mới</Text>
-            <Text style={styles.modalDescription}>Đặt tên trước, bạn có thể thêm từ ngay sau đó.</Text>
+            <Text style={styles.modalTitle}>{tr("Tạo bộ từ mới")}</Text>
+            <Text style={styles.modalDescription}>{tr("Đặt tên trước, bạn có thể thêm từ ngay sau đó.")}</Text>
             <TextInput
               returnKeyType="done"
               value={name}
               onChangeText={setName}
               onSubmitEditing={() => void create()}
-              placeholder="Ví dụ: Tiếng Trung công việc"
+              placeholder={tr("Ví dụ: Tiếng Trung công việc")}
               placeholderTextColor={theme.textMuted}
               style={styles.input}
             />
             <View style={styles.modalActions}>
               <PrimaryButton
                 variant="secondary"
-                label="Hủy"
+                label={tr("Hủy")}
                 onPress={() => { setCreateModalVisible(false); setName(""); }}
                 style={styles.modalAction}
               />
               <PrimaryButton
-                label="Tạo bộ từ"
+                label={tr("Tạo bộ từ")}
                 loading={saving}
                 disabled={!name.trim()}
                 onPress={() => void create()}
@@ -280,10 +280,8 @@ export default function Decks() {
       >
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalBackdrop}>
           <ScrollView style={styles.importScroll} contentContainerStyle={[cardStyle, styles.modalCard]} keyboardShouldPersistTaps="handled">
-            <Text style={styles.modalTitle}>Nhập mã bộ từ</Text>
-            <Text style={styles.modalDescription}>
-              Nhập mã 8 ký tự từ nút “Chia sẻ” của bộ từ. Mã mới có thể kèm tiến độ học.
-            </Text>
+            <Text style={styles.modalTitle}>{tr("Nhập mã bộ từ")}</Text>
+            <Text style={styles.modalDescription}>{tr("Nhập mã 8 ký tự từ nút “Chia sẻ” của bộ từ. Mã mới có thể kèm tiến độ học.")}</Text>
             <TextInput
               autoCapitalize="characters"
               autoCorrect={false}
@@ -292,38 +290,36 @@ export default function Decks() {
               value={friendCode}
               editable={!importingFriendDeck}
               onChangeText={(value) => { setFriendCode(value); setFriendPayload(null); setFriendError(""); }}
-              placeholder="Ví dụ: K7M9X2QF"
+              placeholder={tr("Ví dụ: K7M9X2QF")}
               placeholderTextColor={theme.textMuted}
               style={styles.shareCodeInput}
             />
             {friendPayload ? <>
               <Text style={styles.modalTitle}>{friendPayload.name}</Text>
-              <Text style={styles.modalDescription}>{friendPayload.words.length} từ{friendPayload.version === 2
-                ? ` · ${friendPayload.words.filter((word) => word.progress?.studied).length} đã học/đã biết`
-                : " · Mã này chỉ chứa từ vựng, không có tiến độ của người gửi."}</Text>
+              <Text style={styles.modalDescription}>{tr("{value1} từ{value2}", { value1: friendPayload.words.length, value2: friendPayload.version === 2
+                ? tr(" · {value1} đã học/đã biết", { value1: (friendPayload.words.filter((word) => word.progress?.studied).length) })
+                : tr(" · Mã này chỉ chứa từ vựng, không có tiến độ của người gửi.") })}</Text>
               {friendPayload.version === 2 ? <>
-                <Text style={styles.modalDescription}>Tiến độ lúc {new Date(friendPayload.snapshotAt!).toLocaleString("vi-VN")}. Hai máy học độc lập sau khi nhập.</Text>
+                <Text style={styles.modalDescription}>{tr("Tiến độ lúc {value1}. Hai máy học độc lập sau khi nhập.", { value1: new Date(friendPayload.snapshotAt!).toLocaleString(getIntlLocale()) })}</Text>
                 <View style={styles.shareToggle}>
-                  <Text style={[styles.modalDescription, { flex: 1 }]}>Nhập kèm tiến độ người chia sẻ</Text>
-                  <Switch accessibilityLabel="Nhập kèm tiến độ người chia sẻ" value={restoreFriendProgress}
+                  <Text style={[styles.modalDescription, { flex: 1 }]}>{tr("Nhập kèm tiến độ người chia sẻ")}</Text>
+                  <Switch accessibilityLabel={tr("Nhập kèm tiến độ người chia sẻ")} value={restoreFriendProgress}
                     disabled={importingFriendDeck} onValueChange={setRestoreFriendProgress} />
                 </View>
-                <Text style={[styles.modalDescription, restoreFriendProgress && { color: theme.error }]}>{restoreFriendProgress
-                  ? "Tiến độ các từ trong mã sẽ thay thế tiến độ đang có, kể cả khi từ nằm trong bộ khác. Không nhập XP, ghi chú hoặc lịch sử từng lượt ôn."
-                  : "Chỉ thêm từ vựng; giữ tiến độ đang có trên máy này."}</Text>
+                <Text style={[styles.modalDescription, restoreFriendProgress && { color: theme.error }]}>{restoreFriendProgress ? tr("Tiến độ các từ trong mã sẽ thay thế tiến độ đang có, kể cả khi từ nằm trong bộ khác. Không nhập XP, ghi chú hoặc lịch sử từng lượt ôn.") : tr("Chỉ thêm từ vựng; giữ tiến độ đang có trên máy này.")}</Text>
               </> : null}
             </> : null}
             {friendError ? <Text accessibilityRole="alert" style={{ color: theme.error }}>{friendError}</Text> : null}
             <View style={styles.modalActions}>
               <PrimaryButton
                 variant="secondary"
-                label="Hủy"
+                label={tr("Hủy")}
                 disabled={importingFriendDeck}
                 onPress={() => { setFriendModalVisible(false); setFriendCode(""); setFriendPayload(null); }}
                 style={styles.modalAction}
               />
               <PrimaryButton
-                label={friendPayload ? friendPayload.version === 2 && restoreFriendProgress ? "Nhập kèm tiến độ" : "Thêm bộ từ" : "Xem trước bộ từ"}
+                label={friendPayload ? friendPayload.version === 2 && restoreFriendProgress ? tr("Nhập kèm tiến độ") : tr("Thêm bộ từ") : tr("Xem trước bộ từ")}
                 loading={importingFriendDeck}
                 disabled={!friendCode.trim()}
                 onPress={() => void (friendPayload ? addFriendDeck() : previewFriendDeck())}

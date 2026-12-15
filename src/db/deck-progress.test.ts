@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getDeckShareProgress, resetDeckProgress } from "./deck-progress";
 import { createLegacyDatabase, expoAdapter } from "./fixtures/legacy_database";
 import { migrateDatabaseSchema } from "./migrations";
-import { copyVocabularyBatchToDeck, createPersonalDeck, getDeckVocabulary, getDueVocabulary, getProgress, importSharedDeck, startLearningWord } from "./repository";
+import { copyVocabularyBatchToDeck, createPersonalDeck, getDeckVocabulary, getDueVocabulary, getProgress, importSharedDeck, startLearningWord, toggleFavorite } from "./repository";
 
 import { createSharedDeckPayload, decodeDeckShareCode, encodeDeckShareCode } from "@/services/decks/share-code";
 
@@ -18,6 +18,19 @@ async function snapshot(db: ReturnType<typeof expoAdapter>) {
   const words = await getDeckVocabulary(db, "deck-1");
   return createSharedDeckPayload({ name: "Chuyển máy" }, words, await getDeckShareProgress(db, "deck-1"));
 }
+
+it("toggles a bookmark for an unstudied word without enrolling it for review", async () => {
+  const { db, sqlite } = await fixture();
+  try {
+    const id = "hsk-1-ni";
+    expect(await getProgress(db, id)).toBeNull();
+    expect(await toggleFavorite(db, id)).toBe(true);
+    expect(await getProgress(db, id)).toMatchObject({ status: "NEW", studied: false, memoryLevel: 0, isFavorite: true });
+    expect((await getDueVocabulary(db)).some(word => word.id === id)).toBe(false);
+    expect(await toggleFavorite(db, id)).toBe(false);
+    expect(await getProgress(db, id)).toMatchObject({ status: "NEW", studied: false, memoryLevel: 0, isFavorite: false });
+  } finally { sqlite.close(); }
+});
 
 describe("deck progress transfer and reset against real SQLite", () => {
   it("restores by word identity on another database, with the original due date and no source writes or XP", async () => {

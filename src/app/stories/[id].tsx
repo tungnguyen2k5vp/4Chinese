@@ -11,6 +11,7 @@ import { getStoryDraftPreview, type StoryDraft } from '@/data/stories-v5';
 import { getStory, getStoryQuestions, recordStoryQuiz, splitStorySentences, type Story, type StoryQuestion } from '@/db/stories';
 import { useModalAnimationType } from '@/hooks/use-reduced-motion';
 import { speakChinese, stopChineseSpeech } from '@/services/audio/chinese-speech';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useAppStore } from '@/stores/app-store';
 import { useThemeStyles } from '@/theme/ThemeProvider';
 import type { ThemeTokens } from '@/theme/tokens';
@@ -22,6 +23,7 @@ export default function StoryDetailScreen() {
 }
 
 function StoryDetail({ id, preview }: { id: string; preview: boolean }) {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const styles = useThemeStyles(createStyles);
   const modalAnimation = useModalAnimationType();
@@ -110,66 +112,65 @@ function StoryDetail({ id, preview }: { id: string; preview: boolean }) {
     finally { submission.current = false; if (focused.current) setSaving(false); }
   };
 
-  return <Screen title={draft?.title ?? story?.title ?? 'Truyện'} subtitle={preview ? 'Xem trước bản nháp · không lưu tiến độ' : 'Đọc từng câu, nghe và kiểm tra đọc hiểu.'}>
-    {loading ? <Text accessibilityLiveRegion="polite" style={styles.note}>Đang mở truyện…</Text> : null}
-    {error ? <><Text accessibilityRole="alert" style={styles.note}>{error}</Text><PrimaryButton label="Thử mở lại" onPress={() => setRetry((value) => value + 1)} /></> : null}
+  return <Screen title={((draft?.title) ?? (story?.title)) ?? (tr("Truyện"))} subtitle={preview ? tr("Xem trước bản nháp · không lưu tiến độ") : tr("Đọc từng câu, nghe và kiểm tra đọc hiểu.")}>
+    {loading ? <Text accessibilityLiveRegion="polite" style={styles.note}>{tr("Đang mở truyện…")}</Text> : null}
+    {error ? <><Text accessibilityRole="alert" style={styles.note}>{error}</Text><PrimaryButton label={tr("Thử mở lại")} onPress={() => setRetry((value) => value + 1)} /></> : null}
     {!loading && !error ? <>
       <View style={styles.readingFrame}><StoryCover storyId={id} level={story?.hsk_level ?? draft?.level ?? '1'} /></View>
       <Text style={styles.note}>{draft?.description ?? story?.description}</Text>
-      <Text style={styles.note}>Mức ước tính {draft?.level ?? story?.hsk_level} · không phải chứng nhận HSK chính thức.</Text>
-      {preview ? <Text accessibilityRole="alert" style={styles.notice}>AI hỗ trợ · DRAFT / UNREVIEWED. Chưa có thẩm định độc lập; không xuất bản, không nhận XP và không lưu tiến độ.</Text> : null}
-      {draft ? <View style={styles.section}><Text style={styles.title}>Mục tiêu đọc</Text>
-        <Text style={styles.note}>Từ: {draft.targetWords.join(' · ')}</Text><Text style={styles.note}>Ngữ pháp: {draft.grammarTargets.join(' · ')}</Text>
-        <PrimaryButton variant="ghost" label={showPinyin ? 'Ẩn pinyin' : 'Hiện pinyin'} onPress={() => setShowPinyin((value) => !value)} />
-        <PrimaryButton variant="ghost" label={showVi ? 'Ẩn bản dịch tiếng Việt' : 'Hiện bản dịch tiếng Việt'} onPress={() => setShowVi((value) => !value)} />
+      <Text style={styles.note}>{tr("Mức ước tính {value1} · không phải chứng nhận HSK chính thức.", { value1: draft?.level ?? story?.hsk_level })}</Text>
+      {preview ? <Text accessibilityRole="alert" style={styles.notice}>{tr("AI hỗ trợ · DRAFT / UNREVIEWED. Chưa có thẩm định độc lập; không xuất bản, không nhận XP và không lưu tiến độ.")}</Text> : null}
+      {draft ? <View style={styles.section}><Text style={styles.title}>{tr("Mục tiêu đọc")}</Text>
+        <Text style={styles.note}>{tr("Từ: {value1}", { value1: draft.targetWords.join(' · ') })}</Text><Text style={styles.note}>{tr("Ngữ pháp: {value1}", { value1: draft.grammarTargets.join(' · ') })}</Text>
+        <PrimaryButton variant="ghost" label={showPinyin ? tr("Ẩn pinyin") : tr("Hiện pinyin")} onPress={() => setShowPinyin((value) => !value)} />
+        <PrimaryButton variant="ghost" label={showVi ? tr("Ẩn bản dịch tiếng Việt") : tr("Hiện bản dịch tiếng Việt")} onPress={() => setShowVi((value) => !value)} />
       </View> : null}
       <View style={[styles.section, styles.player]}>
-        <View style={styles.playerHeader}><View style={{ flex: 1, gap: 3 }}><Text style={styles.title}>Nghe truyện</Text><Text style={styles.note}>Câu {sentenceIndex + 1}/{sentences.length} · giọng đọc máy trên thiết bị</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt âm thanh truyện" onPress={() => setAudioSettingsOpen(true)} style={styles.settingsButton}><Text style={styles.settingsText}>⚙</Text></Pressable></View>
-        {!(settings?.soundEnabled ?? true) ? <Text style={styles.note}>Âm thanh đang tắt trong cài đặt học.</Text> : null}
-        <Text numberOfLines={2} style={styles.playerSentence}>{sentences[sentenceIndex]?.hanzi ?? 'Chưa có câu để phát'}</Text>
-        <View style={styles.row}><PrimaryButton style={styles.flex} variant="secondary" label="Câu trước" disabled={sentenceIndex === 0} onPress={() => { stop(); setSentenceIndex((index) => index - 1); }} />
-          <PrimaryButton style={styles.flex} label={speaking ? 'Dừng' : 'Phát câu'} disabled={!sentences.length || !(settings?.soundEnabled ?? true)} onPress={() => speaking ? stop() : void play(sentenceIndex)} />
-          <PrimaryButton style={styles.flex} variant="secondary" label="Câu sau" disabled={sentenceIndex + 1 >= sentences.length} onPress={() => { stop(); setSentenceIndex((index) => index + 1); }} /></View>
+        <View style={styles.playerHeader}><View style={{ flex: 1, gap: 3 }}><Text style={styles.title}>{tr("Nghe truyện")}</Text><Text style={styles.note}>{tr("Câu {value1}/{value2} · giọng đọc máy trên thiết bị", { value1: sentenceIndex + 1, value2: sentences.length })}</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr("Cài đặt âm thanh truyện")} onPress={() => setAudioSettingsOpen(true)} style={styles.settingsButton}><Text style={styles.settingsText}>⚙</Text></Pressable></View>
+        {!(settings?.soundEnabled ?? true) ? <Text style={styles.note}>{tr("Âm thanh đang tắt trong cài đặt học.")}</Text> : null}
+        <Text numberOfLines={2} style={styles.playerSentence}>{sentences[sentenceIndex]?.hanzi ?? tr("Chưa có câu để phát")}</Text>
+        <View style={styles.row}><PrimaryButton style={styles.flex} variant="secondary" label={tr("Câu trước")} disabled={sentenceIndex === 0} onPress={() => { stop(); setSentenceIndex((index) => index - 1); }} />
+          <PrimaryButton style={styles.flex} label={speaking ? tr("Dừng") : tr("Phát câu")} disabled={!sentences.length || !(settings?.soundEnabled ?? true)} onPress={() => speaking ? stop() : void play(sentenceIndex)} />
+          <PrimaryButton style={styles.flex} variant="secondary" label={tr("Câu sau")} disabled={sentenceIndex + 1 >= sentences.length} onPress={() => { stop(); setSentenceIndex((index) => index + 1); }} /></View>
         {audioMessage ? <Text accessibilityRole="alert" style={styles.note}>{audioMessage}</Text> : null}
       </View>
       {sentences.map((sentence, index) => <View key={index} style={styles.section}>
-        <Text style={styles.note}>{index + 1}{index === sentenceIndex ? ' · Câu đang chọn' : ''}</Text>
+        <Text style={styles.note}>{index + 1}{index === sentenceIndex ? tr(" · Câu đang chọn") : ''}</Text>
         <Text selectable style={styles.hanzi}>{sentence.hanzi}</Text>
         {showPinyin && sentence.pinyin ? <Text selectable style={styles.note}>{sentence.pinyin}</Text> : null}
         {showVi && sentence.translationVi ? <Text selectable style={styles.note}>{sentence.translationVi}</Text> : null}
-        <PrimaryButton variant="secondary" label={`Nghe câu ${index + 1}`} disabled={!(settings?.soundEnabled ?? true)} onPress={() => void play(index)} />
+        <PrimaryButton variant="secondary" label={tr("Nghe câu {value1}", { value1: index + 1 })} disabled={!(settings?.soundEnabled ?? true)} onPress={() => void play(index)} />
       </View>)}
-      {!preview ? <><PrimaryButton variant="secondary" label="Tra từ trong trình đọc" onPress={() => { stop(); router.push(`/reader?storyId=${id}` as Href); }} />
-        {questions.length > 1 ? <Text style={styles.note}>Trình đọc cũ chỉ hỗ trợ một câu hỏi. Hãy làm toàn bộ bài đọc hiểu tại trang truyện này để lưu tiến độ.</Text> : null}</> : null}
-      <Text style={styles.title}>Kiểm tra đọc hiểu · {questions.length} câu</Text>
+      {!preview ? <><PrimaryButton variant="secondary" label={tr("Tra từ trong trình đọc")} onPress={() => { stop(); router.push(`/reader?storyId=${id}` as Href); }} />
+        {questions.length > 1 ? <Text style={styles.note}>{tr("Trình đọc cũ chỉ hỗ trợ một câu hỏi. Hãy làm toàn bộ bài đọc hiểu tại trang truyện này để lưu tiến độ.")}</Text> : null}</> : null}
+      <Text style={styles.title}>{tr("Kiểm tra đọc hiểu · {value1} câu", { value1: questions.length })}</Text>
       {questions.map((question, index) => <View key={question.id} style={styles.section}>
         <Text style={styles.title}>{index + 1}. {question.prompt_vi}</Text>
         {(JSON.parse(question.choices_json) as string[]).map((choice, choiceIndex) => <PrimaryButton key={choiceIndex}
           variant={answers[question.id] === choiceIndex ? 'primary' : 'secondary'}
-          label={`${choice}${answers[question.id] === choiceIndex ? ' · đã chọn' : ''}`} disabled={submitted || saving}
+          label={tr("{value1}{value2}", { value1: choice, value2: answers[question.id] === choiceIndex ? tr(" · đã chọn") : '' })} disabled={submitted || saving}
           onPress={() => setAnswers((previous) => ({ ...previous, [question.id]: choiceIndex }))} />)}
-        {submitted ? <Text style={styles.note}>{answers[question.id] === question.correct_index ? 'Đúng.' : 'Chưa đúng.'} Đáp án: {(JSON.parse(question.choices_json) as string[])[question.correct_index]}
-          {draft ? ` — ${draft.questions[index]!.explanationVi}` : ''}</Text> : null}
+        {submitted ? <Text style={styles.note}>{tr("{value1} Đáp án: {value2} {value3}", { value1: answers[question.id] === question.correct_index ? tr("Đúng.") : tr("Chưa đúng."), value2: (JSON.parse(question.choices_json) as string[])[question.correct_index], value3: draft ? ` — ${draft.questions[index]!.explanationVi}` : '' })}</Text> : null}
       </View>)}
       {saveError ? <Text accessibilityRole="alert" style={styles.note}>{saveError}</Text> : null}
-      {!submitted ? <PrimaryButton label={preview ? 'Kiểm tra thử · không lưu' : 'Nộp toàn bộ bài đọc hiểu'} disabled={!complete} loading={saving} onPress={() => void submit()} /> :
-        <Text accessibilityLiveRegion="polite" style={styles.title}>{correctCount}/{questions.length} câu đúng{preview ? ' · Xem trước, không lưu' : ' · Đã lưu một lượt làm bài'}</Text>}
+      {!submitted ? <PrimaryButton label={preview ? tr("Kiểm tra thử · không lưu") : tr("Nộp toàn bộ bài đọc hiểu")} disabled={!complete} loading={saving} onPress={() => void submit()} /> :
+        <Text accessibilityLiveRegion="polite" style={styles.title}>{tr("{value1}/{value2} câu đúng{value3}", { value1: correctCount, value2: questions.length, value3: preview ? tr(" · Xem trước, không lưu") : tr(" · Đã lưu một lượt làm bài") })}</Text>}
     </> : null}
     <Modal visible={audioSettingsOpen} transparent statusBarTranslucent animationType={modalAnimation} onRequestClose={() => setAudioSettingsOpen(false)}>
       <View style={styles.modalRoot}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Đóng cài đặt âm thanh" style={styles.modalScrim} onPress={() => setAudioSettingsOpen(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng cài đặt âm thanh")} style={styles.modalScrim} onPress={() => setAudioSettingsOpen(false)} />
         <View style={styles.settingsSheet}>
           <View style={styles.sheetHandle} />
           <ScrollView style={styles.settingsScroll} contentContainerStyle={styles.settingsContent} showsVerticalScrollIndicator={false}>
-            <View style={styles.playerHeader}><Text style={styles.settingsTitle}>Cài đặt âm thanh truyện</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Đóng cài đặt âm thanh" onPress={() => setAudioSettingsOpen(false)} style={styles.settingsButton}><Text style={styles.settingsText}>×</Text></Pressable></View>
-            <Text style={styles.note}>Tốc độ đọc mẫu · hiện tại {rate}×</Text>
-            <View style={styles.row}>{[0.65, 0.82, 1].map((speed) => <PrimaryButton key={speed} style={styles.flex} variant={rate === speed ? 'primary' : 'secondary'} label={`${speed}×`}
+            <View style={styles.playerHeader}><Text style={styles.settingsTitle}>{tr("Cài đặt âm thanh truyện")}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng cài đặt âm thanh")} onPress={() => setAudioSettingsOpen(false)} style={styles.settingsButton}><Text style={styles.settingsText}>{tr("×")}</Text></Pressable></View>
+            <Text style={styles.note}>{tr("Tốc độ đọc mẫu · hiện tại {value1}×", { value1: rate })}</Text>
+            <View style={styles.row}>{[0.65, 0.82, 1].map((speed) => <PrimaryButton key={speed} style={styles.flex} variant={rate === speed ? 'primary' : 'secondary'} label={tr("{value1}×", { value1: speed })}
               onPress={() => { stop(); setRate(speed); }} />)}</View>
-            <View style={styles.settingRow}><Text style={styles.note}>Hiện Pinyin</Text><Switch accessibilityLabel="Hiện Pinyin" value={showPinyin} onValueChange={setShowPinyin} /></View>
-            <View style={styles.settingRow}><Text style={styles.note}>Hiện nghĩa tiếng Việt</Text><Switch accessibilityLabel="Hiện nghĩa tiếng Việt" value={showVi} onValueChange={setShowVi} /></View>
-            <Text style={styles.note}>Âm thanh tổng hợp từ giọng đọc máy; không phải bản thu người bản ngữ.</Text>
+            <View style={styles.settingRow}><Text style={styles.note}>{tr("Hiện Pinyin")}</Text><Switch accessibilityLabel={tr("Hiện Pinyin")} value={showPinyin} onValueChange={setShowPinyin} /></View>
+            <View style={styles.settingRow}><Text style={styles.note}>{tr("Hiện nghĩa tiếng Việt")}</Text><Switch accessibilityLabel={tr("Hiện nghĩa tiếng Việt")} value={showVi} onValueChange={setShowVi} /></View>
+            <Text style={styles.note}>{tr("Âm thanh tổng hợp từ giọng đọc máy; không phải bản thu người bản ngữ.")}</Text>
             <PrimaryButton label="Xong" onPress={() => setAudioSettingsOpen(false)} />
           </ScrollView>
         </View>

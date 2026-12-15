@@ -6,6 +6,7 @@ import Svg, { G, Line, Path, Text as SvgText } from "react-native-svg";
 import { radius, spacing } from "@/constants/design";
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { getStrokePaths } from "@/services/handwriting/stroke-data";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
 
@@ -18,6 +19,7 @@ const radicalReference: Record<string, string> = {
 };
 
 export function StrokeWriter({ character, size = 260 }: { character: string; size?: number }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const focused = useIsFocused();
@@ -77,9 +79,7 @@ export function StrokeWriter({ character, size = 260 }: { character: string; siz
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={strokes.length
-          ? `Mẫu thứ tự nét của chữ ${reference}, đang hiện ${visible} trên ${strokes.length} nét.`
-          : `Hình chữ ${character} từ phông chữ; chưa có dữ liệu thứ tự nét ngoại tuyến.`}
+        accessibilityLabel={strokes.length ? tr("Mẫu thứ tự nét của chữ {value1}, đang hiện {value2} trên {value3} nét.", { value1: reference, value2: visible, value3: strokes.length }) : tr("Hình chữ {value1} từ phông chữ; chưa có dữ liệu thứ tự nét ngoại tuyến.", { value1: character })}
         style={[styles.board, { width: boardSize, height: boardSize }]}
       >
         <Svg height="100%" viewBox="0 0 1024 1024" width="100%">
@@ -104,17 +104,17 @@ export function StrokeWriter({ character, size = 260 }: { character: string; siz
       {strokes.length ? (
         <>
           <View style={styles.controls}>
-            <Text style={styles.controlText}>Tốc độ</Text>
-            {[0.5, 1, 1.5].map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Tốc độ nét viết ${value} lần`}
+            <Text style={styles.controlText}>{tr("Tốc độ")}</Text>
+            {[0.5, 1, 1.5].map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={tr("Tốc độ nét viết {value1} lần", { value1: String(value) })}
               accessibilityState={{ selected: speed === value }} aria-pressed={speed === value}
               onPress={() => setSequence(current => ({ ...current, speed: value, revision: current.revision + 1 }))}
-              style={[styles.control, speed === value && styles.replay]}><Text style={styles.controlText}>{value}×</Text></Pressable>)}
-            <Pressable accessibilityRole="switch" accessibilityLabel="Hiện nét mờ gợi ý" accessibilityState={{ checked: showGuide }} aria-checked={showGuide}
-              onPress={() => setShowGuide(value => !value)} style={styles.control}><Text style={styles.controlText}>{showGuide ? 'Ẩn nét mờ' : 'Hiện nét mờ'}</Text></Pressable>
+              style={[styles.control, speed === value && styles.replay]}><Text style={styles.controlText}>{tr("{value1}×", { value1: value })}</Text></Pressable>)}
+            <Pressable accessibilityRole="switch" accessibilityLabel={tr("Hiện nét mờ gợi ý")} accessibilityState={{ checked: showGuide }} aria-checked={showGuide}
+              onPress={() => setShowGuide(value => !value)} style={styles.control}><Text style={styles.controlText}>{showGuide ? tr("Ẩn nét mờ") : tr("Hiện nét mờ")}</Text></Pressable>
           </View>
-          <Text style={styles.caption}>Chạm từng nét để xem lại</Text>
+          <Text style={styles.caption}>{tr("Chạm từng nét để xem lại")}</Text>
           <ScrollView horizontal style={{ alignSelf: 'stretch', flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
-            {strokes.map((path, index) => <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Xem nét ${index + 1} của chữ ${reference}`}
+            {strokes.map((path, index) => <Pressable key={index} accessibilityRole="button" accessibilityLabel={tr("Xem nét {value1} của chữ {value2}", { value1: index + 1, value2: reference })}
               accessibilityState={{ selected: visible === index + 1 }} aria-pressed={visible === index + 1} onPress={() => move(index + 1 - visible)}
               style={({ pressed }) => [styles.strokeChip, visible === index + 1 && { borderColor: theme.primary, backgroundColor: theme.primarySoft }, pressed && { opacity: 0.65 }]}>
               <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -124,16 +124,14 @@ export function StrokeWriter({ character, size = 260 }: { character: string; siz
             </Pressable>)}
           </ScrollView>
           <View style={styles.controls}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Nét trước" accessibilityState={{ disabled: visible === 0 }} disabled={visible === 0} onPress={() => move(-1)} style={[styles.control, visible === 0 && styles.disabled]}><Text style={styles.controlText}>← Nét trước</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Tạm dừng thứ tự nét' : 'Tiếp tục thứ tự nét'} accessibilityState={{ disabled: reducedMotion || visible >= strokes.length || !focused }} disabled={reducedMotion || visible >= strokes.length || !focused} onPress={togglePlayback} style={[styles.replay, (reducedMotion || visible >= strokes.length || !focused) && styles.disabled]}><Text style={styles.replayText}>{playing ? 'Ⅱ Tạm dừng' : '▶ Tiếp tục'}</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Nét sau" accessibilityState={{ disabled: visible >= strokes.length }} disabled={visible >= strokes.length} onPress={() => move(1)} style={[styles.control, visible >= strokes.length && styles.disabled]}><Text style={styles.controlText}>Nét sau →</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Phát lại thứ tự nét" onPress={replay} style={styles.control}><Text style={styles.controlText}>↻ Phát lại</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("Nét trước")} accessibilityState={{ disabled: visible === 0 }} disabled={visible === 0} onPress={() => move(-1)} style={[styles.control, visible === 0 && styles.disabled]}><Text style={styles.controlText}>{tr("← Nét trước")}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={playing ? tr("Tạm dừng thứ tự nét") : tr("Tiếp tục thứ tự nét")} accessibilityState={{ disabled: reducedMotion || visible >= strokes.length || !focused }} disabled={reducedMotion || visible >= strokes.length || !focused} onPress={togglePlayback} style={[styles.replay, (reducedMotion || visible >= strokes.length || !focused) && styles.disabled]}><Text style={styles.replayText}>{playing ? tr("Ⅱ Tạm dừng") : tr("▶ Tiếp tục")}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("Nét sau")} accessibilityState={{ disabled: visible >= strokes.length }} disabled={visible >= strokes.length} onPress={() => move(1)} style={[styles.control, visible >= strokes.length && styles.disabled]}><Text style={styles.controlText}>{tr("Nét sau →")}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("Phát lại thứ tự nét")} onPress={replay} style={styles.control}><Text style={styles.controlText}>{tr("↻ Phát lại")}</Text></Pressable>
           </View>
-          <Text testID="stroke-position" accessibilityLiveRegion={playing ? 'none' : 'polite'} style={styles.caption}>{playing ? 'Đang phát · ' : visible === strokes.length ? 'Đã hiện đủ nét mẫu · ' : 'Đã dừng · '}Nét {visible}/{strokes.length}{reference !== character ? ` · dùng mẫu của ${reference}` : ""}</Text>
+          <Text testID="stroke-position" accessibilityLiveRegion={playing ? 'none' : 'polite'} style={styles.caption}>{tr("{value1}Nét {value2}/{value3}{value4}", { value1: playing ? tr("Đang phát · ") : visible === strokes.length ? tr("Đã hiện đủ nét mẫu · ") : tr("Đã dừng · "), value2: visible, value3: strokes.length, value4: reference !== character ? tr(" · dùng mẫu của {value1}", { value1: (reference) }) : "" })}</Text>
         </>
-      ) : <Text accessibilityLiveRegion="polite" style={styles.caption}>
-        Chưa có dữ liệu thứ tự nét ngoại tuyến cho chữ {character}. Hình trên chỉ là chữ từ phông chữ, không hướng dẫn thứ tự nét. Bạn vẫn có thể tự viết ở ô bên dưới; app không thay bằng nét của chữ khác.
-      </Text>}
+      ) : <Text accessibilityLiveRegion="polite" style={styles.caption}>{tr("Chưa có dữ liệu thứ tự nét ngoại tuyến cho chữ {value1}. Hình trên chỉ là chữ từ phông chữ, không hướng dẫn thứ tự nét. Bạn vẫn có thể tự viết ở ô bên dưới; app không thay bằng nét của chữ khác.", { value1: character })}</Text>}
     </View>
   );
 }

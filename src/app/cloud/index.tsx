@@ -14,11 +14,13 @@ import { deleteCloudBackup, downloadCloudBackup, listCloudBackups, uploadCloudBa
   type CloudBackupItem } from '@/services/cloud/backup';
 import { getCloudClient, getCloudDeviceId, getCommunityClient, connectPrimaryAccountForCloud, disconnectPrimaryAccountFromCloud } from '@/services/cloud/client';
 import { runManualSync, type InitialSyncMode } from '@/services/cloud/manual-sync';
+import { translateNow, getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { useAppStore } from '@/stores/app-store';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 import type { ThemeTokens } from '@/theme/tokens';
 
 export default function CloudBackupScreen() {
+  const tr = useTranslate();
   const [client, setClient] = useState(getCloudClient);
   const [primaryEmail, setPrimaryEmail] = useState('');
   const theme = useTheme();
@@ -58,7 +60,7 @@ export default function CloudBackupScreen() {
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     try { await action(); }
-    catch (error) { Alert.alert('Chưa thực hiện được', error instanceof Error ? error.message : 'Vui lòng thử lại.'); }
+    catch (error) { Alert.alert(tr("Chưa thực hiện được"), error instanceof Error ? error.message : tr("Vui lòng thử lại.")); }
     finally { setBusy(false); }
   };
 
@@ -67,8 +69,8 @@ export default function CloudBackupScreen() {
     if (!client) return;
     const result = await runManualSync(db, client, await getCloudDeviceId(), initialMode);
     setSettings(await getSettings(db));
-    if (result.pushed.errorCode) Alert.alert('Đồng bộ sẽ thử lại', `Đã gửi ${result.pushed.completed}/${result.pushed.attempted} thay đổi · còn ${result.pushed.deferred} đang chờ. Mã: ${result.pushed.errorCode}`);
-    else Alert.alert('Đã đồng bộ', `Đã gửi ${result.pushed.completed}/${result.pushed.attempted} thay đổi · nhận ${result.pulled} thay đổi.`);
+    if (result.pushed.errorCode) Alert.alert(tr("Đồng bộ sẽ thử lại"), tr("Đã gửi {value1}/{value2} thay đổi · còn {value3} đang chờ. Mã: {value4}", { value1: result.pushed.completed, value2: result.pushed.attempted, value3: result.pushed.deferred, value4: result.pushed.errorCode }));
+    else Alert.alert(tr("Đã đồng bộ"), tr("Đã gửi {value1}/{value2} thay đổi · nhận {value3} thay đổi.", { value1: result.pushed.completed, value2: result.pushed.attempted, value3: result.pulled }));
   });
   const requestSync = () => run(async () => {
     if (!client) return;
@@ -76,10 +78,10 @@ export default function CloudBackupScreen() {
     if (error || !data.user) throw new Error('Cần đăng nhập trước khi đồng bộ.');
     const state = await getSyncCursorState(db, data.user.id);
     if (state.initialSyncCompletedAt) { syncNow('PREFER_LOCAL'); return; }
-    Alert.alert('Lần đồng bộ đầu tiên', 'Nếu tài khoản này đã dùng trên máy khác, chọn “Dùng cloud”. Nếu bạn muốn đưa dữ liệu máy này lên tài khoản, chọn “Giữ máy này”.', [
-      { text: 'Hủy', style: 'cancel' },
-      { text: 'Dùng cloud', onPress: () => syncNow('PREFER_REMOTE') },
-      { text: 'Giữ máy này', onPress: () => syncNow('PREFER_LOCAL') },
+    Alert.alert(tr("Lần đồng bộ đầu tiên"), tr("Nếu tài khoản này đã dùng trên máy khác, chọn “Dùng cloud”. Nếu bạn muốn đưa dữ liệu máy này lên tài khoản, chọn “Giữ máy này”."), [
+      { text: tr("Hủy"), style: 'cancel' },
+      { text: tr("Dùng cloud"), onPress: () => syncNow('PREFER_REMOTE') },
+      { text: tr("Giữ máy này"), onPress: () => syncNow('PREFER_LOCAL') },
     ]);
   });
   const signIn = (register: boolean) => run(async () => {
@@ -90,7 +92,7 @@ export default function CloudBackupScreen() {
       : await client.auth.signInWithPassword({ email: email.trim(), password });
     if (result.error) throw result.error;
     setPassword('');
-    if (register && !result.data.session) Alert.alert('Kiểm tra email', 'Xác nhận email trước khi đăng nhập.');
+    if (register && !result.data.session) Alert.alert(tr("Kiểm tra email"), tr("Xác nhận email trước khi đăng nhập."));
     else setItems(await listCloudBackups(client));
   });
 
@@ -100,58 +102,58 @@ export default function CloudBackupScreen() {
     const backup = await materializeArchiveImages(parsed);
     await importLocalBackup(db, backup);
     setSettings(await getSettings(db));
-    Alert.alert('Đã khôi phục', 'Dữ liệu cục bộ đã được thay bằng bản sao lưu. Có thể hoàn tác trong Cài đặt.');
+    Alert.alert(tr("Đã khôi phục"), tr("Dữ liệu cục bộ đã được thay bằng bản sao lưu. Có thể hoàn tác trong Cài đặt."));
   });
 
   const confirmRestore = (name: string) => run(async () => {
     if (!client) return;
     const parsed = await downloadCloudBackup(client, name);
-    Alert.alert('Khôi phục bản sao lưu?', `Bản ${new Date(parsed.backup.createdAt).toLocaleString('vi-VN')} sẽ thay dữ liệu học trên máy.`, [
-      { text: 'Hủy', style: 'cancel' },
-      { text: 'Khôi phục', style: 'destructive', onPress: () => void restore(parsed) },
+    Alert.alert(tr("Khôi phục bản sao lưu?"), tr("Bản {value1} sẽ thay dữ liệu học trên máy.", { value1: new Date(parsed.backup.createdAt).toLocaleString(getIntlLocale()) }), [
+      { text: tr("Hủy"), style: 'cancel' },
+      { text: tr("Khôi phục"), style: 'destructive', onPress: () => void restore(parsed) },
     ]);
   });
 
-  return <Screen title="Sao lưu đám mây" subtitle="Tự chọn tải lên hoặc khôi phục; dữ liệu trên máy vẫn dùng được offline.">
-    {!client ? <View style={styles.card}><Text style={styles.note}>Chưa cấu hình Supabase. Sao lưu ZIP cục bộ vẫn hoạt động.</Text></View> : !signedIn ?
+  return <Screen title={tr("Sao lưu đám mây")} subtitle={tr("Tự chọn tải lên hoặc khôi phục; dữ liệu trên máy vẫn dùng được offline.")}>
+    {!client ? <View style={styles.card}><Text style={styles.note}>{tr("Chưa cấu hình Supabase. Sao lưu ZIP cục bộ vẫn hoạt động.")}</Text></View> : !signedIn ?
       <View style={[styles.card, styles.block]}>
-        {primaryEmail ? <><Text style={styles.heading}>Tài khoản 4Chinese của bạn</Text><Text selectable style={styles.note}>{primaryEmail}</Text><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} style={styles.button} disabled={busy} onPress={() => void run(async () => { setClient(await connectPrimaryAccountForCloud()); setSignedIn(true); })}><Text style={styles.buttonText}>Tiếp tục với tài khoản này</Text></Pressable><Text style={styles.note}>Chỉ kết nối đăng nhập. Không tự đồng bộ, tải bản sao lưu hoặc thay tiến độ trên máy.</Text></> : null}
-        <Text style={styles.heading}>Đăng nhập</Text>
+        {primaryEmail ? <><Text style={styles.heading}>{tr("Tài khoản 4Chinese của bạn")}</Text><Text selectable style={styles.note}>{primaryEmail}</Text><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} style={styles.button} disabled={busy} onPress={() => void run(async () => { setClient(await connectPrimaryAccountForCloud()); setSignedIn(true); })}><Text style={styles.buttonText}>{tr("Tiếp tục với tài khoản này")}</Text></Pressable><Text style={styles.note}>{tr("Chỉ kết nối đăng nhập. Không tự đồng bộ, tải bản sao lưu hoặc thay tiến độ trên máy.")}</Text></> : null}
+        <Text style={styles.heading}>{tr("Đăng nhập")}</Text>
         <TextInput style={styles.input} placeholder="Email" placeholderTextColor={theme.textMuted} selectionColor={theme.primary} autoCapitalize="none" keyboardType="email-address"
           value={email} onChangeText={setEmail} editable={!busy} />
-        <TextInput style={styles.input} placeholder="Mật khẩu" placeholderTextColor={theme.textMuted} selectionColor={theme.primary} secureTextEntry value={password}
+        <TextInput style={styles.input} placeholder={tr("Mật khẩu")} placeholderTextColor={theme.textMuted} selectionColor={theme.primary} secureTextEntry value={password}
           onChangeText={setPassword} editable={!busy} />
-        <Pressable style={styles.button} disabled={busy} onPress={() => void signIn(false)}><Text style={styles.buttonText}>Đăng nhập</Text></Pressable>
-        <Pressable disabled={busy} onPress={() => void signIn(true)}><Text style={styles.link}>Tạo tài khoản bằng email</Text></Pressable>
+        <Pressable style={styles.button} disabled={busy} onPress={() => void signIn(false)}><Text style={styles.buttonText}>{tr("Đăng nhập")}</Text></Pressable>
+        <Pressable disabled={busy} onPress={() => void signIn(true)}><Text style={styles.link}>{tr("Tạo tài khoản bằng email")}</Text></Pressable>
       </View> : <>
         <View style={[styles.card, styles.block]}>
-          <Text style={styles.heading}>Đồng bộ giữa thiết bị</Text>
-          <Text selectable style={styles.note}>Tài khoản Cloud: {signedInEmail || 'Đã đăng nhập'}</Text>
-          {primaryEmail && client !== getCommunityClient() ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} style={styles.button} disabled={busy} onPress={() => void run(async () => { setClient(await connectPrimaryAccountForCloud()); })}><Text style={styles.buttonText}>Kết nối với tài khoản 4Chinese</Text></Pressable> : null}
-          <Text style={styles.note}>Đồng bộ cài đặt và bộ từ theo tài khoản đang đăng nhập. Lịch sử ôn SRS vẫn ở máy này để không làm sai lịch ôn.</Text>
-          <Pressable style={styles.button} disabled={busy} onPress={() => void requestSync()}><Text style={styles.buttonText}>{busy ? 'Đang xử lý…' : 'Đồng bộ ngay'}</Text></Pressable>
+          <Text style={styles.heading}>{tr("Đồng bộ giữa thiết bị")}</Text>
+          <Text selectable style={styles.note}>{tr("Tài khoản Cloud: {value1}", { value1: signedInEmail || tr("Đã đăng nhập") })}</Text>
+          {primaryEmail && client !== getCommunityClient() ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} style={styles.button} disabled={busy} onPress={() => void run(async () => { setClient(await connectPrimaryAccountForCloud()); })}><Text style={styles.buttonText}>{tr("Kết nối với tài khoản 4Chinese")}</Text></Pressable> : null}
+          <Text style={styles.note}>{tr("Đồng bộ cài đặt và bộ từ theo tài khoản đang đăng nhập. Lịch sử ôn SRS vẫn ở máy này để không làm sai lịch ôn.")}</Text>
+          <Pressable style={styles.button} disabled={busy} onPress={() => void requestSync()}><Text style={styles.buttonText}>{busy ? tr("Đang xử lý…") : tr("Đồng bộ ngay")}</Text></Pressable>
         </View>
         <View style={[styles.card, styles.block]}>
-          <Text style={styles.heading}>Bản sao lưu của bạn</Text>
-          <Text style={styles.note}>Chỉ tải lên khi bạn bấm nút. Khôi phục sẽ thay dữ liệu trên máy sau khi tạo điểm hoàn tác.</Text>
+          <Text style={styles.heading}>{tr("Bản sao lưu của bạn")}</Text>
+          <Text style={styles.note}>{tr("Chỉ tải lên khi bạn bấm nút. Khôi phục sẽ thay dữ liệu trên máy sau khi tạo điểm hoàn tác.")}</Text>
           <Pressable style={styles.button} disabled={busy} onPress={() => void run(async () => {
             const backup = await exportLocalBackup(db, getAppVersion());
             await uploadCloudBackup(client, await createDeviceBackupArchive(backup));
             setItems(await listCloudBackups(client));
-            Alert.alert('Đã tải lên', 'Bản sao lưu ZIP đã được lưu vào tài khoản của bạn.');
-          })}><Text style={styles.buttonText}>{busy ? 'Đang xử lý…' : 'Sao lưu lên cloud'}</Text></Pressable>
-          <Pressable disabled={busy} onPress={() => void refresh()}><Text style={styles.link}>Làm mới danh sách</Text></Pressable>
+            Alert.alert(translateNow("Đã tải lên"), translateNow("Bản sao lưu ZIP đã được lưu vào tài khoản của bạn."));
+          })}><Text style={styles.buttonText}>{busy ? tr("Đang xử lý…") : tr("Sao lưu lên cloud")}</Text></Pressable>
+          <Pressable disabled={busy} onPress={() => void refresh()}><Text style={styles.link}>{tr("Làm mới danh sách")}</Text></Pressable>
           {items.map((item) => <View key={item.name} style={styles.item}>
-            <Text style={styles.itemTitle}>{item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : item.name}</Text>
+            <Text style={styles.itemTitle}>{item.createdAt ? new Date(item.createdAt).toLocaleString(getIntlLocale()) : item.name}</Text>
             <View style={styles.actions}>
-              <Pressable disabled={busy} onPress={() => void confirmRestore(item.name)}><Text style={styles.link}>Khôi phục</Text></Pressable>
-              <Pressable disabled={busy} onPress={() => Alert.alert('Xóa bản sao lưu?', 'Tệp này sẽ bị xóa vĩnh viễn khỏi cloud.', [
-                { text: 'Hủy', style: 'cancel' },
-                { text: 'Xóa', style: 'destructive', onPress: () => void run(async () => {
+              <Pressable disabled={busy} onPress={() => void confirmRestore(item.name)}><Text style={styles.link}>{tr("Khôi phục")}</Text></Pressable>
+              <Pressable disabled={busy} onPress={() => Alert.alert(translateNow("Xóa bản sao lưu?"), translateNow("Tệp này sẽ bị xóa vĩnh viễn khỏi cloud."), [
+                { text: translateNow("Hủy"), style: 'cancel' },
+                { text: translateNow("Xóa"), style: 'destructive', onPress: () => void run(async () => {
                   await deleteCloudBackup(client, item.name);
                   setItems(await listCloudBackups(client));
                 }) },
-              ])}><Text style={styles.delete}>Xóa</Text></Pressable>
+              ])}><Text style={styles.delete}>{tr("Xóa")}</Text></Pressable>
             </View>
           </View>)}
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => void run(async () => {
@@ -161,7 +163,7 @@ export default function CloudBackupScreen() {
               if (error) throw error;
             }
             setItems([]);
-          })}><Text style={styles.link}>{client === getCommunityClient() ? 'Ngắt Cloud · giữ tài khoản 4Chinese' : 'Đăng xuất'}</Text></Pressable>
+          })}><Text style={styles.link}>{client === getCommunityClient() ? tr("Ngắt Cloud · giữ tài khoản 4Chinese") : tr("Đăng xuất")}</Text></Pressable>
         </View>
       </>}
   </Screen>;

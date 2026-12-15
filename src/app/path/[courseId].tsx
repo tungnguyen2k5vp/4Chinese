@@ -15,6 +15,7 @@ import { radius, spacing } from '@/constants/design';
 import { isLessonUnlocked, listLearningLessons, listLessonActivities, type LearningActivity, type LearningLesson } from '@/db/learning-path';
 import { usePathAccess } from '@/hooks/use-path-access';
 import { useModalAnimationType } from '@/hooks/use-reduced-motion';
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { groupLessonsByUnit, hskPathVocabulary, lessonNodeState } from '@/services/learning/lesson-path-presentation';
 import { useTheme } from '@/theme/ThemeProvider';
 import { visualModePresentation } from '@/theme/visual-modes';
@@ -30,6 +31,7 @@ const activityPresentation: Record<LearningActivity['activity_type'], { label: s
 };
 
 export default function CourseScreen() {
+  const tr = useTranslate();
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const db = useSQLiteContext();
   const theme = useTheme();
@@ -88,26 +90,26 @@ export default function CourseScreen() {
   const courseTitle = syllabus ? `Lộ trình HSK ${band}` : 'Lộ trình học';
 
   return <Screen title={courseTitle}>
-    {pathAccess.allOpen ? <Text style={styles.summaryHint}>Học tự do · Tất cả bài đã mở. Đổi về tuần tự trong Cài đặt.</Text> : null}
+    {pathAccess.allOpen ? <Text style={styles.summaryHint}>{tr("Học tự do · Tất cả bài đã mở. Đổi về tuần tự trong Cài đặt.")}</Text> : null}
     <View style={styles.summary}>
-      <View style={styles.summaryRow}><Text style={[styles.eyebrow, { color: mode.accent }]}>BÀI HỌC CỦA BẠN</Text><Text style={styles.summaryCount}>{completed}/{lessons.length}</Text></View>
-      <AnimatedProgressBar progress={lessons.length ? completed / lessons.length : 0} color={mode.accent} trackColor={theme.border} accessibilityLabel={`Đã hoàn thành ${completed} trong ${lessons.length} bài`} />
-      <Text style={styles.summaryHint}>{completed === lessons.length && lessons.length > 0 ? 'Bạn đã hoàn thành toàn bộ bài học.' : `${groups.length} chặng · Mở từng chặng để xem bài học`}</Text>
+      <View style={styles.summaryRow}><Text style={[styles.eyebrow, { color: mode.accent }]}>{tr("BÀI HỌC CỦA BẠN")}</Text><Text style={styles.summaryCount}>{completed}/{lessons.length}</Text></View>
+      <AnimatedProgressBar progress={lessons.length ? completed / lessons.length : 0} color={mode.accent} trackColor={theme.border} accessibilityLabel={tr("Đã hoàn thành {value1} trong {value2} bài", { value1: completed, value2: lessons.length })} />
+      <Text style={styles.summaryHint}>{completed === lessons.length && lessons.length > 0 ? tr("Bạn đã hoàn thành toàn bộ bài học.") : tr("{value1} chặng · Mở từng chặng để xem bài học", { value1: groups.length })}</Text>
     </View>
 
-    {syllabus ? <MotionPressable haptic accessibilityLabel={`Xem đủ ${syllabus.added} mục từ HSK ${band} theo đề cương 3.0`} style={styles.syllabusCard}
+    {syllabus ? <MotionPressable haptic accessibilityLabel={tr("Xem đủ {value1} mục từ HSK {value2} theo đề cương 3.0", { value1: syllabus.added, value2: band })} style={styles.syllabusCard}
       onPress={() => router.push({ pathname: '/hsk/syllabus', params: { band, section: 'vocabulary' } } as Href)}>
       <View style={styles.syllabusIcon}><Ionicons name="book-outline" size={23} color={theme.primaryText} /></View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}><Text style={styles.syllabusTitle}>Từ vựng HSK 3.0</Text><Text testID="path-vocabulary-count" style={styles.syllabusMeta}>{syllabus.added.toLocaleString('vi-VN')} mục mới · {syllabus.cumulative.toLocaleString('vi-VN')} lũy kế</Text><Text style={styles.syllabusNote}>{band === '7-9' ? '11/2025 · Đề cương chung cho cấp 7–9' : 'Đề cương 11/2025 · Xem danh sách đầy đủ'}</Text></View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}><Text style={styles.syllabusTitle}>{tr("Từ vựng HSK 3.0")}</Text><Text testID="path-vocabulary-count" style={styles.syllabusMeta}>{tr("{value1} mục mới · {value2} lũy kế", { value1: syllabus.added.toLocaleString(getIntlLocale()), value2: syllabus.cumulative.toLocaleString(getIntlLocale()) })}</Text><Text style={styles.syllabusNote}>{band === '7-9' ? tr("11/2025 · Đề cương chung cho cấp 7–9") : tr("Đề cương 11/2025 · Xem danh sách đầy đủ")}</Text></View>
       <Ionicons name="arrow-forward" size={20} color={theme.primaryText} />
     </MotionPressable> : null}
 
-    {loadState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải lộ trình" color={theme.primary} /> : null}
-    {loadState === 'error' ? <View style={styles.loadMessage}><Text style={styles.summaryHint}>Chưa tải được bài học. Tiến độ đã lưu vẫn được giữ.</Text><PrimaryButton label="Thử tải lại" onPress={() => { setLoadState('loading'); setRetry(value => value + 1); }} /></View> : null}
-    {loadState === 'ready' && !lessons.length ? <Text style={styles.summaryHint}>Chưa có bài học trong khóa này. Bạn vẫn có thể xem đề cương từ vựng.</Text> : null}
+    {loadState === 'loading' ? <ActivityIndicator accessibilityLabel={tr("Đang tải lộ trình")} color={theme.primary} /> : null}
+    {loadState === 'error' ? <View style={styles.loadMessage}><Text style={styles.summaryHint}>{tr("Chưa tải được bài học. Tiến độ đã lưu vẫn được giữ.")}</Text><PrimaryButton label={tr("Thử tải lại")} onPress={() => { setLoadState('loading'); setRetry(value => value + 1); }} /></View> : null}
+    {loadState === 'ready' && !lessons.length ? <Text style={styles.summaryHint}>{tr("Chưa có bài học trong khóa này. Bạn vẫn có thể xem đề cương từ vựng.")}</Text> : null}
     {loadState === 'ready' && nextLesson ? <StudyTransition active={focused} turnKey={nextLesson.id} effect="reveal" durationMs={240} animateOnMount>
-      <MotionPressable haptic accessibilityLabel={`Tiếp tục: ${nextLesson.title}`} style={styles.nextCard} onPress={() => openLessonDetails(nextLesson)}>
-        <View style={{ flex: 1, minWidth: 0, gap: 6 }}><Text style={styles.nextEyebrow}>BƯỚC TIẾP THEO · BÀI {String(nextIndex + 1).padStart(2, '0')}</Text><Text style={styles.nextTitle}>{nextLesson.title}</Text><Text style={styles.nextMeta}>{nextLesson.estimated_minutes} phút · {nextLesson.xp_reward} XP</Text></View>
+      <MotionPressable haptic accessibilityLabel={tr("Tiếp tục: {value1}", { value1: nextLesson.title })} style={styles.nextCard} onPress={() => openLessonDetails(nextLesson)}>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}><Text style={styles.nextEyebrow}>{tr("BƯỚC TIẾP THEO · BÀI {value1}", { value1: String(nextIndex + 1).padStart(2, '0') })}</Text><Text style={styles.nextTitle}>{nextLesson.title}</Text><Text style={styles.nextMeta}>{tr("{value1} phút · {value2} XP", { value1: nextLesson.estimated_minutes, value2: nextLesson.xp_reward })}</Text></View>
         <View style={styles.nextArrow}><Ionicons name="play" size={22} color="#FFFFFF" /></View>
       </MotionPressable>
     </StudyTransition> : null}
@@ -132,7 +134,7 @@ export default function CourseScreen() {
             <StudyTransition active={focused && openUnit === groupIndex} turnKey={`${lesson.id}:${state}`} effect={current ? 'bounce' : 'stamp'} animateOnMount={current} durationMs={420} style={[styles.routeDot, { backgroundColor: completedLesson ? theme.success : current ? mode.accent : theme.backgroundSecondary, borderColor: completedLesson ? theme.success : current ? mode.accent : theme.border }]}>
               <Ionicons name={icon} size={15} color={completedLesson || current ? '#FFFFFF' : available ? mode.accent : theme.textMuted} />
             </StudyTransition>
-            <View style={styles.lessonCopy}><Text style={[styles.lessonTitle, state === 'locked' && { color: theme.textSecondary }]}>{lesson.title}</Text><Text style={[styles.status, current && { color: mode.accent }, completedLesson && { color: theme.success }]}>{String(courseIndex + 1).padStart(2, '0')} · {stateLabel}{unlocked && !completedLesson ? ` · ${lesson.estimated_minutes} phút` : ''}</Text></View>
+            <View style={styles.lessonCopy}><Text style={[styles.lessonTitle, state === 'locked' && { color: theme.textSecondary }]}>{lesson.title}</Text><Text style={[styles.status, current && { color: mode.accent }, completedLesson && { color: theme.success }]}>{String(courseIndex + 1).padStart(2, '0')} · {stateLabel}{unlocked && !completedLesson ? tr(" · {value1} phút", { value1: lesson.estimated_minutes }) : ''}</Text></View>
             <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
           </MotionPressable>;
         })}</View>
@@ -142,26 +144,26 @@ export default function CourseScreen() {
 
     <Modal transparent visible={Boolean(selected)} animationType={modalAnimation} statusBarTranslucent navigationBarTranslucent onRequestClose={closeLessonDetails}>
       <View style={styles.modalRoot}>
-        <MotionPressable accessibilityLabel="Đóng chi tiết bài học" style={styles.modalScrim} onPress={closeLessonDetails}><View style={{ flex: 1 }} /></MotionPressable>
+        <MotionPressable accessibilityLabel={tr("Đóng chi tiết bài học")} style={styles.modalScrim} onPress={closeLessonDetails}><View style={{ flex: 1 }} /></MotionPressable>
         {selected ? <StudyTransition turnKey={selected.id} effect="reveal" animateOnMount style={[styles.sheet, { maxHeight: Math.min(height * 0.82, height - insets.top - 24), paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
           <View style={styles.sheetHandle} />
           <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.sheetTop}><View style={{ flex: 1, minWidth: 0, gap: 4 }}><Text style={[styles.eyebrow, { color: mode.accent }]}>{selectedState === 'locked' ? 'NÚT CHƯA MỞ' : selectedState === 'completed' ? 'ĐÃ ĐI QUA' : selectedState === 'current' ? 'ĐANG HỌC' : 'BƯỚC TIẾP THEO'}</Text><Text style={styles.sheetTitle}>{selected.title}</Text></View><MotionPressable haptic accessibilityLabel="Đóng" style={styles.closeButton} onPress={closeLessonDetails}><Ionicons name="close" size={20} color={theme.textSecondary} /></MotionPressable></View>
+          <View style={styles.sheetTop}><View style={{ flex: 1, minWidth: 0, gap: 4 }}><Text style={[styles.eyebrow, { color: mode.accent }]}>{selectedState === 'locked' ? tr("NÚT CHƯA MỞ") : selectedState === 'completed' ? tr("ĐÃ ĐI QUA") : selectedState === 'current' ? tr("ĐANG HỌC") : tr("BƯỚC TIẾP THEO")}</Text><Text style={styles.sheetTitle}>{selected.title}</Text></View><MotionPressable haptic accessibilityLabel={tr("Đóng")} style={styles.closeButton} onPress={closeLessonDetails}><Ionicons name="close" size={20} color={theme.textSecondary} /></MotionPressable></View>
           <Text style={styles.sheetUnit}>{selected.unit_title}</Text>
-          <View style={styles.sheetFacts}><View style={styles.fact}><Ionicons name="time-outline" size={18} color={mode.accent} /><Text style={styles.factText}>{selected.estimated_minutes} phút</Text></View><View style={styles.fact}><Ionicons name="sparkles-outline" size={18} color={mode.accent} /><Text style={styles.factText}>{selected.xp_reward} XP</Text></View></View>
+          <View style={styles.sheetFacts}><View style={styles.fact}><Ionicons name="time-outline" size={18} color={mode.accent} /><Text style={styles.factText}>{tr("{value1} phút", { value1: selected.estimated_minutes })}</Text></View><View style={styles.fact}><Ionicons name="sparkles-outline" size={18} color={mode.accent} /><Text style={styles.factText}>{selected.xp_reward} XP</Text></View></View>
           <View style={styles.sheetActivities}>
-            <Text style={styles.sheetActivitiesTitle}>Kỹ năng trong bài</Text>
-            {activityLoadState === 'loading' ? <Text style={styles.sheetNote}>Đang đọc hoạt động của bài…</Text> : null}
-            {activityLoadState === 'error' ? <Text style={styles.sheetNote}>Chưa tải được danh sách hoạt động. Bạn vẫn có thể mở bài nếu đã đủ điều kiện.</Text> : null}
-            {activityLoadState === 'ready' && selectedActivities.length === 0 ? <Text style={styles.sheetNote}>Bài này chưa có hoạt động được liên kết.</Text> : null}
+            <Text style={styles.sheetActivitiesTitle}>{tr("Kỹ năng trong bài")}</Text>
+            {activityLoadState === 'loading' ? <Text style={styles.sheetNote}>{tr("Đang đọc hoạt động của bài…")}</Text> : null}
+            {activityLoadState === 'error' ? <Text style={styles.sheetNote}>{tr("Chưa tải được danh sách hoạt động. Bạn vẫn có thể mở bài nếu đã đủ điều kiện.")}</Text> : null}
+            {activityLoadState === 'ready' && selectedActivities.length === 0 ? <Text style={styles.sheetNote}>{tr("Bài này chưa có hoạt động được liên kết.")}</Text> : null}
             {activityLoadState === 'ready' && selectedActivities.length > 0 ? <View style={styles.activityTags}>{selectedActivities.filter((activity, index, rows) => rows.findIndex(row => row.activity_type === activity.activity_type) === index).map((activity) => {
               const presentation = activityPresentation[activity.activity_type];
               return <View key={activity.id} style={styles.activityTag}><Ionicons name={presentation.icon} size={15} color={mode.accent} /><Text style={styles.activityTagText}>{presentation.label}</Text></View>;
             })}</View> : null}
           </View>
-          {selectedState === 'locked' ? <Text style={styles.sheetNote}>Hoàn thành bài trước hoặc bật học tự do trong Cài đặt.</Text> : null}
+          {selectedState === 'locked' ? <Text style={styles.sheetNote}>{tr("Hoàn thành bài trước hoặc bật học tự do trong Cài đặt.")}</Text> : null}
           </ScrollView>
-          <MotionPressable haptic={selectedUnlocked} disabled={!selectedUnlocked} accessibilityLabel={selectedUnlocked ? selectedState === 'completed' ? 'Mở lại bài học' : 'Bắt đầu bài học' : 'Cần hoàn thành bài trước'} style={[styles.sheetAction, !selectedUnlocked && styles.sheetActionDisabled]} onPress={() => { const id = selected.id; closeLessonDetails(); router.push(`/path/lesson/${id}` as Href); }}><Text style={[styles.sheetActionText, !selectedUnlocked && styles.sheetActionTextDisabled]}>{selectedUnlocked ? selectedState === 'completed' ? 'MỞ LẠI BÀI HỌC' : 'BẮT ĐẦU BÀI HỌC' : 'CẦN HOÀN THÀNH BÀI TRƯỚC'}</Text><Ionicons name={selectedUnlocked ? 'arrow-forward' : 'lock-closed'} size={18} color={selectedUnlocked ? '#FFFFFF' : theme.textMuted} /></MotionPressable>
+          <MotionPressable haptic={selectedUnlocked} disabled={!selectedUnlocked} accessibilityLabel={selectedUnlocked ? selectedState === 'completed' ? tr("Mở lại bài học") : tr("Bắt đầu bài học") : tr("Cần hoàn thành bài trước")} style={[styles.sheetAction, !selectedUnlocked && styles.sheetActionDisabled]} onPress={() => { const id = selected.id; closeLessonDetails(); router.push(`/path/lesson/${id}` as Href); }}><Text style={[styles.sheetActionText, !selectedUnlocked && styles.sheetActionTextDisabled]}>{selectedUnlocked ? selectedState === 'completed' ? tr("MỞ LẠI BÀI HỌC") : tr("BẮT ĐẦU BÀI HỌC") : tr("CẦN HOÀN THÀNH BÀI TRƯỚC")}</Text><Ionicons name={selectedUnlocked ? 'arrow-forward' : 'lock-closed'} size={18} color={selectedUnlocked ? '#FFFFFF' : theme.textMuted} /></MotionPressable>
         </StudyTransition> : null}
       </View>
     </Modal>

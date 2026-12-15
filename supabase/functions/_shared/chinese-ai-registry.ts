@@ -9,11 +9,11 @@ export type AIModel = {
 };
 export const AI_MODELS: readonly AIModel[] = [
   { provider: 'gemini', id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', pricing: 'free-tier', enabled: true,
-    privacyReviewed: true, verifiedAt: '2026-11-03', documentation: 'https://aistudio.google.com/docs/pricing#gemini-3.8-flash',
+    privacyReviewed: true, verifiedAt: '2026-12-12', documentation: 'https://aistudio.google.com/docs/pricing#gemini-3.8-flash',
     privacy: 'https://aistudio.google.com/docs/terms', capabilities: { text: true, structured: 'native', streaming: true, structuredStreaming: true },
     input: ['text'], contextTokens: 1048576, maxOutputTokens: 65536, rateLimit: 'account-dependent' },
   { provider: 'groq', id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B trên Groq', pricing: 'free-tier', enabled: true,
-    privacyReviewed: true, verifiedAt: '2026-11-03', documentation: 'https://console.groq.com/docs/model/openai/gpt-oss-120b',
+    privacyReviewed: true, verifiedAt: '2026-12-12', documentation: 'https://console.groq.com/docs/model/openai/gpt-oss-120b',
     privacy: 'https://console.groq.com/docs/your-data', capabilities: { text: true, structured: 'native', streaming: true, structuredStreaming: false },
     input: ['text'], contextTokens: 131072, maxOutputTokens: 65536, rateLimit: 'account-dependent' },
   { provider: 'openrouter', id: 'openai/gpt-oss-120b:free', name: 'GPT-OSS 120B Free qua OpenRouter', pricing: 'free-only',

@@ -1,67 +1,18 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import { Animated, AppState, Easing, Image, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
-import { StudyTransition } from '@/components/ui/StudyTransition';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import type { SceneId } from '@/services/learning/interactive-content';
+import { photoTopics } from '@/services/learning/photo-topics';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/** Original vector artwork shared by exploration, sentence practice and results. */
-export function PracticeArt({ scene, celebration = false, reaction = 'idle' }: { scene: SceneId; celebration?: boolean; reaction?: string }) {
-  const t = useTheme(), dark = t.mode === 'dark';
-  const mint = dark ? '#2F5D53' : '#C9E6D7', peach = dark ? '#69483C' : '#F7CBB0';
-  const lavender = dark ? '#47395D' : '#DED2F1', cream = dark ? '#353830' : '#FBF0DA';
+export function PracticeArt({ scene, celebration = false, reaction }: { scene: SceneId; celebration?: boolean; reaction?: string }) {
+  const topic = photoTopics.find(item => item.id === scene)!;
   return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-    <Svg width="100%" height="100%" viewBox="0 0 360 260" preserveAspectRatio="none">
-      <Rect width="360" height="260" rx="24" fill={cream} />
-      <Circle cx="302" cy="48" r="42" fill={peach} opacity="0.6" />
-      <Path d="M0 206Q100 180 180 207T360 205V260H0Z" fill={mint} />
-      {scene === 'cafe' ? <>
-        <Rect x="102" y="20" width="132" height="104" rx="35" fill={lavender} />
-        <Path d="M168 21V123M103 73H233" stroke={cream} strokeWidth="7" />
-        <Rect x="18" y="165" width="224" height="15" rx="7" fill="#B78162" />
-        <Path d="M40 180V240M222 180V240" stroke="#B78162" strokeWidth="12" strokeLinecap="round" />
-        <Path d="M258 146H347V229H258Z" fill={peach} /><Rect x="251" y="137" width="103" height="14" rx="6" fill="#B78162" />
-        <Path d="M15 0H345L334 26Q312 39 290 26Q269 39 247 26Q225 39 203 26Q181 39 159 26Q137 39 115 26Q93 39 71 26Q49 39 27 26Z" fill={mint} />
-      </> : scene === 'station' ? <>
-        <Rect x="22" y="80" width="232" height="120" rx="25" fill={lavender} />
-        {[40, 99, 158].map(x => <Rect key={x} x={x} y="96" width="44" height="43" rx="12" fill={cream} />)}
-        <Path d="M22 161H253" stroke={peach} strokeWidth="13" />
-        <Circle cx="68" cy="201" r="15" fill="#647078" /><Circle cx="209" cy="201" r="15" fill="#647078" />
-        <Path d="M0 225H360M0 236H360" stroke="#8A958F" strokeWidth="4" />
-        <Rect x="271" y="35" width="68" height="42" rx="10" fill={mint} />
-      </> : scene === 'market' ? <>
-        <Path d="M22 49H331V175H22Z" fill={peach} opacity="0.45" />
-        <Path d="M15 28H338L327 68Q307 83 286 68Q265 83 244 68Q223 83 202 68Q181 83 160 68Q139 83 118 68Q97 83 76 68Q55 83 34 68Z" fill={mint} />
-        <Path d="M30 62V228M322 62V228" stroke="#B78162" strokeWidth="7" />
-        <Rect x="20" y="158" width="277" height="70" rx="10" fill="#B78162" />
-        {[33, 120, 207].map((x, i) => <G key={x}><Rect x={x} y="161" width="75" height="47" rx="7" fill={i === 1 ? lavender : cream} /><Path d={`M${x + 10} 179h55M${x + 10} 191h55`} stroke="#B78162" strokeWidth="3" opacity="0.4" /></G>)}
-      </> : <>
-        <Rect x="28" y="27" width="218" height="96" rx="14" fill={mint} stroke="#9EB7A3" strokeWidth="5" />
-        <Path d="M110 50H219M110 68H203M47 104H226" stroke={cream} strokeWidth="5" strokeLinecap="round" />
-        <Rect x="25" y="177" width="278" height="17" rx="7" fill="#B78162" />
-        <Path d="M45 194V240M282 194V240" stroke="#B78162" strokeWidth="12" strokeLinecap="round" />
-        <Rect x="277" y="89" width="55" height="43" rx="20" fill={peach} />
-      </>}
-      <G opacity="0.85"><Path d="M331 238V183" stroke="#74927B" strokeWidth="4" /><Ellipse cx="322" cy="199" rx="8" ry="16" fill="#82AD8C" transform="rotate(-35 322 199)" /><Ellipse cx="339" cy="184" rx="8" ry="16" fill="#82AD8C" transform="rotate(30 339 184)" /><Path d="M315 228H348L342 252H321Z" fill={peach} /></G>
-      {celebration ? [0, 1, 2, 3, 4, 5].map(i => <G key={i}><Circle cx={35 + i * 55} cy={25 + (i % 3) * 17} r="4" fill={i % 2 ? '#BD91D4' : '#DB9C50'} /><Line x1={38 + i * 49} x2={43 + i * 49} y1="70" y2="78" stroke={i % 2 ? '#60A689' : '#DB9C50'} strokeWidth="3" strokeLinecap="round" /></G>) : null}
-    </Svg>
-    <StudyTransition turnKey={reaction} animateOnMount={celebration} effect={celebration ? 'bounce' : 'success'} style={{ position: 'absolute', left: '49%', top: '18%', width: '25%', height: '38%' }}>
-      <Svg width="100%" height="100%" viewBox="0 0 100 110">
-        <Path d="M15 110V90Q20 62 50 64Q80 62 85 90V110Z" fill={scene === 'station' ? '#6A74A7' : '#448F7B'} />
-        <Path d="M24 43Q16 4 52 6Q87 8 77 51Z" fill="#2D4747" />
-        <Ellipse cx="51" cy="43" rx="24" ry="28" fill="#F4C3A6" />
-        <Path d="M28 29Q55 36 65 15Q75 23 75 34L78 23Q70 3 49 6Q21 8 25 33Z" fill="#2D4747" />
-        <Circle cx="43" cy="43" r="2" fill="#2D4747" /><Circle cx="62" cy="43" r="2" fill="#2D4747" />
-        <Path d={celebration ? 'M44 52Q52 65 61 52Z' : 'M46 53Q53 59 59 52'} fill={celebration ? '#BA6F68' : 'none'} stroke="#BA6F68" strokeWidth="2" strokeLinecap="round" />
-        <Ellipse cx="35" cy="51" rx="4" ry="2" fill="#EAA392" /><Ellipse cx="68" cy="51" rx="4" ry="2" fill="#EAA392" />
-        <Path d={celebration ? 'M22 80Q10 64 7 45M80 80Q91 63 94 45' : 'M23 83Q15 100 8 101M79 82Q87 96 92 96'} fill="none" stroke="#F4C3A6" strokeWidth="10" strokeLinecap="round" />
-        <Path d="M38 78H64V108H38Z" fill={cream} opacity="0.75" />
-      </Svg>
-    </StudyTransition>
-    {celebration ? <CelebrationBurst /> : null}
+    <Image accessible={false} source={topic.cards[0].image} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+    {celebration ? <CelebrationBurst key={reaction} /> : null}
   </View>;
 }
 

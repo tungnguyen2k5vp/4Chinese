@@ -14,6 +14,7 @@ import {
 } from "@/data/confusable-words";
 import { recordConfusableAnswer } from "@/db/confusable-words";
 import { useStudySession } from "@/hooks/use-study-session";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 function Question({
@@ -25,6 +26,7 @@ function Question({
   question: ConfusableQuestion;
   assisted: boolean;
 }) {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const [attemptId] = useState(
@@ -74,7 +76,7 @@ function Question({
       <Text style={{ color: theme.textSecondary }}>{question.translation}</Text>
       <View
         accessibilityRole="radiogroup"
-        accessibilityLabel={`Chọn từ cho ${question.sentence}`}
+        accessibilityLabel={tr("Chọn từ cho {value1}", { value1: question.sentence })}
         style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}
       >
         {pair.words.map((word) => (
@@ -109,7 +111,7 @@ function Question({
       </View>
       {result === null ? (
         <PrimaryButton
-          label={saving ? "Đang lưu…" : "Kiểm tra câu này"}
+          label={saving ? tr("Đang lưu…") : tr("Kiểm tra câu này")}
           disabled={!selected || saving}
           onPress={() => void submit()}
         />
@@ -122,9 +124,7 @@ function Question({
               fontWeight: "800",
             }}
           >
-            {result
-              ? "Đúng trong ngữ cảnh này."
-              : `Ở đây dùng ${question.answer}.`}
+            {result ? tr("Đúng trong ngữ cảnh này.") : tr("Ở đây dùng {value1}.", { value1: question.answer })}
           </Text>
           <Text style={{ color: theme.textSecondary, lineHeight: 24 }}>
             {question.explanation}
@@ -141,6 +141,7 @@ function Question({
 }
 
 export default function ConfusableLesson() {
+  const tr = useTranslate();
   const { id } = useLocalSearchParams<{ id: string }>();
   const pair = findConfusablePair(id);
   const theme = useTheme();
@@ -152,9 +153,9 @@ export default function ConfusableLesson() {
   const [draft, setDraft] = useState("");
   if (!pair)
     return (
-      <Screen title="Không tìm thấy bài phân biệt">
+      <Screen title={tr("Không tìm thấy bài phân biệt")}>
         <PrimaryButton
-          label="Chọn cặp từ khác"
+          label={tr("Chọn cặp từ khác")}
           onPress={() => router.replace("/confusables" as unknown as Href)}
         />
       </Screen>
@@ -162,15 +163,13 @@ export default function ConfusableLesson() {
   return (
     <Screen
       title={pair.title}
-      subtitle="Chọn từ theo ngữ cảnh, sau đó đọc lý do. Không đổi lịch ôn SRS."
+      subtitle={tr("Chọn từ theo ngữ cảnh, sau đó đọc lý do. Không đổi lịch ôn SRS.")}
     >
-      <Text style={{ color: theme.textMuted }}>
-        Bài luyện này giúp phân biệt các từ gần nghĩa; kết quả không thay đổi điểm thi.
-      </Text>
-      <ChineseAIEntry label="Hỏi AI cách phân biệt" context={{ label: pair.title, task: 'compare', context: { kind: 'comparison', words: pair.words.slice(0, 4).map(w => ({ hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, usage: w.usage })) } }} />
+      <Text style={{ color: theme.textMuted }}>{tr("Bài luyện này giúp phân biệt các từ gần nghĩa; kết quả không thay đổi điểm thi.")}</Text>
+      <ChineseAIEntry label={tr("Hỏi AI cách phân biệt")} context={{ label: pair.title, task: 'compare', context: { kind: 'comparison', words: pair.words.slice(0, 4).map(w => ({ hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, usage: w.usage })) } }} />
       <PrimaryButton
         label={
-          showComparison ? "Ẩn bảng so sánh" : "Xem cách dùng trước khi luyện"
+          showComparison ? tr("Ẩn bảng so sánh") : tr("Xem cách dùng trước khi luyện")
         }
         variant="secondary"
         onPress={() => {
@@ -210,13 +209,11 @@ export default function ConfusableLesson() {
       <View style={[themedCard(theme), { gap: 12 }]}>
         <Text
           style={{ color: theme.textPrimary, fontWeight: "800", fontSize: 20 }}
-        >
-          Tự đặt câu
-        </Text>
+        >{tr("Tự đặt câu")}</Text>
         <Text style={{ color: theme.textSecondary }}>{pair.writingPrompt}</Text>
         <TextInput
-          accessibilityLabel="Câu tôi tự đặt"
-          placeholder="Nhập câu tiếng Trung"
+          accessibilityLabel={tr("Câu tôi tự đặt")}
+          placeholder={tr("Nhập câu tiếng Trung")}
           placeholderTextColor={theme.textMuted}
           value={draft}
           onChangeText={setDraft}
@@ -232,18 +229,15 @@ export default function ConfusableLesson() {
             textAlignVertical: "top",
           }}
         />
-        <Text style={{ color: theme.textMuted }}>
-          Ô này dùng để tự đối chiếu, không chấm tự động và chưa lưu khi rời
-          bài. Các câu trắc nghiệm đã kiểm tra được lưu riêng.
-        </Text>
+        <Text style={{ color: theme.textMuted }}>{tr("Ô này dùng để tự đối chiếu, không chấm tự động và chưa lưu khi rời bài. Các câu trắc nghiệm đã kiểm tra được lưu riêng.")}</Text>
       </View>
       <PrimaryButton
-        label="Luyện lại (đã xem đáp án)"
+        label={tr("Luyện lại (đã xem đáp án)")}
         variant="secondary"
         onPress={() => setRound((value) => value + 1)}
       />
       <PrimaryButton
-        label="Xem sổ lỗi"
+        label={tr("Xem sổ lỗi")}
         onPress={() => router.push("/mistakes" as Href)}
       />
     </Screen>

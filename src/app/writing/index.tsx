@@ -6,10 +6,12 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Screen } from "@/components/Screen";
 import { radius, spacing, themedCard } from "@/constants/design";
 import { commonRadicals } from "@/data/common-radicals";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
 
 export default function WritingIndexScreen() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [query, setQuery] = useState("");
@@ -27,28 +29,26 @@ export default function WritingIndexScreen() {
 
   return (
     <Screen
-      subtitle="Làm quen với hình dạng, nghĩa và cách bộ thủ tạo gợi ý cho chữ Hán."
-      title="Luyện viết bộ thủ"
+      subtitle={tr("Làm quen với hình dạng, nghĩa và cách bộ thủ tạo gợi ý cho chữ Hán.")}
+      title={tr("Luyện viết bộ thủ")}
     >
       <View style={[themedCard(theme), styles.hero]}>
         <View style={styles.heroIcon}>
           <Ionicons color={theme.primary} name="brush" size={26} />
         </View>
         <View style={styles.heroCopy}>
-          <Text style={styles.heroTitle}>50 bộ thủ thông dụng</Text>
-          <Text style={styles.heroText}>
-            Chọn một bộ để xem nghĩa, cách dùng, từ gợi ý và luyện viết theo nét.
-          </Text>
+          <Text style={styles.heroTitle}>{tr("50 bộ thủ thông dụng")}</Text>
+          <Text style={styles.heroText}>{tr("Chọn một bộ để xem nghĩa, cách dùng, từ gợi ý và luyện viết theo nét.")}</Text>
         </View>
       </View>
 
       <View style={styles.searchBox}>
         <Ionicons color={theme.textMuted} name="search" size={20} />
         <TextInput
-          accessibilityLabel="Tìm bộ thủ"
+          accessibilityLabel={tr("Tìm bộ thủ")}
           autoCapitalize="none"
           onChangeText={setQuery}
-          placeholder="Tìm: nước, tay, 口, 木..."
+          placeholder={tr("Tìm: nước, tay, 口, 木...")}
           placeholderTextColor={theme.textMuted}
           style={styles.searchInput}
           value={query}
@@ -56,15 +56,15 @@ export default function WritingIndexScreen() {
       </View>
 
       <View style={styles.headingRow}>
-        <Text style={styles.heading}>Danh sách bộ thủ</Text>
+        <Text style={styles.heading}>{tr("Danh sách bộ thủ")}</Text>
         <Text style={styles.count}>{radicals.length}/50</Text>
       </View>
       <View style={styles.grid}>
         {radicals.map((radical) => (
           <Pressable
-            accessibilityLabel={`Luyện bộ ${radical.character}, ${radical.name}`}
+            accessibilityLabel={tr("Luyện bộ {value1}, {value2}", { value1: radical.character, value2: radical.name })}
           accessibilityRole="button"
-          accessibilityHint={`Mở hướng dẫn và bài luyện viết bộ ${radical.character}.`}
+          accessibilityHint={tr("Mở hướng dẫn và bài luyện viết bộ {value1}.", { value1: radical.character })}
             key={radical.character}
             onPress={() =>
               router.push({
@@ -81,7 +81,7 @@ export default function WritingIndexScreen() {
         ))}
       </View>
       {radicals.length === 0 ? (
-        <Text style={styles.empty}>Chưa tìm thấy bộ thủ phù hợp.</Text>
+        <Text style={styles.empty}>{tr("Chưa tìm thấy bộ thủ phù hợp.")}</Text>
       ) : null}
     </Screen>
   );

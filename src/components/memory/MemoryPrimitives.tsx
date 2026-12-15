@@ -13,10 +13,12 @@ import { ChineseScreen as Screen } from "@/components/ChineseScreen";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { stopChineseSpeech } from "@/services/audio/chinese-speech";
 import { getStrokePaths } from "@/services/handwriting/stroke-data";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 
 export function ChineseMemoryOnly({ children }: PropsWithChildren) {
+  const tr = useTranslate();
   const { preferences } = useLearningLanguage();
   const theme = useTheme();
   useFocusEffect(
@@ -29,12 +31,10 @@ export function ChineseMemoryOnly({ children }: PropsWithChildren) {
   );
   if (preferences.learningLanguage === "en")
     return (
-      <Screen title="Củng cố Hán tự">
-        <Text style={{ color: theme.textPrimary }}>
-          Khu vực này dành cho tiếng Trung.
-        </Text>
+      <Screen title={tr("Củng cố Hán tự")}>
+        <Text style={{ color: theme.textPrimary }}>{tr("Khu vực này dành cho tiếng Trung.")}</Text>
         <PrimaryButton
-          label="Về trang chủ"
+          label={tr("Về trang chủ")}
           onPress={() => router.replace("/(tabs)" as Href)}
         />
       </Screen>
@@ -45,6 +45,7 @@ export function useMemoryResource<T>(
   load: () => Promise<T>,
   refreshOnFocus = false,
 ) {
+  const tr = useTranslate();
   const [state, setState] = useState<{
     data: T | null;
     error: string;
@@ -81,6 +82,7 @@ export function useMemoryResource<T>(
   }, [load, revision]);
   return {
     ...state,
+    error: tr(state.error),
     retry: () => {
       setState({ data: null, error: "", loading: true });
       setRevision((value) => value + 1);
@@ -96,19 +98,20 @@ export function MemoryLoadState({
   error: string;
   retry: () => void;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   return (
     <>
       {loading ? (
         <View style={{ gap: 8 }}>
           <ActivityIndicator color={theme.primaryText} />
-          <Text style={{ color: theme.textMuted }}>Đang đọc dữ liệu học…</Text>
+          <Text style={{ color: theme.textMuted }}>{tr("Đang đọc dữ liệu học…")}</Text>
         </View>
       ) : null}
       {error ? (
         <View accessibilityRole="alert" style={{ gap: 8 }}>
           <Text style={{ color: theme.error }}>{error}</Text>
-          <PrimaryButton variant="secondary" label="Thử lại" onPress={retry} />
+          <PrimaryButton variant="secondary" label={tr("Thử lại")} onPress={retry} />
         </View>
       ) : null}
     </>
@@ -121,6 +124,7 @@ export function MemoryLink({
   label: string;
   onPress: () => void;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   return (
     <Pressable
@@ -129,7 +133,7 @@ export function MemoryLink({
       style={{ minHeight: 48, justifyContent: "center", paddingVertical: 8 }}
     >
       <Text style={{ color: theme.primaryText, fontWeight: "800" }}>
-        {label} →
+        {tr(label)} →
       </Text>
     </Pressable>
   );
@@ -141,13 +145,14 @@ export function ContrastGlyph({
   character: string;
   highlight?: number[];
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const paths = getStrokePaths(character);
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Chữ ${character}. Các nét màu nhấn là vùng cần đối chiếu.`}
+      accessibilityLabel={tr("Chữ {value1}. Các nét màu nhấn là vùng cần đối chiếu.", { value1: character })}
       style={{
         width: "100%",
         maxWidth: 150,

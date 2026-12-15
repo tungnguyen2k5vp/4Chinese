@@ -12,12 +12,14 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { designColors, radius, spacing, themedCard } from '@/constants/design';
 import {
   getHskLearningGroups, getLearningWordBatch, getNewWordsLearnedToday, getSettings, getUnlearnedCatalog,
-  listPersonalDecks, setKnown, setSkipped, type LearningCatalogWord,
+  listPersonalDecks, enrollKnownWordForReview, setSkipped, type LearningCatalogWord,
 } from '@/db/repository';
 import { useNewWordAudio } from '@/hooks/use-new-word-audio';
 import { HSK30_COUNTS, HSK30_LEVELS } from '@/services/hsk/hsk30-source';
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { getLearnSessionLimit } from '@/services/learning/session-limit';
 import { groupLearningTopics, vocabularyTopics, type VocabularyTopicId } from '@/services/learning/vocabulary-topics';
+import { formatDueInterval, initialLearningSchedule } from '@/services/srs/scheduler';
 import { useAppStore } from '@/stores/app-store';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 import type { PersonalDeck, UserSettings, Vocabulary } from '@/types/models';
@@ -25,6 +27,7 @@ import type { PersonalDeck, UserSettings, Vocabulary } from '@/types/models';
 const sessionSizes = [5, 10, 15, 20] as const;
 
 export default function LearnSetup() {
+  const tr = useTranslate();
   const { deckId } = useLocalSearchParams<{ deckId?: string }>();
   const db = useSQLiteContext();
   const theme = useTheme();
@@ -186,7 +189,7 @@ export default function LearnSetup() {
     setSaving(true);
     setActionError(false);
     try {
-      if (known) await setKnown(db, word.id, true);
+      if (known) await enrollKnownWordForReview(db, word.id);
       else await setSkipped(db, word.id);
       catalogRequest.current = null;
       advance();
@@ -211,63 +214,63 @@ export default function LearnSetup() {
   };
   const chooseGroup = (words: LearningCatalogWord[]) => setCandidates(words.map(item => item.id));
   const sessionPicker = <View style={styles.sessionPicker}>
-    <Text style={styles.topicTitle}>Số từ mỗi lượt</Text>
-    <View accessibilityRole="radiogroup" accessibilityLabel="Số từ mỗi lượt" style={styles.sessionSizes}>
-      {sessionSizes.map(size => <Pressable key={size} accessibilityRole="radio" accessibilityLabel={`${size} từ mỗi lượt`}
+    <Text style={styles.topicTitle}>{tr("Số từ mỗi lượt")}</Text>
+    <View accessibilityRole="radiogroup" accessibilityLabel={tr("Số từ mỗi lượt")} style={styles.sessionSizes}>
+      {sessionSizes.map(size => <Pressable key={size} accessibilityRole="radio" accessibilityLabel={tr("{value1} từ mỗi lượt", { value1: size })}
         aria-checked={goal === size} aria-disabled={selected.length > 0 || saving}
         accessibilityState={{ checked: goal === size, disabled: selected.length > 0 || saving }}
         disabled={selected.length > 0 || saving} onPress={() => setGoal(size)}
-        style={[styles.sessionSize, goal === size && styles.sourceTabActive]}><Text style={[styles.sourceTabText, goal === size && styles.sourceTabTextActive]}>{size} từ</Text></Pressable>)}
+        style={[styles.sessionSize, goal === size && styles.sourceTabActive]}><Text style={[styles.sourceTabText, goal === size && styles.sourceTabTextActive]}>{tr("{value1} từ", { value1: size })}</Text></Pressable>)}
     </View>
-    <Text style={styles.topicDescription}>{selected.length ? 'Đổi nguồn học để chọn lại số từ.' : 'Mỗi lượt ngắn, học tiếp khi bạn sẵn sàng.'}</Text>
+    <Text style={styles.topicDescription}>{selected.length ? tr("Đổi nguồn học để chọn lại số từ.") : tr("Mỗi lượt ngắn, học tiếp khi bạn sẵn sàng.")}</Text>
   </View>;
-  const retrySource = <PrimaryButton label="Thử tải lại" variant="secondary" onPress={() => { setSettingsError(false); setSourceLoading(true); setSourceError(false); setRetry(value => value + 1); }} />;
+  const retrySource = <PrimaryButton label={tr("Thử tải lại")} variant="secondary" onPress={() => { setSettingsError(false); setSourceLoading(true); setSourceError(false); setRetry(value => value + 1); }} />;
 
-  if (!candidates) return <Screen title={activeDeckId ? 'Chọn từ trong bộ' : 'Bạn muốn học từ đâu?'} subtitle="Chọn số từ mỗi lượt, rồi chọn nguồn học.">
+  if (!candidates) return <Screen title={activeDeckId ? tr("Chọn từ trong bộ") : tr("Bạn muốn học từ đâu?")} subtitle={tr("Chọn số từ mỗi lượt, rồi chọn nguồn học.")}>
     {sessionPicker}
-    {!activeDeckId ? <View style={styles.sourceTabs}>{([['topics', 'Chủ đề'], ['decks', 'Bộ từ riêng'], ['hsk', 'HSK 3.0']] as const).map(([value, label]) => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => chooseSource(value)} style={[styles.sourceTab, source === value && styles.sourceTabActive]}><Text style={[styles.sourceTabText, source === value && styles.sourceTabTextActive]}>{label}</Text></Pressable>)}</View> : null}
-    {settingsError || sourceError ? <><Text accessibilityRole="alert" style={styles.error}>Chưa tải được nguồn học. Hãy thử lại.</Text>{retrySource}</> : null}
-    {sourceLoading ? <ActivityIndicator accessibilityLabel="Đang tải nguồn học" color={colors.primary} /> : null}
+    {!activeDeckId ? <View style={styles.sourceTabs}>{([['topics', 'Chủ đề'], ['decks', 'Bộ từ riêng'], ['hsk', 'HSK 3.0']] as const).map(([value, label]) => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => chooseSource(value)} style={[styles.sourceTab, source === value && styles.sourceTabActive]}><Text style={[styles.sourceTabText, source === value && styles.sourceTabTextActive]}>{tr(label)}</Text></Pressable>)}</View> : null}
+    {settingsError || sourceError ? <><Text accessibilityRole="alert" style={styles.error}>{tr("Chưa tải được nguồn học. Hãy thử lại.")}</Text>{retrySource}</> : null}
+    {sourceLoading ? <ActivityIndicator accessibilityLabel={tr("Đang tải nguồn học")} color={colors.primary} /> : null}
     {!activeDeckId && source === 'topics' && topicGroups && !sourceLoading ? <>
-      <Text style={styles.topicDescription}>{vocabularyTopics.length} chủ đề · {catalog?.length.toLocaleString('vi-VN')} từ chưa học</Text>
+      <Text style={styles.topicDescription}>{tr("{value1} chủ đề · {value2} từ chưa học", { value1: vocabularyTopics.length, value2: catalog?.length.toLocaleString(getIntlLocale()) })}</Text>
       <View style={styles.topicGrid}>{vocabularyTopics.filter(topic => topicGroups.has(topic.id)).map(topic => {
         const words = topicGroups.get(topic.id)!;
-        return <Pressable key={topic.id} accessibilityRole="button" accessibilityLabel={`${topic.title}, ${words.length} từ`} disabled={!settings} style={[card, styles.topicCard]} onPress={() => { setSelectedTopic(topic.id); chooseGroup(words); }}>
-          <View style={styles.topicCopy}><Text style={styles.topicTitle}>{topic.title}</Text><Text style={styles.topicDescription}>{topic.description}</Text></View><Text style={styles.changeTopicText}>{words.length} từ →</Text>
+        return <Pressable key={topic.id} accessibilityRole="button" accessibilityLabel={tr("{value1}, {value2} từ", { value1: topic.title, value2: words.length })} disabled={!settings} style={[card, styles.topicCard]} onPress={() => { setSelectedTopic(topic.id); chooseGroup(words); }}>
+          <View style={styles.topicCopy}><Text style={styles.topicTitle}>{tr(topic.title)}</Text><Text style={styles.topicDescription}>{tr(topic.description)}</Text></View><Text style={styles.changeTopicText}>{tr("{value1} từ →", { value1: words.length })}</Text>
         </Pressable>;
       })}</View>
-      {!catalog?.length ? <EmptyState variant="vocabulary" title="Không còn từ mới" message="Chọn bộ từ riêng hoặc ôn các từ đã học." /> : null}
+      {!catalog?.length ? <EmptyState variant="vocabulary" title={tr("Không còn từ mới")} message="Chọn bộ từ riêng hoặc ôn các từ đã học." /> : null}
     </> : null}
-    {!activeDeckId && source === 'decks' ? <View style={styles.topicGrid}>{!sourceLoading && decks?.map(deck => <Pressable key={deck.id} accessibilityRole="button" accessibilityLabel={`Học bộ ${deck.name}`} disabled={!settings} style={[card, styles.topicCard]} onPress={() => setSelectedDeck(deck.id)}><View style={styles.topicCopy}><Text style={styles.topicTitle}>{deck.name}</Text><Text style={styles.topicDescription}>{deck.wordCount} từ trong bộ</Text></View><Text style={styles.changeTopicText}>Chọn →</Text></Pressable>)}
-      {!sourceLoading && decks?.length === 0 ? <EmptyState title="Chưa có bộ từ riêng" message="Tạo bộ từ và thêm những từ bạn muốn học." /> : null}<PrimaryButton label="Quản lý bộ từ riêng" variant="secondary" onPress={() => router.push('/decks')} />
+    {!activeDeckId && source === 'decks' ? <View style={styles.topicGrid}>{!sourceLoading && decks?.map(deck => <Pressable key={deck.id} accessibilityRole="button" accessibilityLabel={tr("Học bộ {value1}", { value1: deck.name })} disabled={!settings} style={[card, styles.topicCard]} onPress={() => setSelectedDeck(deck.id)}><View style={styles.topicCopy}><Text style={styles.topicTitle}>{deck.name}</Text><Text style={styles.topicDescription}>{tr("{value1} từ trong bộ", { value1: deck.wordCount })}</Text></View><Text style={styles.changeTopicText}>{tr("Chọn →")}</Text></Pressable>)}
+      {!sourceLoading && decks?.length === 0 ? <EmptyState title={tr("Chưa có bộ từ riêng")} message="Tạo bộ từ và thêm những từ bạn muốn học." /> : null}<PrimaryButton label={tr("Quản lý bộ từ riêng")} variant="secondary" onPress={() => router.push('/decks')} />
     </View> : null}
     {!activeDeckId && source === 'hsk' ? <>
-      <Text style={styles.topicDescription}>Đề cương 11/2025 · HSK 7–9 dùng chung danh sách.</Text>
+      <Text style={styles.topicDescription}>{tr("Đề cương 11/2025 · HSK 7–9 dùng chung danh sách.")}</Text>
       <View style={styles.topicGrid}>{HSK30_LEVELS.map((level, levelIndex) => {
         const words = hskGroups?.get(level);
-        return <Pressable key={level} accessibilityRole="button" accessibilityLabel={`Học từ HSK ${level}`} disabled={sourceLoading || !settings || !words} style={[card, styles.topicCard]} onPress={() => { setSelectedHsk(level); setCandidates(words!); }}>
-          <View style={styles.topicCopy}><Text style={styles.topicTitle}>HSK {level === '7-9' ? '7–9' : level}</Text><Text style={styles.topicDescription}>{HSK30_COUNTS.vocabulary[levelIndex]!.toLocaleString('vi-VN')} mục trong đề cương{words && !sourceLoading ? ` · ${words.length.toLocaleString('vi-VN')} từ chưa học sẵn sàng` : ''}</Text></View><Text style={styles.changeTopicText}>Chọn →</Text>
+        return <Pressable key={level} accessibilityRole="button" accessibilityLabel={tr("Học từ HSK {value1}", { value1: level })} disabled={sourceLoading || !settings || !words} style={[card, styles.topicCard]} onPress={() => { setSelectedHsk(level); setCandidates(words!); }}>
+          <View style={styles.topicCopy}><Text style={styles.topicTitle}>HSK {level === '7-9' ? '7–9' : level}</Text><Text style={styles.topicDescription}>{tr("{value1} mục trong đề cương{value2}", { value1: HSK30_COUNTS.vocabulary[levelIndex]!.toLocaleString(getIntlLocale()), value2: words && !sourceLoading ? tr(" · {value1} từ chưa học sẵn sàng", { value1: (words.length.toLocaleString(getIntlLocale())) }) : '' })}</Text></View><Text style={styles.changeTopicText}>{tr("Chọn →")}</Text>
         </Pressable>;
       })}</View>
     </> : null}
   </Screen>;
 
-  if (settings && remainingToday === 0) return <Screen title="Mục tiêu hôm nay đã hoàn thành" subtitle="Bạn vẫn có thể ôn các từ đã học."><PrimaryButton label="Ôn tập ngay" onPress={() => router.push('/review')} />{!deckId ? <PrimaryButton label="Đổi nguồn học" variant="secondary" onPress={changeSource} /> : null}</Screen>;
-  if (settingsError) return <Screen title="Chưa tải được thiết lập">{retrySource}</Screen>;
-  if (pageError) return <Screen title="Chưa tải được từ" subtitle={`Đã chọn ${selected.length} từ. Bạn có thể thử lại để tiếp tục.`}><PrimaryButton label="Tải lại từ" onPress={() => void loadPage(nextOffset.current)} />{!deckId ? <PrimaryButton label="Đổi nguồn học" variant="secondary" onPress={changeSource} /> : null}</Screen>;
-  if (wordLoading || loadedCandidates !== candidates || !settings) return <Screen title="Đang chuẩn bị lượt học"><ActivityIndicator accessibilityLabel="Đang tải từ của lượt học" color={colors.primary} /></Screen>;
-  if (!word) return <Screen title="Chọn từ để học"><EmptyState variant="vocabulary" title="Không còn từ mới" message="Các từ chưa học trong phạm vi này đã được xử lý." />
-    {selected.length ? <PrimaryButton label={`Bắt đầu với ${selected.length} từ`} onPress={() => begin(selected)} /> : null}
-    {selectedHsk ? <PrimaryButton label={`Xem đủ danh mục HSK ${selectedHsk}`} variant="secondary" onPress={() => router.push({ pathname: '/hsk/syllabus', params: { band: selectedHsk, section: 'vocabulary' } } as Href)} /> : null}
-    {!deckId ? <PrimaryButton label="Đổi nguồn học" variant="secondary" onPress={changeSource} /> : null}
+  if (settings && remainingToday === 0) return <Screen title={tr("Mục tiêu hôm nay đã hoàn thành")} subtitle={tr("Bạn vẫn có thể ôn các từ đã học.")}><PrimaryButton label={tr("Ôn tập ngay")} onPress={() => router.push('/review')} />{!deckId ? <PrimaryButton label={tr("Đổi nguồn học")} variant="secondary" onPress={changeSource} /> : null}</Screen>;
+  if (settingsError) return <Screen title={tr("Chưa tải được thiết lập")}>{retrySource}</Screen>;
+  if (pageError) return <Screen title={tr("Chưa tải được từ")} subtitle={tr("Đã chọn {value1} từ. Bạn có thể thử lại để tiếp tục.", { value1: selected.length })}><PrimaryButton label={tr("Tải lại từ")} onPress={() => void loadPage(nextOffset.current)} />{!deckId ? <PrimaryButton label={tr("Đổi nguồn học")} variant="secondary" onPress={changeSource} /> : null}</Screen>;
+  if (wordLoading || loadedCandidates !== candidates || !settings) return <Screen title={tr("Đang chuẩn bị lượt học")}><ActivityIndicator accessibilityLabel={tr("Đang tải từ của lượt học")} color={colors.primary} /></Screen>;
+  if (!word) return <Screen title={tr("Chọn từ để học")}><EmptyState variant="vocabulary" title={tr("Không còn từ mới")} message="Các từ chưa học trong phạm vi này đã được xử lý." />
+    {selected.length ? <PrimaryButton label={tr("Bắt đầu với {value1} từ", { value1: selected.length })} onPress={() => begin(selected)} /> : null}
+    {selectedHsk ? <PrimaryButton label={tr("Xem đủ danh mục HSK {value1}", { value1: selectedHsk })} variant="secondary" onPress={() => router.push({ pathname: '/hsk/syllabus', params: { band: selectedHsk, section: 'vocabulary' } } as Href)} /> : null}
+    {!deckId ? <PrimaryButton label={tr("Đổi nguồn học")} variant="secondary" onPress={changeSource} /> : null}
   </Screen>;
 
   const example = word.examples[0];
   const title = activeDeckId ? 'Bộ từ riêng' : selectedHsk ? `HSK ${selectedHsk} · đề cương 3.0` : vocabularyTopics.find(topic => topic.id === selectedTopic)?.title;
-  return <Screen title={`Chọn từ để bắt đầu học (${selected.length}/${currentGoal})`} subtitle={`${title} · còn ${remainingToday} từ theo mục tiêu hôm nay`}>
-    {!deckId ? <Pressable accessibilityRole="button" disabled={saving} onPress={changeSource} style={styles.changeTopic}><Text style={styles.changeTopicText}>Đổi nguồn học</Text></Pressable> : null}
+  return <Screen title={tr("Chọn từ để bắt đầu học ({value1}/{value2})", { value1: selected.length, value2: currentGoal })} subtitle={tr("{value1} · còn {value2} từ theo mục tiêu hôm nay", { value1: title, value2: remainingToday })}>
+    {!deckId ? <Pressable accessibilityRole="button" disabled={saving} onPress={changeSource} style={styles.changeTopic}><Text style={styles.changeTopicText}>{tr("Đổi nguồn học")}</Text></Pressable> : null}
     {sessionPicker}
-    {currentGoal < goal ? <Text style={styles.topicDescription}>Lượt này còn {currentGoal} từ phù hợp với nguồn học và mục tiêu hôm nay.</Text> : null}
+    {currentGoal < goal ? <Text style={styles.topicDescription}>{tr("Lượt này còn {value1} từ phù hợp với nguồn học và mục tiêu hôm nay.", { value1: currentGoal })}</Text> : null}
     <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.min(100, currentGoal ? selected.length / currentGoal * 100 : 0)}%` as DimensionValue }]} /></View>
     <View style={[card, styles.wordCard]}>
       <Text style={styles.hanzi}>{word.simplified}</Text>
@@ -276,9 +279,10 @@ export default function LearnSetup() {
       {word.imageUri ? <Image source={word.imageUri} style={styles.image} contentFit="cover" /> : null}
       {example ? <View style={styles.example}><Text style={styles.exampleChinese}>{example.chinese}</Text><Text style={styles.exampleVi}>{example.vietnamese}</Text></View> : null}
     </View>
-    {actionError ? <Text accessibilityRole="alert" style={styles.error}>Chưa lưu được thao tác. Từ này vẫn ở đây để bạn thử lại.</Text> : null}
-    <View style={styles.skipRow}><Pressable accessibilityRole="button" disabled={saving} onPress={() => void mark(false)} style={styles.skipButton}><Text style={styles.skipText}>Bỏ qua</Text></Pressable></View>
-    <View style={styles.actionButtons}><PrimaryButton variant="secondary" label="Đã biết" loading={saving} onPress={() => void mark(true)} style={styles.actionButton} /><PrimaryButton label="Học từ này" disabled={saving} onPress={choose} style={styles.actionButton} /></View>
+    {actionError ? <Text accessibilityRole="alert" style={styles.error}>{tr("Chưa lưu được thao tác. Từ này vẫn ở đây để bạn thử lại.")}</Text> : null}
+    <View style={styles.skipRow}><Pressable accessibilityRole="button" disabled={saving} onPress={() => void mark(false)} style={styles.skipButton}><Text style={styles.skipText}>{tr("Bỏ qua")}</Text></Pressable></View>
+    <View style={styles.actionButtons}><PrimaryButton variant="secondary" label={tr("Đã biết")} loading={saving} onPress={() => void mark(true)} style={styles.actionButton} /><PrimaryButton label={tr("Học từ này")} disabled={saving} onPress={choose} style={styles.actionButton} /></View>
+    <Text style={styles.topicDescription}>{tr('Đã biết → Cấp 1 · ôn sau {value1}.', { value1: formatDueInterval(initialLearningSchedule(new Date(), settings.reviewSchedule).nextReviewAt, undefined, getIntlLocale()) })}</Text>
   </Screen>;
 }
 

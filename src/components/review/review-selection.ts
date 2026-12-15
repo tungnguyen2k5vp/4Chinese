@@ -6,13 +6,13 @@ import type { ReviewMode } from "@/types/models";
 export type ReviewSelection = ReviewMode | "mixed";
 
 export const reviewSelections: readonly ReviewSelection[] = [
-  "mixed", "meaning-hanzi", "hanzi-meaning", "pinyin-hanzi", "audio-hanzi",
+  "mixed", "meaning-hanzi", "meaning-hanzi-choice", "hanzi-meaning", "pinyin-hanzi", "audio-hanzi",
   "hanzi-pinyin", "audio-meaning", "cloze", "writing", "hanzi-recall-pinyin-compose",
 ];
 
 const mixedModes: readonly ReviewMode[] = [
   "hanzi-meaning", "audio-meaning", "cloze", "hanzi-pinyin",
-  "meaning-hanzi", "audio-hanzi", "pinyin-hanzi", "writing",
+  "meaning-hanzi", "audio-hanzi", "pinyin-hanzi", "writing", "meaning-hanzi-choice",
 ];
 
 export function resolveReviewSelection(value: string | string[] | undefined): ReviewSelection {
@@ -27,7 +27,7 @@ export function reviewSelectionLabel(selection: ReviewSelection): string {
 }
 
 export function reviewSelectionDescription(selection: ReviewSelection): string {
-  if (selection === "mixed") return "Xen kẽ chọn nghĩa, nghe, chọn pinyin, điền câu và viết Hán tự. Mỗi từ vẫn có 3 lượt; lịch ôn và cách chấm mức nhớ giữ nguyên.";
+  if (selection === "mixed") return "Ôn xen kẽ các dạng chọn đáp án, nghe và viết. Mỗi từ cần 3 lượt đúng; chưa nhớ sẽ luyện lại trong phiên.";
   if (selection === "hanzi-recall-pinyin-compose") return "Nhìn Hán tự, nhớ cách đọc rồi gõ pinyin để ghép lại từ. Không hiện sẵn pinyin; bạn có thể dùng gợi ý khi cần.";
   if (selection === "cloze") return "Đọc câu tiếng Trung có chỗ trống rồi chọn 1 trong 4 đáp án. Sau khi chọn, xem câu hoàn chỉnh và nghe phát âm.";
   if (selection === "writing") return "Dựa vào nghĩa và pinyin để viết Hán tự. Bạn cũng có thể chuyển sang nhập bằng bàn phím.";

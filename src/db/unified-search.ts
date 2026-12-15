@@ -9,6 +9,12 @@ type WordRow = { id: string; simplified: string; pinyin: string; primary_meaning
 type ContentRow = { id: string; title: string; subtitle: string };
 const perGroup = 8;
 const like = (value: string) => `%${value.replace(/[\\%_]/gu, '\\$&')}%`;
+const readingRank = `ROW_NUMBER() OVER (PARTITION BY v.simplified,LOWER(REPLACE(v.pinyin,' ',''))
+  ORDER BY CASE WHEN COALESCE(p.studied,0)=1 OR p.status='KNOWN' THEN 0 ELSE 1 END,
+    COALESCE(p.memory_level,0) DESC,COALESCE(p.review_count,0) DESC,
+    COALESCE(p.updated_at,v.updated_at,v.created_at,'') DESC,v.id) AS identity_rank`;
+const visibleDeck = `(v.deck_id IS NULL OR EXISTS (SELECT 1 FROM personal_deck_vocabulary m
+  JOIN personal_deck d ON d.id=m.deck_id AND d.deleted_at IS NULL WHERE m.vocabulary_id=v.id))`;
 
 /** Bounded local results. Native vocabulary uses the existing maintained FTS index. */
 export async function searchAllContent(db: SQLiteDatabase, input: string): Promise<UnifiedSearchResult[]> {
@@ -23,15 +29,10 @@ export async function searchAllContent(db: SQLiteDatabase, input: string): Promi
     words = await db.getAllAsync<WordRow>(`WITH candidates AS (
       SELECT v.id,v.simplified,v.pinyin,v.primary_meaning_vi,
         vocabulary_search_fts.rank AS relevance,COALESCE(v.frequency_rank,999999) AS frequency_rank,
-        ROW_NUMBER() OVER (PARTITION BY v.simplified,LOWER(REPLACE(v.pinyin,' ',''))
-          ORDER BY CASE WHEN COALESCE(p.studied,0)=1 OR p.status='KNOWN' THEN 0 ELSE 1 END,
-            COALESCE(p.memory_level,0) DESC,COALESCE(p.review_count,0) DESC,
-            COALESCE(p.updated_at,v.updated_at,v.created_at,'') DESC,v.id) AS identity_rank
+        ${readingRank}
       FROM vocabulary_search_fts JOIN vocabulary v ON v.id=vocabulary_search_fts.vocabulary_id
       LEFT JOIN user_vocabulary_progress p ON p.vocabulary_id=v.id
-      WHERE vocabulary_search_fts MATCH ?
-        AND (v.deck_id IS NULL OR EXISTS (SELECT 1 FROM personal_deck_vocabulary m
-          JOIN personal_deck d ON d.id=m.deck_id AND d.deleted_at IS NULL WHERE m.vocabulary_id=v.id))
+      WHERE vocabulary_search_fts MATCH ? AND ${visibleDeck}
     ) SELECT id,simplified,pinyin,primary_meaning_vi FROM candidates WHERE identity_rank=1
       ORDER BY relevance,frequency_rank,id LIMIT ?`, expression, perGroup);
   } catch (error) {
@@ -39,14 +40,9 @@ export async function searchAllContent(db: SQLiteDatabase, input: string): Promi
     if (!/no such (table|module).*fts|fts5.*unavailable/iu.test(String(error))) throw error;
     words = await db.getAllAsync<WordRow>(`WITH candidates AS (
       SELECT v.id,v.simplified,v.pinyin,v.primary_meaning_vi,COALESCE(v.frequency_rank,999999) AS frequency_rank,
-        ROW_NUMBER() OVER (PARTITION BY v.simplified,LOWER(REPLACE(v.pinyin,' ',''))
-          ORDER BY CASE WHEN COALESCE(p.studied,0)=1 OR p.status='KNOWN' THEN 0 ELSE 1 END,
-            COALESCE(p.memory_level,0) DESC,COALESCE(p.review_count,0) DESC,
-            COALESCE(p.updated_at,v.updated_at,v.created_at,'') DESC,v.id) AS identity_rank
+        ${readingRank}
       FROM vocabulary v LEFT JOIN user_vocabulary_progress p ON p.vocabulary_id=v.id
-      WHERE v.search_text LIKE ? ESCAPE '\\'
-        AND (v.deck_id IS NULL OR EXISTS (SELECT 1 FROM personal_deck_vocabulary m
-          JOIN personal_deck d ON d.id=m.deck_id AND d.deleted_at IS NULL WHERE m.vocabulary_id=v.id))
+      WHERE v.search_text LIKE ? ESCAPE '\\' AND ${visibleDeck}
     ) SELECT id,simplified,pinyin,primary_meaning_vi FROM candidates WHERE identity_rank=1
       ORDER BY frequency_rank,id LIMIT ?`, like(normalized), perGroup);
   }

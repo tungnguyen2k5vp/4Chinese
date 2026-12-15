@@ -37,9 +37,11 @@ import {
   type WrittenPracticeMinutes,
   type WrittenExercise,
 } from "@/services/exam/written-practice";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function WrittenSession() {
+  const tr = useTranslate();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const attemptId = typeof id === 'string' ? id.trim() : Array.isArray(id) ? id[0]?.trim() ?? '' : '';
   const db = useSQLiteContext();
@@ -143,9 +145,9 @@ export default function WrittenSession() {
       return;
     }
     void ask({
-      title: "Bản nháp chưa lưu",
-      message: "Bạn có thể lưu trước khi rời màn hình.",
-      acceptLabel: "Lưu và rời",
+      title: tr("Bản nháp chưa lưu"),
+      message: tr("Bạn có thể lưu trước khi rời màn hình."),
+      acceptLabel: tr("Lưu và rời"),
     }).then(async (accepted) => {
       if (accepted && (await save())) {
         leave.current = true;
@@ -199,8 +201,8 @@ export default function WrittenSession() {
   };
   return (
     <Screen
-      title={exercise?.title ?? "Bài viết"}
-      subtitle="Bản nháp lưu trên máy sau khi bạn ngừng gõ. Không gửi bài lên AI."
+      title={(exercise?.title) ?? (tr("Bài viết"))}
+      subtitle={tr("Bản nháp lưu trên máy sau khi bạn ngừng gõ. Không gửi bài lên AI.")}
     >
       {loading ? <ActivityIndicator color={theme.primary} /> : null}
       {error ? (
@@ -208,37 +210,29 @@ export default function WrittenSession() {
           <Text accessibilityLiveRegion="polite" style={{ color: theme.error }}>
             {error}
           </Text>
-          {!attempt ? <PrimaryButton label={attemptId ? "Quay lại danh sách bài" : "Quay lại danh sách bài"} onPress={() => router.replace('/exam/skills' as Href)} /> : <PrimaryButton label="Thử tải lại" onPress={() => void load()} />}
+          {!attempt ? <PrimaryButton label={attemptId ? tr("Quay lại danh sách bài") : tr("Quay lại danh sách bài")} onPress={() => router.replace('/exam/skills' as Href)} /> : <PrimaryButton label={tr("Thử tải lại")} onPress={() => void load()} />}
         </View>
       ) : null}
       {exercise && attempt && check ? (
         <>
           <View style={[themedCard(theme), { gap: 12 }]}>
-            <Text style={{ color: theme.primaryText }}>
-              Mức HSK {exercise.level} · {exercise.minLength}–
-              {exercise.maxLength} {check.unit}
-            </Text>
+            <Text style={{ color: theme.primaryText }}>{tr("Mức HSK {value1} · {value2}– {value3} {value4}", { value1: exercise.level, value2: exercise.minLength, value3: exercise.maxLength, value4: check.unit })}</Text>
             <Text
               selectable
               style={{ color: theme.textPrimary, fontSize: 20, lineHeight: 29 }}
             >
               {exercise.prompt}
             </Text>
-            <Text style={{ color: theme.textMuted, lineHeight: 23 }}>
-              Bài luyện tự biên soạn trong ứng dụng, không phải đề thi chính thức.
-              {exercise.provenance === "ORIGINAL_AI_ASSISTED"
-                ? " Có hỗ trợ AI khi biên soạn."
-                : " Dùng để tự đối chiếu cách viết."}
-            </Text>
+            <Text style={{ color: theme.textMuted, lineHeight: 23 }}>{tr("Bài luyện tự biên soạn trong ứng dụng, không phải đề thi chính thức. {value1}", { value1: exercise.provenance === "ORIGINAL_AI_ASSISTED"
+                ? tr(" Có hỗ trợ AI khi biên soạn.")
+                : tr(" Dùng để tự đối chiếu cách viết.") })}</Text>
           </View>
           {!exercise.timing &&
           attempt.status === "DRAFT" &&
           !answer.trim() &&
           !dirty ? (
             <View style={{ gap: 12 }}>
-              <Text style={{ color: theme.textPrimary }}>
-                Tùy chọn bài riêng có giờ
-              </Text>
+              <Text style={{ color: theme.textPrimary }}>{tr("Tùy chọn bài riêng có giờ")}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {writtenPracticeMinutes.map((value) => (
                   <Pressable
@@ -258,24 +252,17 @@ export default function WrittenSession() {
                         minutes === value ? theme.primarySoft : theme.surface,
                     }}
                   >
-                    <Text style={{ color: theme.textPrimary }}>
-                      {minutes === value ? "✓ " : ""}
-                      {value} phút
-                    </Text>
+                    <Text style={{ color: theme.textPrimary }}>{tr("{value1} {value2} phút", { value1: minutes === value ? "✓ " : "", value2: value })}</Text>
                   </Pressable>
                 ))}
               </View>
               <PrimaryButton
-                label={`Bắt đầu lượt riêng ${minutes} phút`}
+                label={tr("Bắt đầu lượt riêng {value1} phút", { value1: minutes })}
                 variant="secondary"
                 disabled={busy}
                 onPress={() => void startTimed()}
               />
-              <Text style={{ color: theme.textMuted, lineHeight: 23 }}>
-                Bản nháp ban đầu được giữ. Đây là lượt mới; để tiếp tục lượt có
-                giờ đã mở, hãy dùng lịch sử bản nháp. Hạn giờ đã lưu không thay
-                đổi khi mở lại.
-              </Text>
+              <Text style={{ color: theme.textMuted, lineHeight: 23 }}>{tr("Bản nháp ban đầu được giữ. Đây là lượt mới; để tiếp tục lượt có giờ đã mở, hãy dùng lịch sử bản nháp. Hạn giờ đã lưu không thay đổi khi mở lại.")}</Text>
             </View>
           ) : null}
           {remaining !== null ? (
@@ -283,17 +270,13 @@ export default function WrittenSession() {
               accessibilityLiveRegion="none"
               style={{ color: theme.textMuted, lineHeight: 23 }}
             >
-              {expired
-                ? "Hết thời gian luyện. Không tự nộp và không tự mở đáp án; hãy lưu rồi tự đối chiếu khi sẵn sàng."
-                : `Còn ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} · Đồng hồ tiếp tục khi rời ứng dụng.`}
+              {expired ? tr("Hết thời gian luyện. Không tự nộp và không tự mở đáp án; hãy lưu rồi tự đối chiếu khi sẵn sàng.") : tr("Còn {value1}:{value2} · Đồng hồ tiếp tục khi rời ứng dụng.", { value1: Math.floor(remaining / 60), value2: String(remaining % 60).padStart(2, "0") })}
             </Text>
           ) : attempt.status === "DRAFT" ? (
-            <Text style={{ color: theme.textMuted }}>
-              Bản nháp này không có hạn giờ; bài cũ không bị áp đồng hồ mới.
-            </Text>
+            <Text style={{ color: theme.textMuted }}>{tr("Bản nháp này không có hạn giờ; bài cũ không bị áp đồng hồ mới.")}</Text>
           ) : null}
           <TextInput
-            accessibilityLabel="Bài viết của tôi"
+            accessibilityLabel={tr("Bài viết của tôi")}
             value={answer}
             onChangeText={(value) => {
               if (
@@ -310,9 +293,7 @@ export default function WrittenSession() {
             maxLength={12000}
             editable={!busy && !expired && attempt.status === "DRAFT"}
             placeholder={
-              exercise.answerLanguage === "ZH"
-                ? "Nhập câu trả lời tiếng Trung…"
-                : "Nhập bản dịch tiếng Việt…"
+              exercise.answerLanguage === "ZH" ? tr("Nhập câu trả lời tiếng Trung…") : tr("Nhập bản dịch tiếng Việt…")
             }
             placeholderTextColor={theme.textMuted}
             style={{
@@ -331,23 +312,19 @@ export default function WrittenSession() {
             accessibilityLiveRegion="polite"
             style={{ color: theme.textMuted }}
           >
-            {busy
-              ? "Đang lưu…"
-              : dirty
-                ? "Có thay đổi chưa lưu"
-                : "Đã lưu trên máy"}{" "}
+            {busy ? tr("Đang lưu…") : dirty ? tr("Có thay đổi chưa lưu") : tr("Đã lưu trên máy")}{" "}
             · {check.length} {check.unit}
           </Text>
           {attempt.status === "DRAFT" ? (
             <>
               <PrimaryButton
-                label="Lưu bản nháp"
+                label={tr("Lưu bản nháp")}
                 loading={busy}
                 onPress={() => void save()}
                 variant="secondary"
               />
               <PrimaryButton
-                label="Tự nộp để đối chiếu và xem mẫu"
+                label={tr("Tự nộp để đối chiếu và xem mẫu")}
                 disabled={!answer.trim() || busy}
                 onPress={() => void save(true)}
               />
@@ -360,30 +337,19 @@ export default function WrittenSession() {
                   fontSize: 20,
                   fontWeight: "800",
                 }}
-              >
-                Tự kiểm tra — không phải điểm số
-              </Text>
+              >{tr("Tự kiểm tra — không phải điểm số")}</Text>
+              <Text style={{ color: theme.textSecondary }}>{tr("Độ dài:  {value1} . Dấu kết thúc câu: {value2} .", { value1: check.lengthInRange
+                  ? tr("trong khoảng gợi ý")
+                  : tr("ngoài khoảng gợi ý"), value2: check.hasSentenceEnding ? tr("có") : tr("chưa có") })}</Text>
               <Text style={{ color: theme.textSecondary }}>
-                Độ dài:{" "}
-                {check.lengthInRange
-                  ? "trong khoảng gợi ý"
-                  : "ngoài khoảng gợi ý"}
-                . Dấu kết thúc câu: {check.hasSentenceEnding ? "có" : "chưa có"}
-                .
-              </Text>
-              <Text style={{ color: theme.textSecondary }}>
-                {check.missingWords.length
-                  ? `Chưa thấy từ yêu cầu: ${check.missingWords.join(", ")}.`
-                  : "Các từ yêu cầu đã xuất hiện (nếu có). Điều này không chứng minh dùng đúng nghĩa/ngữ pháp."}
+                {check.missingWords.length ? tr("Chưa thấy từ yêu cầu: {value1}.", { value1: check.missingWords.join(", ") }) : tr("Các từ yêu cầu đã xuất hiện (nếu có). Điều này không chứng minh dùng đúng nghĩa/ngữ pháp.")}
               </Text>
               {selfReview.checklist.map((item) => (
                 <Text key={item} style={{ color: theme.textSecondary }}>
                   • {item}
                 </Text>
               ))}
-              <Text style={{ color: theme.primaryText, fontWeight: "800" }}>
-                Một cách trả lời tham khảo
-              </Text>
+              <Text style={{ color: theme.primaryText, fontWeight: "800" }}>{tr("Một cách trả lời tham khảo")}</Text>
               <Text
                 selectable
                 style={{
@@ -395,11 +361,7 @@ export default function WrittenSession() {
                 {selfReview.modelAnswer}
               </Text>
               <Text style={{ color: theme.textMuted }}>{selfReview.note}</Text>
-              <Text style={{ color: theme.textMuted }}>
-                Bài đã lưu nguyên trạng để xem lại. Khác đáp án mẫu không đồng
-                nghĩa sai. Hệ thống chưa đánh giá nghĩa, độ tự nhiên hay tính
-                đúng ngữ pháp.
-              </Text>
+              <Text style={{ color: theme.textMuted }}>{tr("Bài đã lưu nguyên trạng để xem lại. Khác đáp án mẫu không đồng nghĩa sai. Hệ thống chưa đánh giá nghĩa, độ tự nhiên hay tính đúng ngữ pháp.")}</Text>
             </View>
           ) : null}
         </>

@@ -6,6 +6,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { radius, spacing, themedCard } from "@/constants/design";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { PronunciationScoreError, scorePronunciationAudio, type PronunciationScore } from "@/services/pronunciation/ai-pronunciation";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
@@ -13,6 +14,7 @@ import type { Vocabulary } from "@/types/models";
 
 /** Optional cloud evaluation. Standard practice never depends on this panel. */
 export function AiPronunciationPanel({ word }: { word: Vocabulary }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -122,11 +124,11 @@ export function AiPronunciationPanel({ word }: { word: Vocabulary }) {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Phản hồi AI nâng cao (tùy chọn)</Text>
-      <Text style={styles.hint}>Tối đa 20 giây. Bấm dừng sẽ gửi âm thanh lên máy chủ để nhận phản hồi nhận diện từ, không chấm chất lượng thanh điệu.</Text>
+      <Text style={styles.title}>{tr("Phản hồi AI nâng cao (tùy chọn)")}</Text>
+      <Text style={styles.hint}>{tr("Tối đa 20 giây. Bấm dừng sẽ gửi âm thanh lên máy chủ để nhận phản hồi nhận diện từ, không chấm chất lượng thanh điệu.")}</Text>
       <Pressable
-        accessibilityLabel={recording ? "Dừng ghi âm để nhận phản hồi AI" : "Bắt đầu phản hồi AI nâng cao"}
-        accessibilityHint={recording ? "Dừng ghi âm và gửi bản ghi để nhận kết quả." : "Bắt đầu ghi âm tối đa 20 giây; phần gửi lên máy chủ chỉ diễn ra sau khi bạn dừng."}
+        accessibilityLabel={recording ? tr("Dừng ghi âm để nhận phản hồi AI") : tr("Bắt đầu phản hồi AI nâng cao")}
+        accessibilityHint={recording ? tr("Dừng ghi âm và gửi bản ghi để nhận kết quả.") : tr("Bắt đầu ghi âm tối đa 20 giây; phần gửi lên máy chủ chỉ diễn ra sau khi bạn dừng.")}
         accessibilityRole="button"
         accessibilityState={{ disabled: scoring, busy: scoring, selected: recording }}
         disabled={scoring}
@@ -134,14 +136,14 @@ export function AiPronunciationPanel({ word }: { word: Vocabulary }) {
         style={({ pressed }) => [styles.button, recording && styles.recording, scoring && styles.disabled, pressed && !scoring && styles.pressed]}
       >
         {scoring ? <ActivityIndicator color={theme.onPrimary} /> : <Ionicons color={recording ? theme.onError : theme.onPrimary} name={recording ? "stop" : "mic"} size={20} />}
-        <Text style={[styles.buttonText, recording && styles.recordingText]}>{recording ? "Dừng và gửi" : scoring ? "Đang nhận phản hồi" : "Nhận phản hồi AI"}</Text>
+        <Text style={[styles.buttonText, recording && styles.recordingText]}>{recording ? tr("Dừng và gửi") : scoring ? tr("Đang nhận phản hồi") : tr("Nhận phản hồi AI")}</Text>
       </Pressable>
       {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
       {result ? (
         <View accessibilityLiveRegion="polite" style={styles.result}>
-          <Text style={styles.resultLabel}>MỨC KHỚP TỪ NHẬN DIỆN · KHÔNG PHẢI ĐIỂM THANH ĐIỆU</Text>
+          <Text style={styles.resultLabel}>{tr("MỨC KHỚP TỪ NHẬN DIỆN · KHÔNG PHẢI ĐIỂM THANH ĐIỆU")}</Text>
           <Text style={styles.score}>{result.score}/100</Text>
-          <Text style={styles.transcript}>AI nghe: {result.transcript || "(không rõ)"}</Text>
+          <Text style={styles.transcript}>AI nghe: {result.transcript || tr("(không rõ)")}</Text>
           <Text style={styles.feedback}>{result.feedback}</Text>
         </View>
       ) : null}

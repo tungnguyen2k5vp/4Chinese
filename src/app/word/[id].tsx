@@ -34,6 +34,7 @@ import {
   toggleFavorite,
 } from "@/db/repository";
 import { useModalAnimationType, useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { primaryEnglishMeaning } from "@/services/vocabulary/bilingual-meanings";
 import { analyzeVocabulary, buildMnemonicNote } from "@/services/vocabulary/character-analysis";
 import { useAppStore } from "@/stores/app-store";
@@ -42,6 +43,7 @@ import type { PersonalDeck, Vocabulary } from "@/types/models";
 
 type Tab = "overview" | "writing" | "examples" | "notes";
 export default function WordDetail() {
+  const tr = useTranslate();
   const { id, lessonActivityId, hskSourceId } = useLocalSearchParams<{ id: string; lessonActivityId?: string; hskSourceId?: string }>();
   const focused = useIsFocused();
   const db = useSQLiteContext();
@@ -87,18 +89,18 @@ export default function WordDetail() {
     ).catch(() => { if (live) setLoadFailed(true); });
     return () => { live = false; };
   }, [db, id, lessonActivityId, hskSourceId, reload]);
-  if (loadFailed) return <Screen><Text style={styles.loading}>Chưa tải được từ vựng. Dữ liệu của bạn vẫn được giữ nguyên.</Text><PrimaryButton label="Thử tải lại" onPress={() => setReload(value => value + 1)} /></Screen>;
+  if (loadFailed) return <Screen><Text style={styles.loading}>{tr("Chưa tải được từ vựng. Dữ liệu của bạn vẫn được giữ nguyên.")}</Text><PrimaryButton label={tr("Thử tải lại")} onPress={() => setReload(value => value + 1)} /></Screen>;
   if (word === undefined)
     return (
       <Screen>
-        <Text style={styles.loading}>Đang tải từ vựng…</Text>
+        <Text style={styles.loading}>{tr("Đang tải từ vựng…")}</Text>
       </Screen>
     );
   if (!word)
     return (
       <Screen>
         <EmptyState
-          title="Không tìm thấy từ"
+          title={tr("Không tìm thấy từ")}
           message="Từ này có thể chưa có trong dữ liệu offline."
         />
       </Screen>
@@ -166,13 +168,13 @@ export default function WordDetail() {
           <View style={styles.wordBlock}>
             <Text style={styles.hanzi}>{word.simplified}</Text>
             <PinyinText value={word.pinyin} style={styles.pinyin} />
-            <Text style={styles.traditional}>Phồn thể: {word.traditional}</Text>
+            <Text style={styles.traditional}>{tr("Phồn thể: {value1}", { value1: word.traditional })}</Text>
           </View>
           <View style={styles.heroActions}>
-            {!word.deckId ? <Pressable accessibilityLabel="Thêm vào bộ từ" accessibilityRole="button" onPress={() => void addToDeck()} style={styles.round}><Ionicons name="add" size={25} color={theme.primaryText} /></Pressable> : null}
+            {!word.deckId ? <Pressable accessibilityLabel={tr("Thêm vào bộ từ")} accessibilityRole="button" onPress={() => void addToDeck()} style={styles.round}><Ionicons name="add" size={25} color={theme.primaryText} /></Pressable> : null}
             <AudioButton text={word.simplified} size={25} />
             <Pressable
-              accessibilityLabel="Chỉnh sửa nghĩa"
+              accessibilityLabel={tr("Chỉnh sửa nghĩa")}
               onPress={() =>
                 router.push({
                   pathname: "/decks/word",
@@ -197,7 +199,7 @@ export default function WordDetail() {
           <Text style={[styles.meaning, styles.meaningEn]}>{primaryEnglishMeaning(word.meaningsEn)}</Text>
         </View>
         <View style={styles.badges}>
-          {hsk30Levels.length ? <Text style={styles.pos}>HSK 3.0 · 11/2025: {hsk30Levels.map(level => 'HSK ' + level).join(', ')} · Cấp trong bộ từ gốc:</Text> : null}
+          {hsk30Levels.length ? <Text style={styles.pos}>{tr("HSK 3.0 · 11/2025: {value1} · Cấp trong bộ từ gốc:", { value1: hsk30Levels.map(level => 'HSK ' + level).join(', ') })}</Text> : null}
           <HskBadge band={word.hskBand} />
           <MasteryBadge level={word.masteryLevel} status={word.status} />
           {word.pos.map((item) => (
@@ -222,27 +224,25 @@ export default function WordDetail() {
             <RecallCard key={word.id} word={word} />
           )}
           <View style={card}>
-            <Text style={styles.section}>Nghĩa Việt–Anh tương ứng</Text>
+            <Text style={styles.section}>{tr("Nghĩa Việt–Anh tương ứng")}</Text>
             <BilingualMeaningList
               meaningsVi={word.meaningsVi}
               meaningsEn={word.meaningsEn}
               primaryMeaningVi={word.primaryMeaningVi}
             />
-            <Text style={styles.source}>
-              Nghĩa và cách dùng có thể thay đổi theo ngữ cảnh; hãy xem ví dụ trước khi ghi nhớ.
-            </Text>
+            <Text style={styles.source}>{tr("Nghĩa và cách dùng có thể thay đổi theo ngữ cảnh; hãy xem ví dụ trước khi ghi nhớ.")}</Text>
           </View>
           <LexicalKnowledgeCard vocabularyId={word.id} />
           {word.examples[0] ? <Example key={word.examples[0].id} item={word.examples[0]} /> : null}
           {related.length ? <View style={[card, styles.related]}>
-            <Text style={styles.section}>Từ liên quan</Text>
-            <Text style={styles.relatedHint}>Cùng Hán tự, ưu tiên cấp HSK phù hợp và từ bạn đang học.</Text>
+            <Text style={styles.section}>{tr("Từ liên quan")}</Text>
+            <Text style={styles.relatedHint}>{tr("Cùng Hán tự, ưu tiên cấp HSK phù hợp và từ bạn đang học.")}</Text>
             <View style={styles.relatedList}>{related.map((item) => <Pressable key={item.id} onPress={() => router.push(`/word/${item.id}` as Href)} style={styles.relatedItem}>
               <Text style={styles.relatedHanzi}>{item.simplified}</Text><View style={styles.relatedCopy}><PinyinText value={item.pinyin} /><Text numberOfLines={1} style={styles.relatedMeaning}>{item.primaryMeaningVi}</Text></View>
             </Pressable>)}</View>
           </View> : null}
           <PrimaryButton
-            label={word.status === "LEARNING" ? "Mở ôn tập" : word.status === "KNOWN" ? "Đã biết" : "Học từ này"}
+            label={word.status === "LEARNING" ? tr("Mở ôn tập") : word.status === "KNOWN" ? tr("Đã biết") : tr("Học từ này")}
             onPress={() => void learn()}
           />
         </>
@@ -270,16 +270,14 @@ export default function WordDetail() {
               </Pressable>
             ))}
           </View>
-          <Text style={styles.meta}>
-            Bộ tra chữ {character}: {analyses.find(item => item.character === character)?.radical ?? "chưa xác minh"} · {word.strokeCount ?? "—"} nét (tổng mục từ)
-          </Text>
+          <Text style={styles.meta}>{tr("Bộ tra chữ {value1}: {value2} · {value3} nét (tổng mục từ)", { value1: character, value2: analyses.find(item => item.character === character)?.radical ?? tr("chưa xác minh"), value3: word.strokeCount ?? "—" })}</Text>
           <StrokeWriter character={character} />
           <PrimaryButton
-            label="Luyện viết bằng tay"
+            label={tr("Luyện viết bằng tay")}
             onPress={() => router.push(`/writing/${character}`)}
           />
-          <PrimaryButton variant="secondary" label="Nhớ chữ rồi viết (che mẫu)" onPress={() => router.push({pathname:'/memory/session',params:{id:word.id,mode:'writing',assisted:'1'}} as Href)} />
-          <PrimaryButton variant="ghost" label="Cấu tạo chữ và mẹo nhớ cá nhân" onPress={() => router.push({pathname:'/memory/structure',params:{id:word.id,character}} as Href)} />
+          <PrimaryButton variant="secondary" label={tr("Nhớ chữ rồi viết (che mẫu)")} onPress={() => router.push({pathname:'/memory/session',params:{id:word.id,mode:'writing',assisted:'1'}} as Href)} />
+          <PrimaryButton variant="ghost" label={tr("Cấu tạo chữ và mẹo nhớ cá nhân")} onPress={() => router.push({pathname:'/memory/structure',params:{id:word.id,character}} as Href)} />
         </View>
       ) : null}
       {tab === "examples" ? (
@@ -290,7 +288,7 @@ export default function WordDetail() {
           ) : (
             <EmptyState
               variant="vocabulary"
-              title="Chưa có ví dụ"
+              title={tr("Chưa có ví dụ")}
               message="Chưa có câu song ngữ phù hợp đã kiểm tra cho từ này."
             />
           )}
@@ -301,8 +299,8 @@ export default function WordDetail() {
           <View style={[card, styles.analysisCard]}>
             <View style={styles.analysisHeader}>
               <View style={styles.analysisCopy}>
-                <Text style={styles.section}>Phân tích bộ thủ & mẹo nhớ</Text>
-                <Text style={styles.analysisHint}>Liên tưởng gợi ý để bạn tự chỉnh sửa, không phải giải thích nguồn gốc lịch sử.</Text>
+                <Text style={styles.section}>{tr("Phân tích bộ thủ & mẹo nhớ")}</Text>
+                <Text style={styles.analysisHint}>{tr("Liên tưởng gợi ý để bạn tự chỉnh sửa, không phải giải thích nguồn gốc lịch sử.")}</Text>
               </View>
               <Text style={styles.analysisIcon}>忆</Text>
             </View>
@@ -313,30 +311,30 @@ export default function WordDetail() {
                   <Text style={styles.analysisRadical}>{analysis.radical ?? "·"}</Text>
                 </View>
                 <View style={styles.analysisBody}>
-                  <Text style={styles.analysisLabel}>Bộ tra từ điển</Text>
+                  <Text style={styles.analysisLabel}>{tr("Bộ tra từ điển")}</Text>
                   <Text style={styles.analysisText}>{analysis.radicalName} · {analysis.radicalMeaning}</Text>
-                  <Text style={styles.analysisLabel}>Phân rã</Text>
+                  <Text style={styles.analysisLabel}>{tr("Phân rã")}</Text>
                   <Text style={styles.analysisText}>{analysis.decomposition}</Text>
-                  <Text style={styles.analysisLabel}>Liên tưởng cá nhân</Text>
+                  <Text style={styles.analysisLabel}>{tr("Liên tưởng cá nhân")}</Text>
                   <Text style={styles.mnemonic}>{analysis.mnemonic}</Text>
                 </View>
               </View>
             ))}
-            <PrimaryButton variant="secondary" label="Chèn mẹo nhớ vào ghi chú" onPress={insertMnemonic} />
-            <PrimaryButton variant="ghost" label="Xem cấu tạo có nguồn và viết mẹo của tôi" onPress={() => router.push({pathname:'/memory/structure',params:{id:word.id}} as Href)} />
+            <PrimaryButton variant="secondary" label={tr("Chèn mẹo nhớ vào ghi chú")} onPress={insertMnemonic} />
+            <PrimaryButton variant="ghost" label={tr("Xem cấu tạo có nguồn và viết mẹo của tôi")} onPress={() => router.push({pathname:'/memory/structure',params:{id:word.id}} as Href)} />
           </View>
           <View style={card}>
-          <Text style={styles.section}>Ghi chú cá nhân</Text>
+          <Text style={styles.section}>{tr("Ghi chú cá nhân")}</Text>
           <TextInput
             multiline
             value={notes}
             onChangeText={setNotes}
-            placeholder="Mẹo nhớ, ngữ cảnh sử dụng..."
+            placeholder={tr("Mẹo nhớ, ngữ cảnh sử dụng...")}
             placeholderTextColor={colors.textMuted}
             style={styles.notes}
           />
           <PrimaryButton
-            label="Lưu ghi chú"
+            label={tr("Lưu ghi chú")}
             disabled={savingNotes}
             onPress={() => {
               setSavingNotes(true); setSaveMessage("");
@@ -357,9 +355,9 @@ export default function WordDetail() {
       <Modal visible={deckPickerOpen} transparent animationType={modalAnimation} onRequestClose={() => setDeckPickerOpen(false)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.deckPicker}>
-            <Text style={styles.deckPickerTitle}>{"Th\u00eam v\u00e0o b\u1ed9 t\u1eeb"}</Text>
-            <Text style={styles.deckPickerHint}>{"Ch\u1ecdn b\u1ea5t k\u1ef3 b\u1ed9 t\u1eeb ri\u00eang n\u00e0o \u0111\u1ec3 sao ch\u00e9p t\u1eeb n\u00e0y."}</Text>
-            {deckPickerLoading ? <View style={styles.deckPickerLoading}><ActivityIndicator color={colors.primary} /><Text style={styles.deckPickerStatus}>{"\u0110ang t\u1ea3i b\u1ed9 t\u1eeb..."}</Text></View> : null}
+            <Text style={styles.deckPickerTitle}>{tr("Thêm vào bộ từ")}</Text>
+            <Text style={styles.deckPickerHint}>{tr("Chọn bất kỳ bộ từ riêng nào để sao chép từ này.")}</Text>
+            {deckPickerLoading ? <View style={styles.deckPickerLoading}><ActivityIndicator color={colors.primary} /><Text style={styles.deckPickerStatus}>{tr("Đang tải bộ từ...")}</Text></View> : null}
             {!deckPickerLoading && decks.length ? <ScrollView style={styles.deckList} contentContainerStyle={styles.deckListContent} showsVerticalScrollIndicator>
               {decks.map((deck) => {
                 const isCurrentDeck = word.deckId === deck.id;
@@ -375,19 +373,19 @@ export default function WordDetail() {
                   <View style={[styles.deckColor, { backgroundColor: deck.color }]} />
                   <View style={styles.deckCopy}>
                     <Text numberOfLines={1} style={styles.deckName}>{deck.name}</Text>
-                    <Text style={styles.deckMeta}>{isCurrentDeck ? "\u0110ang \u1edf b\u1ed9 n\u00e0y" : deck.wordCount + " t\u1eeb"}</Text>
+                    <Text style={styles.deckMeta}>{isCurrentDeck ? tr("Đang ở bộ này") : deck.wordCount + " t\u1eeb"}</Text>
                   </View>
                   {isAdding ? <ActivityIndicator color={colors.primary} /> : <Ionicons name={isCurrentDeck ? "checkmark-circle" : "add-circle-outline"} size={24} color={isCurrentDeck ? colors.textMuted : colors.primary} />}
                 </Pressable>;
               })}
             </ScrollView> : null}
             {!deckPickerLoading && !decks.length ? <View style={styles.deckPickerEmpty}>
-              <Text style={styles.deckPickerStatus}>{"Ch\u01b0a c\u00f3 b\u1ed9 t\u1eeb ri\u00eang n\u00e0o."}</Text>
-              <PrimaryButton label={"T\u1ea1o b\u1ed9 t\u1eeb"} onPress={() => { setDeckPickerOpen(false); router.push("/decks"); }} />
+              <Text style={styles.deckPickerStatus}>{tr("Chưa có bộ từ riêng nào.")}</Text>
+              <PrimaryButton label={tr("Tạo bộ từ")} onPress={() => { setDeckPickerOpen(false); router.push("/decks"); }} />
             </View> : null}
             {deckPickerMessage ? <Text accessibilityLiveRegion="polite" style={styles.deckPickerMessage}>{deckPickerMessage}</Text> : null}
             <Pressable accessibilityRole="button" accessibilityLabel="\u0110\u00f3ng" onPress={() => setDeckPickerOpen(false)} style={styles.deckPickerClose}>
-              <Text style={styles.deckPickerCloseText}>{"\u0110\u00f3ng"}</Text>
+              <Text style={styles.deckPickerCloseText}>{tr("Đóng")}</Text>
             </Pressable>
           </View>
         </View>
@@ -396,6 +394,7 @@ export default function WordDetail() {
   );
 }
 function RecallCard({ word }: { word: Vocabulary }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const focused = useIsFocused();
   const reduced = useReducedMotion();
@@ -434,28 +433,29 @@ function RecallCard({ word }: { word: Vocabulary }) {
   return <StudyTransition active={focused} turnKey={word.id} effect="reveal" animateOnMount testID="word-recall-card" style={{ gap: 10 }}>
     <Animated.View {...pan.panHandlers} testID="word-recall-drag" onLayout={({ nativeEvent: { layout } }) => setCardWidth(layout.width)}
       style={{ transform: [{ translateX: drag }, { rotate: drag.interpolate({ inputRange: [-64, 64], outputRange: ['-5deg', '5deg'], extrapolate: 'clamp' }) }] }}>
-    <MotionPressable accessibilityLabel={revealed ? 'Lật thẻ xem chữ Hán' : 'Lật thẻ xem nghĩa'} accessibilityState={{ expanded: revealed }}
+    <MotionPressable accessibilityLabel={revealed ? tr("Lật thẻ xem chữ Hán") : tr("Lật thẻ xem nghĩa")} accessibilityState={{ expanded: revealed }}
       onPressIn={() => { ignorePress.current = false; }} onPress={() => { if (!ignorePress.current) setRevealed(value => !value); }} pressedScale={0.98}
       style={{ backgroundColor: theme.skillSurfaces.reading, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 20 }}>
       <FlashcardFlip active={focused} revealed={revealed} turnKey={word.id} testID="word-recall-flip">{back => <View testID={back ? 'word-recall-back' : 'word-recall-front'} style={{ minHeight: 156, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <Text style={{ color: theme.skillColors.reading, fontSize: 11, letterSpacing: 1, fontWeight: '800' }}>{back ? 'NGHĨA & NGỮ CẢNH' : 'THẺ GHI NHỚ'}</Text>
+        <Text style={{ color: theme.skillColors.reading, fontSize: 11, letterSpacing: 1, fontWeight: '800' }}>{back ? tr("NGHĨA & NGỮ CẢNH") : tr("THẺ GHI NHỚ")}</Text>
         <Text style={{ color: theme.textPrimary, fontSize: back ? 25 : 48, lineHeight: back ? 34 : 60, fontWeight: '800', textAlign: 'center' }}>{back ? word.primaryMeaningVi : word.simplified}</Text>
         {back && word.examples[0] ? <Text style={{ color: theme.textSecondary, fontSize: 17, lineHeight: 25, textAlign: 'center' }}>{word.examples[0].chinese}</Text> : <PinyinText value={word.pinyin} />}
       </View>}</FlashcardFlip>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingTop: 12 }}>
         <Ionicons name="swap-horizontal" size={18} color={theme.primaryText} />
-        <Text style={{ color: theme.primaryText, fontWeight: '700', flexShrink: 1 }}>{revealed ? 'Chạm hoặc vuốt để xem chữ' : 'Chạm hoặc vuốt để xem nghĩa'}</Text>
+        <Text style={{ color: theme.primaryText, fontWeight: '700', flexShrink: 1 }}>{revealed ? tr("Chạm hoặc vuốt để xem chữ") : tr("Chạm hoặc vuốt để xem nghĩa")}</Text>
       </View>
     </MotionPressable>
     </Animated.View>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <Text style={{ flex: 1, color: theme.textSecondary, fontSize: 13 }}>Tự nhớ, rồi lật thẻ. Giữ loa để nghe chậm.</Text>
+      <Text style={{ flex: 1, color: theme.textSecondary, fontSize: 13 }}>{tr("Tự nhớ, rồi lật thẻ. Giữ loa để nghe chậm.")}</Text>
       <AudioButton text={word.simplified} allowWhenSoundDisabled />
     </View>
   </StudyTransition>;
 }
 
 function WordTabs({ tab, onChange, active }: { tab: Tab; onChange: (tab: Tab) => void; active: boolean }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const reduced = useReducedMotion();
@@ -487,7 +487,7 @@ function WordTabs({ tab, onChange, active }: { tab: Tab; onChange: (tab: Tab) =>
         transform: [{ translateX: Animated.multiply(position, cell) }, { scaleX: stretch.interpolate({ inputRange: [0, 0.45, 1], outputRange: [1, 1.12, 1] }) }] }} /> : null}
     {tabs.map(([key, label]) => <MotionPressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === key }}
       onPress={() => onChange(key)} style={styles.tab}>
-      <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text>
+      <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{tr(label)}</Text>
     </MotionPressable>)}
   </View>;
 }

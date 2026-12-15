@@ -7,6 +7,7 @@ import { AppState, Platform, Text, View } from 'react-native';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { stopChineseSpeech } from '@/services/audio/chinese-speech';
 import { EnglishRecognitionSession as LocalRecognitionSession } from '@/services/english/recognition-session';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type NativeSpeech = { isRecognitionAvailable(): boolean; supportsOnDeviceRecognition(): boolean;
@@ -17,6 +18,7 @@ const native = requireOptionalNativeModule<NativeSpeech>('ExpoSpeechRecognition'
 
 /** Offline transcript capture, with a separate explicit action to copy it into the AI draft. */
 export function AIConversationTools({ disabled, reflex, onText }: { disabled: boolean; reflex: boolean; onText: (text: string) => void }) {
+  const tr = useTranslate();
   const theme = useTheme(), [busy, setBusy] = useState(false), [transcript, setTranscript] = useState(''), [message, setMessage] = useState('');
   const [deadline, setDeadline] = useState(0), [remaining, setRemaining] = useState<number | null>(null);
   const live = useRef(false), timer = useRef<ReturnType<typeof setTimeout> | null>(null), engine = useRef<LocalRecognitionSession | null>(null);
@@ -52,8 +54,8 @@ export function AIConversationTools({ disabled, reflex, onText }: { disabled: bo
   }, [stop]);
   const body = { color: theme.textSecondary, lineHeight: 22 };
   return <View style={{ gap: 10 }}>
-    <Text style={body}>Micro chỉ dùng nhận chữ ngoại tuyến nếu thiết bị có model tiếng Trung; bản ghi âm không được gửi đến AI. Nghe mẫu bằng nút loa trên câu trả lời.</Text>
-    <PrimaryButton label={busy ? 'Dừng nhận giọng nói' : 'Nhập bằng giọng nói'} variant="secondary" disabled={disabled} onPress={async () => {
+    <Text style={body}>{tr("Micro chỉ dùng nhận chữ ngoại tuyến nếu thiết bị có model tiếng Trung; bản ghi âm không được gửi đến AI. Nghe mẫu bằng nút loa trên câu trả lời.")}</Text>
+    <PrimaryButton label={busy ? tr("Dừng nhận giọng nói") : tr("Nhập bằng giọng nói")} variant="secondary" disabled={disabled} onPress={async () => {
       if (busy) { stop(); return; } setBusy(true); setMessage('');
       try {
         await stopChineseSpeech();
@@ -64,9 +66,9 @@ export function AIConversationTools({ disabled, reflex, onText }: { disabled: bo
         else { setBusy(false); setMessage(status === 'DENIED' ? 'Chưa được cấp quyền micro. Bạn vẫn có thể nhập câu.' : status === 'CANCELLED' ? 'Đã dừng yêu cầu micro khi ứng dụng đổi trạng thái. Bấm lại khi sẵn sàng.' : 'Chưa có nhận dạng tiếng Trung ngoại tuyến trong môi trường này; hãy nhập câu hoặc dán transcript.'); }
       } catch { if (live.current) { stop(); setMessage('Chưa mở được micro. Bạn vẫn có thể nhập câu; không có âm thanh được gửi lên AI.'); } }
     }} />
-    {message ? <Text accessibilityLiveRegion="polite" style={body}>{message}</Text> : null}
-    {transcript ? <><Text selectable style={{ ...body, color: theme.textPrimary }}>{transcript}</Text><PrimaryButton label="Đưa transcript vào ô soạn" variant="ghost" disabled={disabled || busy} onPress={() => onText(transcript)} /></> : null}
-    {reflex ? <><PrimaryButton label="Bắt đầu lượt phản xạ 15 giây" variant="ghost" disabled={disabled || !!deadline} onPress={() => { setRemaining(15); setDeadline(Date.now() + 15000); }} />
-      {remaining !== null ? <Text accessibilityLiveRegion="polite" style={body}>{remaining ? `Còn ${remaining} giây để tự nói/soạn câu.` : 'Hết 15 giây. Bạn vẫn có thể sửa câu rồi gửi; không tự nộp hoặc trừ điểm.'}</Text> : null}</> : null}
+    {message ? <Text accessibilityLiveRegion="polite" style={body}>{tr(message)}</Text> : null}
+    {transcript ? <><Text selectable style={{ ...body, color: theme.textPrimary }}>{transcript}</Text><PrimaryButton label={tr("Đưa transcript vào ô soạn")} variant="ghost" disabled={disabled || busy} onPress={() => onText(transcript)} /></> : null}
+    {reflex ? <><PrimaryButton label={tr("Bắt đầu lượt phản xạ 15 giây")} variant="ghost" disabled={disabled || !!deadline} onPress={() => { setRemaining(15); setDeadline(Date.now() + 15000); }} />
+      {remaining !== null ? <Text accessibilityLiveRegion="polite" style={body}>{remaining ? tr("Còn {value1} giây để tự nói/soạn câu.", { value1: remaining }) : tr("Hết 15 giây. Bạn vẫn có thể sửa câu rồi gửi; không tự nộp hoặc trừ điểm.")}</Text> : null}</> : null}
   </View>;
 }

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { AnimatedProgressBar } from "@/components/ui/AnimatedProgressBar";
 import { MotionPressable } from "@/components/ui/MotionPressable";
 import { radius, spacing } from "@/constants/design";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export type DailyQuestItem = {
@@ -16,26 +17,27 @@ export type DailyQuestItem = {
 };
 
 export function DailyQuestCard({ items }: { items: DailyQuestItem[] }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = createStyles(theme);
   const completeCount = items.filter((item) => item.complete).length;
   const progress = items.length ? completeCount / items.length : 0;
 
-  return <View style={styles.card} accessibilityLabel={`Nhiệm vụ hôm nay: ${completeCount} trên ${items.length} nhiệm vụ hoàn thành`}>
+  return <View style={styles.card} accessibilityLabel={tr("Nhiệm vụ hôm nay: {value1} trên {value2} nhiệm vụ hoàn thành", { value1: completeCount, value2: items.length })}>
     <View style={styles.header}>
       <View>
-        <Text style={styles.eyebrow}>NHIỆM VỤ HÔM NAY</Text>
-        <Text style={styles.title}>{completeCount === items.length ? "Bạn đã hoàn thành hôm nay" : `Còn ${items.length - completeCount} việc nhỏ`}</Text>
+        <Text style={styles.eyebrow}>{tr("NHIỆM VỤ HÔM NAY")}</Text>
+        <Text style={styles.title}>{completeCount === items.length ? tr("Bạn đã hoàn thành hôm nay") : tr("Còn {value1} việc nhỏ", { value1: items.length - completeCount })}</Text>
       </View>
       <View style={styles.count}><Text style={styles.countText}>{completeCount}/{items.length}</Text></View>
     </View>
-    <AnimatedProgressBar progress={progress} color={theme.success} trackColor={theme.surfaceElevated} height={7} accessibilityLabel="Tiến độ nhiệm vụ hôm nay" />
+    <AnimatedProgressBar progress={progress} color={theme.success} trackColor={theme.surfaceElevated} height={7} accessibilityLabel={tr("Tiến độ nhiệm vụ hôm nay")} />
     <View style={styles.list}>
       {items.map((item) => <MotionPressable
         key={item.id}
         haptic={Boolean(item.onPress)}
         disabled={!item.onPress}
-        accessibilityLabel={`${item.label}. ${item.detail}. ${item.complete ? "Đã hoàn thành" : "Chưa hoàn thành"}`}
+        accessibilityLabel={tr("{value1}. {value2}. {value3}", { value1: item.label, value2: item.detail, value3: item.complete ? tr("Đã hoàn thành") : tr("Chưa hoàn thành") })}
         onPress={() => item.onPress?.()}
         style={[styles.item, item.complete && styles.itemComplete]}
       >
@@ -43,8 +45,8 @@ export function DailyQuestCard({ items }: { items: DailyQuestItem[] }) {
           <Ionicons name={item.complete ? "checkmark" : item.icon} size={18} color={item.complete ? theme.onSuccess : theme.primaryText} />
         </View>
         <View style={styles.copy}>
-          <Text style={[styles.label, item.complete && styles.labelComplete]}>{item.label}</Text>
-          <Text style={styles.detail}>{item.detail}</Text>
+          <Text style={[styles.label, item.complete && styles.labelComplete]}>{tr(item.label)}</Text>
+          <Text style={styles.detail}>{tr(item.detail)}</Text>
         </View>
         {item.onPress && !item.complete ? <Ionicons name="chevron-forward" size={18} color={theme.textMuted} /> : null}
       </MotionPressable>)}

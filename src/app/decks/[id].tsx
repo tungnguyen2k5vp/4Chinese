@@ -20,6 +20,7 @@ import { deletePersonalDeck, getDeckVocabulary, getDueVocabulary, listPersonalDe
 import { useModalAnimationType } from "@/hooks/use-reduced-motion";
 import { createSharedDeckPayload } from "@/services/decks/share-code";
 import { publishShortDeck } from "@/services/decks/short-share";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { normalizePinyinInput } from "@/services/pinyin/pinyin";
 import { searchHanziCandidates, type PinyinHanziCandidate } from "@/services/pinyin-ime/candidateSearch";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
@@ -35,6 +36,7 @@ const levelColors = [
 ] as const;
 
 export default function DeckDetail() {
+  const tr = useTranslate();
   const { id, celebrate } = useLocalSearchParams<{ id: string; celebrate?: string }>();
   const [celebrating, setCelebrating] = useState(celebrate === 'learn');
   useEffect(() => {
@@ -147,10 +149,10 @@ export default function DeckDetail() {
     setAppliedSearch(null);
   };
   const startReview = async () => {
-    if (!dueWords.length || reviewLoading) return;
+    if (!id || !dueWords.length || reviewLoading) return;
     setReviewLoading(true);
     try {
-      router.push({ pathname: "/review", params: { deckId: id } } as Href);
+      router.push({ pathname: "/review", params: { deckId: id, mode: "mixed" } } as Href);
     } finally {
       setReviewLoading(false);
     }
@@ -174,7 +176,7 @@ export default function DeckDetail() {
       setNameDraft(nextName);
       setEditingName(false);
     } catch {
-      Alert.alert("Chưa thể đổi tên", "Tên bộ từ không hợp lệ hoặc bộ từ không còn tồn tại.");
+      Alert.alert(tr("Chưa thể đổi tên"), tr("Tên bộ từ không hợp lệ hoặc bộ từ không còn tồn tại."));
     } finally {
       setRenaming(false);
     }
@@ -186,7 +188,7 @@ export default function DeckDetail() {
       await deletePersonalDeck(db, id);
       router.replace("/decks");
     } catch {
-      Alert.alert("Chưa thể xóa bộ từ", "Vui lòng thử lại sau.");
+      Alert.alert(tr("Chưa thể xóa bộ từ"), tr("Vui lòng thử lại sau."));
     } finally {
       setDeleting(false);
     }
@@ -194,12 +196,12 @@ export default function DeckDetail() {
   const confirmArchive = () => {
     if (!id || deleting) return;
     Alert.alert(
-      "Đưa bộ từ vào thùng rác?",
-      "Các từ, nghĩa đã chỉnh sửa và lịch ôn sẽ được giữ nguyên để bạn có thể khôi phục.",
+      tr("Đưa bộ từ vào thùng rác?"),
+      tr("Các từ, nghĩa đã chỉnh sửa và lịch ôn sẽ được giữ nguyên để bạn có thể khôi phục."),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: tr("Hủy"), style: "cancel" },
         {
-          text: "Đưa vào thùng rác",
+          text: tr("Đưa vào thùng rác"),
           style: "destructive",
           onPress: () => void archive(),
         },
@@ -208,7 +210,7 @@ export default function DeckDetail() {
   };
   const shareDeck = async () => {
     if (!id || !words.length) {
-      Alert.alert("Chưa có từ để chia sẻ", "Hãy thêm ít nhất một từ vào bộ trước.");
+      Alert.alert(tr("Chưa có từ để chia sẻ"), tr("Hãy thêm ít nhất một từ vào bộ trước."));
       return;
     }
     if (progressAction.current) return;
@@ -228,8 +230,8 @@ export default function DeckDetail() {
         setSharedCode(code);
       }
       await Share.share({
-        title: `Bộ từ ${name}`,
-        message: `Bộ từ ${name}${includeProgress ? " kèm tiến độ học tại thời điểm chia sẻ (cần bản 4Chinese mới)" : " chỉ gồm từ vựng"}. Nhập mã trong 4Chinese:\n${code}`,
+        title: tr("Bộ từ {value1}", { value1: (name) }),
+        message: tr("Bộ từ {value1}{value2}. Nhập mã trong 4Chinese:\n{value3}", { value1: (name), value2: (includeProgress ? " kèm tiến độ học tại thời điểm chia sẻ (cần bản 4Chinese mới)" : " chỉ gồm từ vựng"), value3: (code) }),
       });
     } catch (error) {
       setShareError(error instanceof Error && error.name !== "AbortError" ? error.message
@@ -260,10 +262,10 @@ export default function DeckDetail() {
   const confirmRemoveWord = (word: Vocabulary) => {
     if (!id) return;
     Alert.alert(
-      "Xóa từ này?",
-      `Bạn có chắc chắn muốn xóa “${word.simplified}” khỏi bộ từ không?`,
+      tr("Xóa từ này?"),
+      tr("Bạn có chắc chắn muốn xóa “{value1}” khỏi bộ từ không?", { value1: word.simplified }),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: tr("Hủy"), style: "cancel" },
         {
           text: "OK",
           style: "destructive",
@@ -282,40 +284,45 @@ export default function DeckDetail() {
     <Screen
       avoidKeyboard
       title={name}
-      subtitle={`${words.length} từ do bạn tự chọn`}
+      subtitle={tr("{value1} từ do bạn tự chọn", { value1: words.length })}
       right={(
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Đổi tên bộ từ"
+          accessibilityLabel={tr("Đổi tên bộ từ")}
           onPress={() => setEditingName(true)}
           style={styles.renameTrigger}
         >
           <Text style={styles.renameTriggerIcon}>✎</Text>
-          <Text style={styles.badge}>ĐỔI TÊN</Text>
+          <Text style={styles.badge}>{tr("ĐỔI TÊN")}</Text>
         </Pressable>
       )}
     >
       {celebrating ? <View style={styles.celebration}>
         <LearningGuide mood="celebrate" size={92} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text accessibilityRole="header" style={styles.celebrationTitle}>Hoàn thành buổi học!</Text>
-          <Text style={styles.celebrationCopy}>Thêm một bước trên hành trình tiếng Trung.</Text>
+          <Text accessibilityRole="header" style={styles.celebrationTitle}>{tr("Hoàn thành buổi học!")}</Text>
+          <Text style={styles.celebrationCopy}>{tr("Thêm một bước trên hành trình tiếng Trung.")}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Đóng lời chúc mừng" onPress={() => setCelebrating(false)} style={styles.celebrationClose}>
-          <Text style={{ color: theme.textSecondary, fontSize: 24 }}>×</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng lời chúc mừng")} onPress={() => setCelebrating(false)} style={styles.celebrationClose}>
+          <Text style={{ color: theme.textSecondary, fontSize: 24 }}>{tr("×")}</Text>
         </Pressable>
       </View> : null}
-      <PrimaryButton label={dueWords.length ? `Ôn ${dueWords.length} từ đến hạn` : unlearnedCount ? `Học từ mới (${unlearnedCount})` : "Đã học hết · thêm từ mới"} loading={reviewLoading || learningLoading} onPress={() => dueWords.length ? void startReview() : unlearnedCount ? void startLearning() : router.push({ pathname: "/decks/bulk-add", params: { deckId: id } } as Href)} />
+      <View style={{ gap: spacing.sm }}>
+        <PrimaryButton label={tr("Ôn tập từ đã học")} disabled={!dueWords.length} loading={reviewLoading} onPress={() => void startReview()} />
+        <Text style={styles.reviewHint}>{dueWords.length ? tr("Ôn {value1} từ đến hạn", { value1: dueWords.length }) : tr("Chưa có từ đến hạn.")}</Text>
+        <PrimaryButton variant="secondary" label={tr("Học thêm từ mới")} disabled={!unlearnedCount} loading={learningLoading} onPress={() => void startLearning()} />
+        {!unlearnedCount ? <Text style={styles.learnHint}>{tr("Đã học hết từ mới trong bộ")}</Text> : null}
+      </View>
       {editingName ? (
         <View style={[card, styles.renameCard]}>
-          <Text style={styles.renameLabel}>TÊN BỘ TỪ</Text>
+          <Text style={styles.renameLabel}>{tr("TÊN BỘ TỪ")}</Text>
           <TextInput
             autoFocus
             maxLength={60}
             value={nameDraft}
             onChangeText={setNameDraft}
             onSubmitEditing={() => void saveName()}
-            placeholder="Nhập tên bộ từ"
+            placeholder={tr("Nhập tên bộ từ")}
             placeholderTextColor={colors.textMuted}
             returnKeyType="done"
             style={styles.renameInput}
@@ -323,12 +330,12 @@ export default function DeckDetail() {
           <View style={styles.renameActions}>
             <PrimaryButton
               variant="secondary"
-              label="Hủy"
+              label={tr("Hủy")}
               onPress={() => { setNameDraft(name); setEditingName(false); }}
               style={styles.renameButton}
             />
             <PrimaryButton
-              label="Lưu tên"
+              label={tr("Lưu tên")}
               disabled={!nameDraft.trim() || nameDraft.trim() === name}
               loading={renaming}
               onPress={() => void saveName()}
@@ -337,11 +344,11 @@ export default function DeckDetail() {
           </View>
         </View>
       ) : null}
-      <Disclosure title="Công cụ bộ từ">
+      <Disclosure title={tr("Công cụ bộ từ")}>
       <PrimaryButton
         variant="secondary"
         icon="＋"
-        label="Thêm từ"
+        label={tr("Thêm từ")}
         style={styles.addWordButton}
         onPress={() =>
           router.push({
@@ -354,7 +361,7 @@ export default function DeckDetail() {
         <PrimaryButton
           variant="secondary"
           icon="↗"
-          label="Chia sẻ"
+          label={tr("Chia sẻ")}
           loading={sharing}
           style={styles.compactAction}
           disabled={!words.length || resetting}
@@ -363,7 +370,7 @@ export default function DeckDetail() {
         <PrimaryButton
           variant="secondary"
           icon="🎧"
-          label="Luyện nghe"
+          label={tr("Luyện nghe")}
           disabled={words.length < 2}
           style={styles.compactAction}
           onPress={() => router.push({ pathname: "/decks/listening", params: { deckId: id } } as Href)}
@@ -379,19 +386,19 @@ export default function DeckDetail() {
         <PrimaryButton
           variant="secondary"
           icon="🎙"
-          label="Phát âm AI"
+          label={tr("Phát âm AI")}
           disabled={!words.length}
           style={styles.compactAction}
           onPress={() => router.push({ pathname: "/decks/pronunciation", params: { deckId: id } } as Href)}
         />
       </View>
-      <PrimaryButton variant="danger" label="Đưa bộ từ vào thùng rác" loading={deleting} onPress={confirmArchive} />
+      <PrimaryButton variant="danger" label={tr("Đưa bộ từ vào thùng rác")} loading={deleting} onPress={confirmArchive} />
       </Disclosure>
       <View style={[card, styles.searchCard]}>
-        <Text style={styles.searchTitle}>TÌM TRONG BỘ</Text>
+        <Text style={styles.searchTitle}>{tr("TÌM TRONG BỘ")}</Text>
         <View style={styles.searchInputRow}>
           <TextInput
-            accessibilityLabel="Nhập pinyin để tìm trong bộ từ"
+            accessibilityLabel={tr("Nhập pinyin để tìm trong bộ từ")}
             autoCapitalize="none"
             autoCorrect={false}
             onChangeText={(value) => {
@@ -400,7 +407,7 @@ export default function DeckDetail() {
               setAppliedSearch(null);
             }}
             onSubmitEditing={applyWordSearch}
-            placeholder="Ví dụ: xue, xué, xue2"
+            placeholder={tr("Ví dụ: xue, xué, xue2")}
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             style={styles.searchInput}
@@ -412,12 +419,12 @@ export default function DeckDetail() {
             onPress={applyWordSearch}
             style={({ pressed }) => [styles.searchButton, (!pinyinSearchInput.trim() && !selectedSearchHanzi) && styles.searchButtonDisabled, pressed && styles.searchButtonPressed]}
           >
-            <Text style={styles.searchButtonText}>Tìm</Text>
+            <Text style={styles.searchButtonText}>{tr("Tìm")}</Text>
           </Pressable>
         </View>
         {pinyinSearchInput.trim() && hanziCandidates.length ? (
           <View style={styles.candidateArea}>
-            <Text style={styles.candidateLabel}>GỢI Ý</Text>
+            <Text style={styles.candidateLabel}>{tr("GỢI Ý")}</Text>
             <View style={styles.candidateList}>
               {hanziCandidates.map((candidate) => {
                 const hanzi = candidate.word.simplified;
@@ -440,12 +447,10 @@ export default function DeckDetail() {
         {appliedSearch ? (
           <View style={styles.searchResultRow}>
             <Text style={styles.searchResultText}>
-                {appliedSearch.hanzi
-                 ? `${appliedSearch.hanzi} · ${visibleWords.length} kết quả`
-                 : `${appliedSearch.pinyin} · ${visibleWords.length} kết quả`}
+                {appliedSearch.hanzi ? tr("{value1} · {value2} kết quả", { value1: appliedSearch.hanzi, value2: visibleWords.length }) : tr("{value1} · {value2} kết quả", { value1: appliedSearch.pinyin, value2: visibleWords.length })}
             </Text>
             <Pressable accessibilityRole="button" onPress={clearWordSearch}>
-              <Text style={styles.clearSearch}>Xóa</Text>
+              <Text style={styles.clearSearch}>{tr("Xóa")}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -453,10 +458,8 @@ export default function DeckDetail() {
       <View style={[card, styles.progressCard]}>
         <View style={styles.progressHeader}>
           <View>
-            <Text style={styles.progressEyebrow}>TIẾN ĐỘ</Text>
-            <Text style={styles.progressTitle}>
-              Đã học {learnedCount}/{words.length}
-            </Text>
+            <Text style={styles.progressEyebrow}>{tr("TIẾN ĐỘ")}</Text>
+            <Text style={styles.progressTitle}>{tr("Đã học {value1}/{value2}", { value1: learnedCount, value2: words.length })}</Text>
           </View>
           <Text style={styles.progressPercent}>
             {words.length ? Math.round((learnedCount / words.length) * 100) : 0}%
@@ -470,15 +473,13 @@ export default function DeckDetail() {
             ]}
           />
         </View>
-        <Text style={styles.progressMeta}>
-          {knownCount} đã biết · {skippedCount} bỏ qua · {dueWords.length} đến hạn
-        </Text>
-        <PrimaryButton variant="ghost" label="Reset tiến độ bộ từ" disabled={!words.length || sharing}
+        <Text style={styles.progressMeta}>{tr("{value1} đã biết · {value2} bỏ qua · {value3} đến hạn", { value1: knownCount, value2: skippedCount, value3: dueWords.length })}</Text>
+        <PrimaryButton variant="ghost" label={tr("Reset tiến độ bộ từ")} disabled={!words.length || sharing}
           onPress={() => { setResetError(""); setResetVisible(true); }} />
-        <Disclosure title={`Mức nhớ · ${learnedCount} từ đã học`}>
+        <Disclosure title={tr("Mức nhớ · {value1} từ đã học", { value1: learnedCount })}>
         <View style={styles.levelChart}>
           {levelCounts.map((count, index) => (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${index === 5 ? "Nhớ sâu" : `Cấp ${index + 1}`}: ${count} từ`} accessibilityState={{ selected: selectedLevel === index + 1 }} key={index + 1} onPress={() => setSelectedLevel((level) => level === index + 1 ? null : index + 1)} style={[styles.levelColumn, selectedLevel === index + 1 && styles.levelColumnActive]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("{value1}: {value2} từ", { value1: index === 5 ? tr("Nhớ sâu") : tr("Cấp {value1}", { value1: (index + 1) }), value2: count })} accessibilityState={{ selected: selectedLevel === index + 1 }} key={index + 1} onPress={() => setSelectedLevel((level) => level === index + 1 ? null : index + 1)} style={[styles.levelColumn, selectedLevel === index + 1 && styles.levelColumnActive]}>
               <View style={styles.levelBarTrack}>
                 <View
                   style={[
@@ -493,37 +494,35 @@ export default function DeckDetail() {
                   ]}
                 />
               </View>
-              <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={styles.levelLabel}>{index + 1 === 6 ? "Sâu" : index + 1}</Text>
+              <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={styles.levelLabel}>{index + 1 === 6 ? tr("Sâu") : index + 1}</Text>
               <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={styles.levelCount}>{count}</Text>
             </Pressable>
           ))}
         </View>
-        <Text style={styles.chartHint}>{selectedLevel ? `Đang lọc: ${selectedLevel === 6 ? "Nhớ sâu" : `Cấp ${selectedLevel}`}` : "Chạm mức để lọc"}</Text>
+        <Text style={styles.chartHint}>{selectedLevel ? tr("Đang lọc: {value1}", { value1: selectedLevel === 6 ? tr("Nhớ sâu") : tr("Cấp {value1}", { value1: (selectedLevel) }) }) : tr("Chạm mức để lọc")}</Text>
         </Disclosure>
-        {selectedLevel ? <PrimaryButton variant="ghost" label="Bỏ lọc mức nhớ" onPress={() => setSelectedLevel(null)} /> : null}
+        {selectedLevel ? <PrimaryButton variant="ghost" label={tr("Bỏ lọc mức nhớ")} onPress={() => setSelectedLevel(null)} /> : null}
       </View>
       <Modal visible={shareVisible} transparent animationType={modalAnimation}
         onRequestClose={() => { if (!sharing) setShareVisible(false); }}>
         <View style={styles.modalBackdrop}>
           <ScrollView style={styles.modalScroll} contentContainerStyle={[card, styles.modalContent]} keyboardShouldPersistTaps="handled">
-            <Text accessibilityRole="header" style={styles.progressTitle}>Chia sẻ bộ từ</Text>
+            <Text accessibilityRole="header" style={styles.progressTitle}>{tr("Chia sẻ bộ từ")}</Text>
             <View style={styles.shareToggle}>
-              <Text style={[styles.progressMeta, { flex: 1 }]}>Kèm tiến độ học</Text>
-              <Switch accessibilityLabel="Kèm tiến độ học" value={includeProgress} disabled={sharing}
+              <Text style={[styles.progressMeta, { flex: 1 }]}>{tr("Kèm tiến độ học")}</Text>
+              <Switch accessibilityLabel={tr("Kèm tiến độ học")} value={includeProgress} disabled={sharing}
                 onValueChange={(value) => { setIncludeProgress(value); setSharedCode(""); setShareNotice(""); setShareError(""); }} />
             </View>
-            <Text style={styles.progressMeta}>{includeProgress
-              ? "Giữ từ đã học, mức nhớ và lịch ôn trên máy nhận. Tiến độ được chụp lúc tạo mã; hai máy tiếp tục học độc lập. Không chia sẻ ghi chú, XP hoặc lịch sử từng lượt ôn."
-              : "Chỉ gửi từ vựng. Người nhận giữ tiến độ riêng của họ."}</Text>
+            <Text style={styles.progressMeta}>{includeProgress ? tr("Giữ từ đã học, mức nhớ và lịch ôn trên máy nhận. Tiến độ được chụp lúc tạo mã; hai máy tiếp tục học độc lập. Không chia sẻ ghi chú, XP hoặc lịch sử từng lượt ôn.") : tr("Chỉ gửi từ vựng. Người nhận giữ tiến độ riêng của họ.")}</Text>
             {sharedCode ? <>
               <Text style={styles.progressMeta}>{shareNotice}</Text>
-              <TextInput accessibilityLabel="Mã bộ từ đã tạo" editable={false} selectTextOnFocus maxLength={8}
+              <TextInput accessibilityLabel={tr("Mã bộ từ đã tạo")} editable={false} selectTextOnFocus maxLength={8}
                 value={sharedCode} style={[styles.renameInput, styles.shareCode]} />
-              <Text style={styles.progressMeta}>Mã đã gửi không đổi khi bạn học thêm hoặc reset. Hãy tạo mã mới để chuyển tiến độ mới nhất.</Text>
+              <Text style={styles.progressMeta}>{tr("Mã đã gửi không đổi khi bạn học thêm hoặc reset. Hãy tạo mã mới để chuyển tiến độ mới nhất.")}</Text>
             </> : null}
             {shareError ? <Text accessibilityRole="alert" style={{ color: theme.error }}>{shareError}</Text> : null}
-            <PrimaryButton label={sharedCode ? "Chia sẻ lại mã" : "Tạo mã và chia sẻ"} loading={sharing} onPress={() => void shareDeck()} />
-            <PrimaryButton variant="ghost" label="Đóng" disabled={sharing} onPress={() => setShareVisible(false)} />
+            <PrimaryButton label={sharedCode ? tr("Chia sẻ lại mã") : tr("Tạo mã và chia sẻ")} loading={sharing} onPress={() => void shareDeck()} />
+            <PrimaryButton variant="ghost" label={tr("Đóng")} disabled={sharing} onPress={() => setShareVisible(false)} />
           </ScrollView>
         </View>
       </Modal>
@@ -531,26 +530,24 @@ export default function DeckDetail() {
         onRequestClose={() => { if (!resetting) setResetVisible(false); }}>
         <View style={styles.modalBackdrop}>
           <ScrollView style={styles.modalScroll} contentContainerStyle={[card, styles.modalContent]}>
-            <Text accessibilityRole="header" style={styles.progressTitle}>Reset tiến độ bộ từ?</Text>
-            <Text style={styles.progressMeta}>Đưa {words.length} từ về chưa học, xóa lịch sử ôn và Sổ lỗi của các từ này. Nội dung, ghi chú, yêu thích, XP và thống kê tổng vẫn giữ nguyên.</Text>
-            <Text style={[styles.progressMeta, { color: theme.error }]}>Từ dùng chung trong bộ khác cũng bị reset tiến độ. Thao tác này không có nút hoàn tác; nên tạo mã kèm tiến độ hoặc sao lưu trước.</Text>
+            <Text accessibilityRole="header" style={styles.progressTitle}>{tr("Reset tiến độ bộ từ?")}</Text>
+            <Text style={styles.progressMeta}>{tr("Đưa {value1} từ về chưa học, xóa lịch sử ôn và Sổ lỗi của các từ này. Nội dung, ghi chú, yêu thích, XP và thống kê tổng vẫn giữ nguyên.", { value1: words.length })}</Text>
+            <Text style={[styles.progressMeta, { color: theme.error }]}>{tr("Từ dùng chung trong bộ khác cũng bị reset tiến độ. Thao tác này không có nút hoàn tác; nên tạo mã kèm tiến độ hoặc sao lưu trước.")}</Text>
             {resetError ? <Text accessibilityRole="alert" style={{ color: theme.error }}>{resetError}</Text> : null}
-            <PrimaryButton variant="danger" label="Xác nhận reset tiến độ" loading={resetting} onPress={() => void resetProgress()} />
-            <PrimaryButton variant="ghost" label="Hủy" disabled={resetting} onPress={() => setResetVisible(false)} />
+            <PrimaryButton variant="danger" label={tr("Xác nhận reset tiến độ")} loading={resetting} onPress={() => void resetProgress()} />
+            <PrimaryButton variant="ghost" label={tr("Hủy")} disabled={resetting} onPress={() => setResetVisible(false)} />
           </ScrollView>
         </View>
       </Modal>
-      <Disclosure title="Học và ôn trong bộ">
+      <Disclosure title={tr("Học và ôn trong bộ")}>
       <View style={[card, styles.learnCard]}>
-        <Text style={styles.learnEyebrow}>HỌC NGAY</Text>
+        <Text style={styles.learnEyebrow}>{tr("HỌC NGAY")}</Text>
         <Text style={styles.learnTitle}>
-          {unlearnedCount
-            ? `${unlearnedCount} từ mới sẵn sàng`
-            : "Đã học hết từ mới trong bộ"}
+          {unlearnedCount ? tr("{value1} từ mới sẵn sàng", { value1: unlearnedCount }) : tr("Đã học hết từ mới trong bộ")}
         </Text>
-        <Text style={styles.learnHint}>Số từ theo cài đặt phiên học và mục tiêu hôm nay.</Text>
+        <Text style={styles.learnHint}>{tr("Số từ theo cài đặt phiên học và mục tiêu hôm nay.")}</Text>
         <PrimaryButton
-          label={unlearnedCount ? "Chọn từ để học" : "Chưa có từ mới"}
+          label={unlearnedCount ? tr("Chọn từ để học") : tr("Chưa có từ mới")}
           disabled={!unlearnedCount}
           loading={learningLoading}
           onPress={() => void startLearning()}
@@ -559,11 +556,9 @@ export default function DeckDetail() {
       <View style={[card, styles.reviewCard]}>
         <View style={styles.reviewHeader}>
           <View style={styles.reviewCopy}>
-            <Text style={styles.reviewTitle}>Ôn tập</Text>
+            <Text style={styles.reviewTitle}>{tr("Ôn tập")}</Text>
             <Text style={styles.reviewSubtitle}>
-              {dueWords.length
-                ? `${dueWords.length} từ đến hạn`
-                : "Chưa có từ đến hạn"}
+              {dueWords.length ? tr("{value1} từ đến hạn", { value1: dueWords.length }) : tr("Chưa có từ đến hạn")}
             </Text>
           </View>
           <Text style={styles.reviewIcon}>复</Text>
@@ -579,28 +574,26 @@ export default function DeckDetail() {
                 return (
                   <View key={level} style={styles.reviewLevel}>
                     <Text style={styles.reviewLevelLabel}>
-                      {level === 6 ? "Nhớ sâu" : `Cấp ${level}`}
+                      {level === 6 ? tr("Nhớ sâu") : tr("Cấp {value1}", { value1: level })}
                     </Text>
                     <Text style={styles.reviewLevelCount}>{count}</Text>
                   </View>
                 );
               })}
             </View>
-            <Text style={styles.reviewHint}>Ôn theo lịch SRS của từng từ.</Text>
+            <Text style={styles.reviewHint}>{tr("Ôn theo lịch SRS của từng từ.")}</Text>
             <PrimaryButton
-              label={`Ôn tập ngay (${dueWords.length})`}
+              label={tr("Ôn tập ngay ({value1})", { value1: dueWords.length })}
               loading={reviewLoading}
               onPress={() => void startReview()}
             />
           </>
         ) : (
-          <Text style={styles.reviewEmptyText}>
-            Chưa có từ đến hạn.
-          </Text>
+          <Text style={styles.reviewEmptyText}>{tr("Chưa có từ đến hạn.")}</Text>
         )}
       </View>
       </Disclosure>
-      <Text style={{ color: theme.textPrimary, fontSize: 18, fontWeight: "800" }}>Danh sách từ · {visibleWords.length}</Text>
+      <Text style={{ color: theme.textPrimary, fontSize: 18, fontWeight: "800" }}>{tr("Danh sách từ · {value1}", { value1: visibleWords.length })}</Text>
       {visibleWords.length ? (
         <View style={styles.list}>
           {visibleWords.map((word) => (
@@ -617,7 +610,7 @@ export default function DeckDetail() {
           icon="词"
           variant="vocabulary"
           scene="deck"
-          title={words.length ? "Chưa có từ phù hợp bộ lọc" : "Bộ từ đang trống"}
+          title={words.length ? tr("Chưa có từ phù hợp bộ lọc") : tr("Bộ từ đang trống")}
           message={words.length ? "Xóa tìm kiếm hoặc bỏ lọc mức nhớ để xem toàn bộ từ." : "Thêm Hanzi bằng cách viết tay hoặc nhập bàn phím; app sẽ gợi ý Pinyin và nghĩa sẵn có."}
         />
       )}

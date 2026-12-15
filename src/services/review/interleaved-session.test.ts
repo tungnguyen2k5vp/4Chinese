@@ -23,6 +23,20 @@ describe("interleaved review session", () => {
     expect(hasPassedWord(state)).toBe(false);
     expect(state.responseTimeMs).toBe(3000);
   });
+  it("keeps practicing after three failures and finishes only after three successful passes", () => {
+    let state = emptyWordReviewState();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      state = recordReviewAttempt(state, false, 1000);
+      expect(hasPassedWord(state)).toBe(false);
+    }
+    for (let pass = 1; pass <= 3; pass++) {
+      state = recordReviewAttempt(state, true, 2000);
+      expect(hasPassedWord(state)).toBe(pass === 3);
+    }
+    expect(state).toMatchObject({ attempts: 6, successfulPasses: 3, failed: true });
+    expect(interleavedReviewInput(state, "easy"))
+      .toMatchObject({ correct: false, rating: "again", responseTimeMs: 1500 });
+  });
   const progress = { memoryLevel: 3, deepMemoryStage: 0, reviewCount: 4, correctCount: 4, wrongCount: 0, lapseCount: 0, consecutiveCorrect: 4, consecutiveWrong: 0, hintUsedCount: 0, averageResponseTimeMs: 8000, lastResponseTimeMs: 8000, isKnown: false };
   it.each([1, 2, 3])("keeps level 3 with %i assisted correct passes and does not record a wrong answer", assistedCount => {
     let state = emptyWordReviewState();

@@ -141,6 +141,7 @@ export function parseBackupArchive(bytes: Uint8Array): ParsedBackupArchive {
     metadata = JSON.parse(strFromU8(metadataBytes)) as ArchiveMetadata;
     version = JSON.parse(strFromU8(versionBytes)) as { archiveVersion: number };
   } catch { fail('Metadata không hợp lệ.'); }
+  if (!metadata || !version) fail('Metadata không hợp lệ.');
   if (metadata.archiveVersion !== BACKUP_ARCHIVE_VERSION || version.archiveVersion !== BACKUP_ARCHIVE_VERSION) {
     fail('Phiên bản ZIP chưa được hỗ trợ.');
   }
@@ -152,7 +153,7 @@ export function parseBackupArchive(bytes: Uint8Array): ParsedBackupArchive {
   const seen = new Set<string>();
   const seenWords = new Set<string>();
   for (const item of metadata.images) {
-    if (typeof item.wordId !== 'string' || typeof item.path !== 'string' || typeof item.mimeType !== 'string' ||
+    if (!item || typeof item.wordId !== 'string' || typeof item.path !== 'string' || typeof item.mimeType !== 'string' ||
       typeof item.size !== 'number' || typeof item.checksum !== 'string') fail('Metadata ảnh không hợp lệ.');
     const imageBytes = entries[item.path];
     if (!imageBytes || seen.has(item.path) || seenWords.has(item.wordId)) fail('Thiếu hoặc trùng ảnh.');

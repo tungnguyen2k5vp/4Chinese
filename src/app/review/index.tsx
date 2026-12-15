@@ -15,6 +15,7 @@ import {
   getSettings,
   saveSettings,
 } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { prepareClozeReview } from "@/services/review/cloze-contexts";
 import { exerciseForReviewMode } from "@/services/review/exercise";
 import { normalizeReviewSessionSize, REVIEW_SESSION_SIZES } from "@/services/review/session-size";
@@ -25,6 +26,7 @@ import type { UserSettings, Vocabulary } from "@/types/models";
 
 const sizes = REVIEW_SESSION_SIZES;
 export default function ReviewIndex() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const { mode: requestedMode, lessonActivityId, deckId } = useLocalSearchParams<{ mode?: string; lessonActivityId?: string; deckId?: string }>();
@@ -77,15 +79,15 @@ export default function ReviewIndex() {
       const prepared = mode === 'cloze' ? await prepareClozeReview(db, currentWords, getOfflineVocabulary(), settings?.simplifiedOrTraditional === 'traditional') : { words: currentWords, omitted: 0 };
       if (!prepared.words.length) { setError('Các từ đến hạn trong lượt này chưa có ngữ cảnh đủ rõ. Chọn kiểu ôn khác; lịch ôn của những từ này vẫn giữ nguyên.'); return; }
       setQueue(prepared.words, selected);
-      router.push({ pathname: "/review/session", params: { mode, lessonActivityId: lessonActivityId ?? "", clozeOmitted: String(prepared.omitted) } } as Href);
+      router.push({ pathname: "/review/session", params: { mode, deckId: deckId ?? "", lessonActivityId: lessonActivityId ?? "", clozeOmitted: String(prepared.omitted) } } as Href);
     } catch { setError("Chưa bắt đầu được phiên ôn. Hãy thử lại."); }
     finally { startLock.current = false; setStarting(false); }
   };
   return (
     <Screen
-      title={isListening ? "Luyện nghe" : "Ôn tập theo cấp nhớ"}
+      title={isListening ? tr("Luyện nghe") : tr("Ôn tập theo cấp nhớ")}
       hideTitle
-      subtitle={isListening ? "Nghe từ tiếng Trung rồi chọn nghĩa đúng trong lịch ôn hiện có." : "Lịch ôn rõ ràng từ Cấp 1 đến Trí nhớ sâu, dựa trên kết quả thật của bạn."}
+      subtitle={isListening ? tr("Nghe từ tiếng Trung rồi chọn nghĩa đúng trong lịch ôn hiện có.") : tr("Lịch ôn rõ ràng từ Cấp 1 đến Trí nhớ sâu, dựa trên kết quả thật của bạn.")}
     >
       <View style={[themedCard(theme), styles.hero]}>
         <View style={styles.heroTop}>
@@ -93,11 +95,9 @@ export default function ReviewIndex() {
           <View style={styles.countCopy}>
             <View style={styles.countRow}>
               <Text style={styles.count}>{count}</Text>
-              <Text style={styles.label}>từ đến hạn</Text>
+              <Text style={styles.label}>{tr("từ đến hạn")}</Text>
             </View>
-            <Text style={styles.copy}>
-              Từ khó và quá hạn được ưu tiên · trả lời sai có thể gặp lại một lần.
-            </Text>
+            <Text style={styles.copy}>{tr("Ưu tiên từ khó, quá hạn. Mỗi từ cần 3 lượt đúng; chưa nhớ sẽ luyện lại trong phiên.")}</Text>
           </View>
         </View>
       </View>
@@ -106,14 +106,14 @@ export default function ReviewIndex() {
           icon="✓"
           variant="review"
           scene="review"
-          title="Hôm nay chưa có từ đến hạn"
-          message="Bạn có thể học từ mới hoặc quay lại sau khi lịch ôn tiếp theo đến hạn."
-          primaryAction={{ label: "Học từ mới", onPress: () => router.push("/learn/setup" as Href) }}
+          title={tr("Hôm nay chưa có từ đến hạn")}
+          message={tr("Bạn có thể học từ mới hoặc quay lại sau khi lịch ôn tiếp theo đến hạn.")}
+          primaryAction={{ label: tr("Học từ mới"), onPress: () => router.push({ pathname: "/learn/setup", params: { deckId: deckId ?? "" } } as Href) }}
         />
       ) : (
         <>
           <View style={themedCard(theme)}>
-            <Text style={styles.section}>Kiểu bài ôn</Text>
+            <Text style={styles.section}>{tr("Kiểu bài ôn")}</Text>
             <View style={styles.modeOptions}>
               {reviewSelections.map((candidateMode) => {
                 const selectedMode = candidateMode === mode;
@@ -121,28 +121,28 @@ export default function ReviewIndex() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected: selectedMode }}
-                    accessibilityLabel={reviewSelectionLabel(candidateMode)}
+                    accessibilityLabel={tr(reviewSelectionLabel(candidateMode))}
                     disabled={starting}
                     key={candidateMode}
                     onPress={() => setMode(candidateMode)}
                     style={[styles.modeChoice, selectedMode && styles.modeChoiceActive]}
                   >
                     <Text style={[styles.modeChoiceText, selectedMode && styles.modeChoiceTextActive]}>
-                      {reviewSelectionLabel(candidateMode)}
+                      {tr(reviewSelectionLabel(candidateMode))}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
-            <Text accessibilityLiveRegion="polite" style={styles.modeDescription}>{reviewSelectionDescription(mode)}</Text>
-            {mode === 'cloze' ? <Text style={styles.note}>Ưu tiên câu dùng từ đã học. Từ chưa có câu phù hợp vẫn giữ lịch ôn để bạn chọn kiểu bài khác.</Text> : null}
-            <Text style={styles.section}>Số từ mỗi phiên</Text>
-            <Text style={styles.note}>{deckId ? "Ôn các từ đến hạn trong bộ này." : "Ôn các từ đến hạn ở tất cả bộ và cấp HSK."}</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.modeDescription}>{tr(reviewSelectionDescription(mode))}</Text>
+            {mode === 'cloze' ? <Text style={styles.note}>{tr("Ưu tiên câu dùng từ đã học. Từ chưa có câu phù hợp vẫn giữ lịch ôn để bạn chọn kiểu bài khác.")}</Text> : null}
+            <Text style={styles.section}>{tr("Số từ mỗi phiên")}</Text>
+            <Text style={styles.note}>{deckId ? tr("Ôn các từ đến hạn trong bộ này.") : tr("Ôn các từ đến hạn ở tất cả bộ và cấp HSK.")}</Text>
             <View style={styles.sizes}>
               {sizes.map((size) => (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${size} từ trong phiên`}
+                  accessibilityLabel={tr("{value1} từ trong phiên", { value1: size })}
                   accessibilityState={{ selected: selected === size }}
                   disabled={starting || !settings}
                   key={size}
@@ -162,7 +162,7 @@ export default function ReviewIndex() {
             </View>
           </View>
           <PrimaryButton
-            label={`Bắt đầu ôn ${Math.min(selected, count)} từ`}
+            label={tr("Bắt đầu ôn {value1} từ", { value1: Math.min(selected, count) })}
             loading={starting}
             disabled={!words.length}
             onPress={() => void start()}
@@ -170,7 +170,7 @@ export default function ReviewIndex() {
         </>
       )}
       {error ? <Text accessibilityLiveRegion="polite" style={styles.note}>{error}</Text> : null}
-      <PrimaryButton label="Đổi cách luyện · thử thách ngắn" variant="secondary" onPress={() => router.push('/practice/challenges' as Href)} />
+      <PrimaryButton label={tr("Đổi cách luyện · thử thách ngắn")} variant="secondary" onPress={() => router.push('/practice/challenges' as Href)} />
     </Screen>
   );
 }

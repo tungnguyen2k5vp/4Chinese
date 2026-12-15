@@ -14,6 +14,7 @@ import { VocabularyCard } from "@/components/VocabularyCard";
 import { designColors, radius, spacing, themedCard } from "@/constants/design";
 import { parseLearningVocabularyTarget } from "@/db/learning-path";
 import { getDashboardStats, listVocabulary, restoreSkipped, setKnown, toggleFavorite } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { EnglishAvailability } from "@/services/languages/LanguageRuntime";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
@@ -28,6 +29,7 @@ export default function VocabularyScreen() {
 }
 
 export function ChineseVocabularyScreen({ fromStats = false }: { fromStats?: boolean } = {}) {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -126,18 +128,16 @@ export function ChineseVocabularyScreen({ fromStats = false }: { fromStats?: boo
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.headerCopy}>
-            <Text style={styles.title}>Kho từ vựng{band !== "all" ? ` · HSK ${band}` : ""}</Text>
+            <Text style={styles.title}>{tr("Kho từ vựng{value1}", { value1: band !== "all" ? ` · HSK ${band}` : "" })}</Text>
           </View>
           <Ionicons name="library-outline" size={23} color={theme.primaryText} />
         </View>
         <Text style={styles.subtitle}>
-          {lessonBatch
-            ? `Lộ trình học · từ ${lessonBatch.offset + 1}–${lessonBatch.offset + lessonBatch.limit} · HSK ${lessonBatch.band}`
-            : "Học theo lịch SRS"}
+          {lessonBatch ? tr("Lộ trình học · từ {value1}–{value2} · HSK {value3}", { value1: lessonBatch.offset + 1, value2: lessonBatch.offset + lessonBatch.limit, value3: lessonBatch.band }) : tr("Học theo lịch SRS")}
         </Text>
         {!lessonBatch ? <SearchBar value={query} onChangeText={setQuery} /> : null}
         {!lessonBatch ? <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/hsk/syllabus', params: { band: band === 'all' ? '1' : String(band) } } as Href)} style={styles.syllabusLink}>
-          <Text style={styles.returnText}>Tra cứu cấp HSK 3.0 · 11/2025</Text>
+          <Text style={styles.returnText}>{tr("Tra cứu cấp HSK 3.0 · 11/2025")}</Text>
         </Pressable> : null}
         {!lessonBatch ? <HskBandSelect value={band} onChange={(value) => { setSelectedLevel(null); router.setParams({ band: value === "all" ? "" : String(value) }); }} /> : null}
         {returnTo ? (
@@ -147,7 +147,7 @@ export function ChineseVocabularyScreen({ fromStats = false }: { fromStats?: boo
             style={styles.returnButton}
           >
             <Ionicons name="arrow-back" size={18} color="#FFFFFF" />
-            <Text style={styles.returnText}>Quay lại bài học</Text>
+            <Text style={styles.returnText}>{tr("Quay lại bài học")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -185,7 +185,7 @@ export function ChineseVocabularyScreen({ fromStats = false }: { fromStats?: boo
         windowSize={6}
         onEndReached={() => { if (!loadError) void loadMore(); }}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={theme.primary} /> : loadError ? <Pressable accessibilityRole="button" onPress={() => words.length ? void loadMore() : setRetry(value => value + 1)} style={styles.clearButton}><Text style={styles.clear}>Chưa tải được từ · Chạm để thử lại</Text></Pressable> : null}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={theme.primary} /> : loadError ? <Pressable accessibilityRole="button" onPress={() => words.length ? void loadMore() : setRetry(value => value + 1)} style={styles.clearButton}><Text style={styles.clear}>{tr("Chưa tải được từ · Chạm để thử lại")}</Text></Pressable> : null}
         ListHeaderComponent={(
           <>
             {!lessonBatch ? <View style={[themedCard(theme), styles.summary]}>
@@ -193,7 +193,7 @@ export function ChineseVocabularyScreen({ fromStats = false }: { fromStats?: boo
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: masteryExpanded || !!selectedLevel }}
-                  accessibilityLabel={`Mức nhớ, ${stats?.learned ?? 0} từ đã học, ${stats?.due ?? 0} từ đến hạn`}
+                  accessibilityLabel={tr("Mức nhớ, {value1} từ đã học, {value2} từ đến hạn", { value1: ((stats?.learned) ?? (0)), value2: ((stats?.due) ?? (0)) })}
                   onPress={() => setMasteryExpanded((expanded) => !expanded)}
                   style={styles.summaryHeading}
                 >
@@ -201,26 +201,26 @@ export function ChineseVocabularyScreen({ fromStats = false }: { fromStats?: boo
                     <Ionicons name="stats-chart" size={17} color={theme.primary} />
                   </View>
                   <View style={styles.summaryCopy}>
-                    <Text style={styles.summaryTitle}>Mức nhớ</Text>
-                    <Text style={styles.summaryMeta}>{stats?.learned ?? 0} từ đã học · {stats?.due ?? 0} đến hạn</Text>
+                    <Text style={styles.summaryTitle}>{tr("Mức nhớ")}</Text>
+                    <Text style={styles.summaryMeta}>{tr("{value1} từ đã học · {value2} đến hạn", { value1: ((stats?.learned) ?? (0)), value2: ((stats?.due) ?? (0)) })}</Text>
                   </View>
                   <Ionicons name={masteryExpanded || selectedLevel ? "chevron-up" : "chevron-down"} size={20} color={theme.textMuted} />
                 </Pressable>
                 {selectedLevel ? (
                   <Pressable accessibilityRole="button" onPress={() => setSelectedLevel(null)} style={styles.clearButton}>
-                    <Text style={styles.clear}>Xem tất cả</Text>
+                    <Text style={styles.clear}>{tr("Xem tất cả")}</Text>
                   </Pressable>
                 ) : null}
               </View>
               {masteryExpanded || selectedLevel ? (
                 <MasteryChart values={stats?.mastery ?? [0, 0, 0, 0, 0, 0, 0]} selectedLevel={selectedLevel} onLevelPress={(level) => { setFilter("learned"); setSelectedLevel((current) => current === level ? null : level); setMasteryExpanded(true); }} />
               ) : (
-                <Text style={styles.summaryHint}>Chạm để xem số từ ở từng cấp nhớ</Text>
+                <Text style={styles.summaryHint}>{tr("Chạm để xem số từ ở từng cấp nhớ")}</Text>
               )}
             </View> : null}
             <View style={styles.resultHeader}>
               <View>
-                <Text style={styles.resultEyebrow}>DANH SÁCH TỪ</Text>
+                <Text style={styles.resultEyebrow}>{tr("DANH SÁCH TỪ")}</Text>
                 <Text style={styles.resultTitle}>
                   {lessonBatch
                     ? "Từ trong chặng"
@@ -236,7 +236,7 @@ export function ChineseVocabularyScreen({ fromStats = false }: { fromStats?: boo
             </View>
           </>
         )}
-        ListEmptyComponent={loading ? <ActivityIndicator style={styles.loader} color={theme.primary} /> : <EmptyState title="Chưa tìm thấy từ" message={lessonBatch ? "Lô từ này hiện không có mục nào trong kho offline." : "Thử Hanzi, pinyin không dấu, nghĩa tiếng Việt hoặc chọn cấp độ khác."} />}
+        ListEmptyComponent={loading ? <ActivityIndicator style={styles.loader} color={theme.primary} /> : <EmptyState title={tr("Chưa tìm thấy từ")} message={lessonBatch ? "Lô từ này hiện không có mục nào trong kho offline." : "Thử Hanzi, pinyin không dấu, nghĩa tiếng Việt hoặc chọn cấp độ khác."} />}
       />
     </SafeAreaView>
   );

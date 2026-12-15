@@ -22,6 +22,7 @@ import type { ContextSource } from '@/db/vocabulary-context';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useModalAnimationType } from '@/hooks/use-reduced-motion';
 import { useStudySession } from '@/hooks/use-study-session';
+import { getIntlLocale, translateNow, useTranslate } from '@/services/i18n/use-translate';
 import { analyzeReaderTokens } from "@/services/reader/analysis";
 import { analyzeReaderChunk, ReaderWorkCanceled } from '@/services/reader/chunk-analysis';
 import { pickReaderDocument } from '@/services/reader/document-import';
@@ -41,6 +42,7 @@ export default function ReaderScreen() {
 }
 
 function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lessonActivityId?: string }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const { ask, dialog } = useConfirmation();
@@ -117,7 +119,7 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
     void Promise.all([listPersonalDecks(db), listReadingDocuments(db)]).then(([items, history]) => {
       if (!live) return;
       setDecks(items); setDeckId(items[0]?.id ?? ''); setDocuments(history);
-    }).catch(() => { if (live) Alert.alert('Chưa tải được thư viện', 'Vui lòng mở lại màn hình.'); });
+    }).catch(() => { if (live) Alert.alert(translateNow('Chưa tải được thư viện'), translateNow('Vui lòng mở lại màn hình.')); });
     return () => { live = false; requests.current += 1; pageRequest.current?.abort(); documentSaveRequest.current?.abort(); ocrRequest.current?.abort(); textImportRequest.current?.abort(); };
   }, [db]);
   const persistPosition = (id: string | null, offset: number) => {
@@ -126,7 +128,7 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
     // Serialize writes so rapid taps/pages cannot durably restore an older position.
     positionWrites.current = positionWrites.current.catch(() => undefined)
       .then(() => updateReadingCharacterPosition(db, id, offset))
-      .catch(() => Alert.alert('Chưa lưu được vị trí đọc', 'Bạn vẫn có thể tiếp tục đọc; hãy thử lại trước khi đóng app.'));
+      .catch(() => Alert.alert(tr("Chưa lưu được vị trí đọc"), tr("Bạn vẫn có thể tiếp tục đọc; hãy thử lại trước khi đóng app.")));
   };
   const loadChunk = useCallback(async (nextChunk: ReaderChunk, offset = nextChunk.char_start, legacyIndex = -1) => {
     pageRequest.current?.abort();
@@ -199,7 +201,7 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
         documentTitle || story?.title, { signal: controller.signal, characterOffset: characterPosition.current });
       const history = await listReadingDocuments(db);
       if (request === requests.current) { setDocumentId(id); setDocuments(history); }
-    } catch { if (!controller.signal.aborted) Alert.alert('Chưa lưu được bài đọc', 'Vui lòng thử lại.'); }
+    } catch { if (!controller.signal.aborted) Alert.alert(tr("Chưa lưu được bài đọc"), tr("Vui lòng thử lại.")); }
     finally { documentSaveRequest.current = null; saveLock.current = false; if (request === requests.current) setDocumentSaving(false); }
   };
   const openDocument = async (document: ReadingDocument) => {
@@ -244,11 +246,11 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
             userConfirmed: true, deckCopy: { deckId, word: token.vocabulary! } });
         } catch { contextFailed = true; }
       }
-      Alert.alert(outcome.saved ? "Đã thêm vào bộ từ" : "Từ đã có trong bộ",
-        `${outcome.saved ? `Đã thêm ${token.vocabulary!.simplified}.` : 'Không tạo từ trùng lặp.'} ${contextFailed
-          ? 'Từ vẫn đã lưu, nhưng chưa lưu được câu ngữ cảnh. Hãy thử lại.' : savePersonalContext
-            ? 'Đã lưu câu ngữ cảnh riêng trên thiết bị.' : 'Không lưu câu ngữ cảnh vì bạn chưa chọn.'}`);
-    } catch { Alert.alert('Chưa thêm được từ', 'Vui lòng thử lại.'); }
+      Alert.alert(outcome.saved ? tr("Đã thêm vào bộ từ") : tr("Từ đã có trong bộ"),
+        tr("{value1} {value2}", { value1: outcome.saved ? tr("Đã thêm {value1}.", { value1: (token.vocabulary!.simplified) }) : tr("Không tạo từ trùng lặp."), value2: contextFailed
+          ? tr("Từ vẫn đã lưu, nhưng chưa lưu được câu ngữ cảnh. Hãy thử lại.") : savePersonalContext
+            ? tr("Đã lưu câu ngữ cảnh riêng trên thiết bị.") : tr("Không lưu câu ngữ cảnh vì bạn chưa chọn.") }));
+    } catch { Alert.alert(tr("Chưa thêm được từ"), tr("Vui lòng thử lại.")); }
     finally { wordSaveLock.current = false; setSaving(false); setSavePersonalContext(false); }
   };
   const editDraft = (clear = false, enterComposer = true) => {
@@ -275,9 +277,9 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
       if (controller.signal.aborted) return;
       requests.current += 1; setLoading(false);
       editDraft(true); inputSource.current = 'OCR'; setText(result.text); setInputCharacters(Array.from(result.text).length);
-      Alert.alert('Đã nhận chữ từ ảnh', `${result.truncated ? 'Đã lấy 2.000 ký tự đầu. ' : ''}Hãy kiểm tra/sửa chữ rồi nhấn Tách và tra từ; chưa có từ nào được tự động lưu.`);
+      Alert.alert(tr("Đã nhận chữ từ ảnh"), tr("{value1}Hãy kiểm tra/sửa chữ rồi nhấn Tách và tra từ; chưa có từ nào được tự động lưu.", { value1: result.truncated ? tr("Đã lấy 2.000 ký tự đầu. ") : '' }));
     } catch (error) {
-      if (!controller.signal.aborted) Alert.alert('Chưa nhập được ảnh', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+      if (!controller.signal.aborted) Alert.alert(tr("Chưa nhập được ảnh"), error instanceof Error ? error.message : tr("Vui lòng thử lại."));
     } finally {
       ocrRequest.current = null;
       pickingImage.current = false;
@@ -297,9 +299,9 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
       const chunks = splitReaderChunks(result.text); draftChunks.current = chunks;
       setChunkCount(chunks.length); setCharacterCount(Array.from(result.text).length);
       if (chunks[0]) await loadChunk(chunks[0]);
-      if (!controller.signal.aborted) Alert.alert(`Đã mở ${result.source}`, 'Toàn bộ văn bản đã được chia phần; chỉ phần hiện tại được tra từ. Bấm Lưu bài đọc để giữ nội dung và vị trí trên thiết bị.');
+      if (!controller.signal.aborted) Alert.alert(tr("Đã mở {value1}", { value1: result.source }), tr("Toàn bộ văn bản đã được chia phần; chỉ phần hiện tại được tra từ. Bấm Lưu bài đọc để giữ nội dung và vị trí trên thiết bị."));
     } catch (error) {
-      if (!controller.signal.aborted) Alert.alert('Chưa mở được TXT/EPUB', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+      if (!controller.signal.aborted) Alert.alert(tr("Chưa mở được TXT/EPUB"), error instanceof Error ? error.message : tr("Vui lòng thử lại."));
     } finally {
       pickingText.current = false;
       if (textImportRequest.current === controller) textImportRequest.current = null;
@@ -307,120 +309,120 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
     }
   };
   const removeDocument = async (document: ReadingDocument) => {
-    const confirmed = await ask({ title: 'Xóa bài đọc?', message: 'Bài sẽ được ẩn khỏi thư viện đọc, không ảnh hưởng từ đã học.', acceptLabel: 'Xóa bài đọc', cancelLabel: 'Giữ lại', acceptVariant: 'danger' });
+    const confirmed = await ask({ title: tr("Xóa bài đọc?"), message: tr("Bài sẽ được ẩn khỏi thư viện đọc, không ảnh hưởng từ đã học."), acceptLabel: tr("Xóa bài đọc"), cancelLabel: tr("Giữ lại"), acceptVariant: 'danger' });
     if (!confirmed) return;
     void deleteReadingDocument(db, document.id).then(async () => {
       if (documentId === document.id) editDraft(true, false);
       setDocuments(await listReadingDocuments(db));
-    }).catch(() => Alert.alert('Chưa xóa được bài đọc', 'Vui lòng thử lại.'));
+    }).catch(() => Alert.alert(tr("Chưa xóa được bài đọc"), tr("Vui lòng thử lại.")));
   };
 
-  return <Screen scroll={false} hideTitle title={story?.title ?? (chunk ? documentTitle || 'Đang đọc' : showImport ? 'Thêm bài đọc' : 'Đọc')} subtitle={chunk ? 'Chạm từ để tra nhanh, phần đã mở vẫn hoạt động ngoại tuyến.' : 'Đọc theo nhịp của bạn · nội dung và vị trí được lưu trên thiết bị.'}>
+  return <Screen scroll={false} hideTitle title={(story?.title) ?? ((chunk ? documentTitle || tr("Đang đọc") : showImport ? tr("Thêm bài đọc") : tr("Đọc")))} subtitle={chunk ? tr("Chạm từ để tra nhanh, phần đã mở vẫn hoạt động ngoại tuyến.") : tr("Đọc theo nhịp của bạn · nội dung và vị trí được lưu trên thiết bị.")}>
     {dialog}
     <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled"
       scrollEventThrottle={100} onScroll={(event) => { scrollPosition.current = event.nativeEvent.contentOffset.y; }}>
     {!storyId && !story && !chunk && !showImport ? <View style={styles.readerHome}>
       <View style={[styles.readerHero, { backgroundColor: readingMode.surface, borderColor: theme.border }]}>
-        <View style={styles.readerCover}><LearningLandscape mood="reading" scene="read" height={150} /><View style={styles.readerGlyph}><Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.readerGlyphText, { color: readingMode.accent }]}>阅</Text></View><Text style={styles.readerCoverTag}>ĐỌC · NHẬN DIỆN · GHI NHỚ</Text></View>
-        <View style={styles.readerHeroBody}><Text style={styles.readerEyebrow}>GÓC ĐỌC TIẾNG TRUNG</Text>
+        <View style={styles.readerCover}><LearningLandscape mood="reading" scene="read" height={150} /><View style={styles.readerGlyph}><Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.readerGlyphText, { color: readingMode.accent }]}>阅</Text></View><Text style={styles.readerCoverTag}>{tr("ĐỌC · NHẬN DIỆN · GHI NHỚ")}</Text></View>
+        <View style={styles.readerHeroBody}><Text style={styles.readerEyebrow}>{tr("GÓC ĐỌC TIẾNG TRUNG")}</Text>
         {documents[0] ? <>
-          <Text style={styles.readerHeroTitle}>Đọc tiếp</Text>
+          <Text style={styles.readerHeroTitle}>{tr("Đọc tiếp")}</Text>
           <Text numberOfLines={2} style={styles.readerDocumentTitle}>{documents[0].title}</Text>
-          <Text style={styles.readerMeta}>Lần mở gần nhất · {new Date(documents[0].updated_at).toLocaleDateString('vi-VN')}</Text>
-          <PrimaryButton label="Tiếp tục đọc" onPress={() => void openDocument(documents[0]!)} disabled={busy} />
-          <Pressable accessibilityRole="button" accessibilityLabel={`Xóa bài đọc ${documents[0].title}`} disabled={busy || saving} onPress={() => removeDocument(documents[0]!)} style={styles.deleteAction}>
-            <Text style={styles.deleteText}>Xóa khỏi thư viện</Text>
+          <Text style={styles.readerMeta}>{tr("Lần mở gần nhất · {value1}", { value1: new Date(documents[0].updated_at).toLocaleDateString(getIntlLocale()) })}</Text>
+          <PrimaryButton label={tr("Tiếp tục đọc")} onPress={() => void openDocument(documents[0]!)} disabled={busy} />
+          <Pressable accessibilityRole="button" accessibilityLabel={tr("Xóa bài đọc {value1}", { value1: documents[0].title })} disabled={busy || saving} onPress={() => removeDocument(documents[0]!)} style={styles.deleteAction}>
+            <Text style={styles.deleteText}>{tr("Xóa khỏi thư viện")}</Text>
           </Pressable>
         </> : <>
-          <Text style={styles.readerHeroTitle}>Một đoạn ngắn cũng là tiến bộ.</Text>
-          <Text style={styles.readerMeta}>Mở truyện hoặc văn bản của bạn; tra từ theo từng phần để đọc thoải mái.</Text>
+          <Text style={styles.readerHeroTitle}>{tr("Một đoạn ngắn cũng là tiến bộ.")}</Text>
+          <Text style={styles.readerMeta}>{tr("Mở truyện hoặc văn bản của bạn; tra từ theo từng phần để đọc thoải mái.")}</Text>
         </>}
         </View>
       </View>
 
       <View style={[styles.card, styles.readerSection]}>
-        <Text style={styles.readerSectionKicker}>01 · ĐỌC CÓ HƯỚNG DẪN</Text><Text style={styles.title}>Đọc theo chủ đề</Text>
-        <Text style={styles.counter}>Câu chuyện ngắn có cấp độ và câu hỏi đọc hiểu.</Text>
-        <PrimaryButton variant="secondary" label="Khám phá truyện" onPress={() => router.push('/stories' as Href)} />
+        <Text style={styles.readerSectionKicker}>{tr("01 · ĐỌC CÓ HƯỚNG DẪN")}</Text><Text style={styles.title}>{tr("Đọc theo chủ đề")}</Text>
+        <Text style={styles.counter}>{tr("Câu chuyện ngắn có cấp độ và câu hỏi đọc hiểu.")}</Text>
+        <PrimaryButton variant="secondary" label={tr("Khám phá truyện")} onPress={() => router.push('/stories' as Href)} />
       </View>
 
       <View style={[styles.card, styles.readerSection]}>
-        <Disclosure title="Thêm nội dung của bạn">
-        <Text style={styles.counter}>Tài liệu được xử lý trên thiết bị; chỉ phần hiện tại được tra từ.</Text>
-        <PrimaryButton label="Mở tệp TXT / EPUB" loading={textImportLoading} disabled={busy || saving} onPress={() => void importTxt()} />
-        <PrimaryButton variant="secondary" label="Nhận chữ từ ảnh (OCR)" loading={ocrLoading} disabled={!isImageOcrAvailable() || busy || saving} onPress={() => void importImage()} />
-        <PrimaryButton variant="secondary" label="Chụp ảnh để nhận chữ" disabled={!isImageOcrAvailable() || busy || saving} onPress={() => void importImage(true)} />
-        <PrimaryButton variant="ghost" label="Dán văn bản" disabled={busy || saving} onPress={() => { setShowImport(true); setText(''); setInputCharacters(0); setInputError(''); }} />
-        {!isImageOcrAvailable() ? <Text style={styles.readerMeta}>OCR cần bản Android hỗ trợ; bạn vẫn có thể dán văn bản.</Text> : null}
+        <Disclosure title={tr("Thêm nội dung của bạn")}>
+        <Text style={styles.counter}>{tr("Tài liệu được xử lý trên thiết bị; chỉ phần hiện tại được tra từ.")}</Text>
+        <PrimaryButton label={tr("Mở tệp TXT / EPUB")} loading={textImportLoading} disabled={busy || saving} onPress={() => void importTxt()} />
+        <PrimaryButton variant="secondary" label={tr("Nhận chữ từ ảnh (OCR)")} loading={ocrLoading} disabled={!isImageOcrAvailable() || busy || saving} onPress={() => void importImage()} />
+        <PrimaryButton variant="secondary" label={tr("Chụp ảnh để nhận chữ")} disabled={!isImageOcrAvailable() || busy || saving} onPress={() => void importImage(true)} />
+        <PrimaryButton variant="ghost" label={tr("Dán văn bản")} disabled={busy || saving} onPress={() => { setShowImport(true); setText(''); setInputCharacters(0); setInputError(''); }} />
+        {!isImageOcrAvailable() ? <Text style={styles.readerMeta}>{tr("OCR cần bản Android hỗ trợ; bạn vẫn có thể dán văn bản.")}</Text> : null}
         </Disclosure>
       </View>
 
       {documents.length > 1 ? <View style={[styles.card, styles.readerSection]}>
-        <Text style={styles.readerSectionKicker}>03 · ĐÃ LƯU TRÊN THIẾT BỊ</Text><Text style={styles.title}>Đọc gần đây</Text>
+        <Text style={styles.readerSectionKicker}>{tr("03 · ĐÃ LƯU TRÊN THIẾT BỊ")}</Text><Text style={styles.title}>{tr("Đọc gần đây")}</Text>
         {documents.slice(1).map((document) => <View key={document.id} style={styles.savedRow}>
           <Pressable accessibilityRole="button" disabled={busy || saving} style={styles.savedTitle} onPress={() => void openDocument(document)}>
             <Text style={styles.readerDocumentTitle}>{document.title}</Text>
-            <Text style={styles.readerMeta}>{new Date(document.updated_at).toLocaleDateString('vi-VN')}</Text>
+            <Text style={styles.readerMeta}>{new Date(document.updated_at).toLocaleDateString(getIntlLocale())}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Xóa bài đọc ${document.title}`} disabled={busy || saving} onPress={() => removeDocument(document)} style={styles.deleteAction}>
-            <Text style={styles.deleteText}>Xóa</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr("Xóa bài đọc {value1}", { value1: document.title })} disabled={busy || saving} onPress={() => removeDocument(document)} style={styles.deleteAction}>
+            <Text style={styles.deleteText}>{tr("Xóa")}</Text>
           </Pressable>
         </View>)}
       </View> : null}
     </View> : null}
 
     {showImport && !chunk && !story ? <View style={[styles.card, styles.form]}>
-      <PrimaryButton variant="ghost" label="Quay lại thư viện đọc" disabled={busy || saving} onPress={() => setShowImport(false)} />
-      {!story && <PrimaryButton variant="secondary" label="Nhập tệp TXT / EPUB" disabled={busy || saving} loading={textImportLoading} onPress={() => void importTxt()} />}
-      {textImportLoading ? <PrimaryButton variant="ghost" label="Hủy nhập TXT / EPUB" onPress={() => {
+      <PrimaryButton variant="ghost" label={tr("Quay lại thư viện đọc")} disabled={busy || saving} onPress={() => setShowImport(false)} />
+      {!story && <PrimaryButton variant="secondary" label={tr("Nhập tệp TXT / EPUB")} disabled={busy || saving} loading={textImportLoading} onPress={() => void importTxt()} />}
+      {textImportLoading ? <PrimaryButton variant="ghost" label={tr("Hủy nhập TXT / EPUB")} onPress={() => {
         textImportRequest.current?.abort(); textImportRequest.current = null; setTextImportLoading(false);
       }} /> : null}
-      {!story && <PrimaryButton variant="secondary" label={isImageOcrAvailable() ? 'Nhận chữ từ ảnh' : 'Nhận chữ từ ảnh hiện chưa khả dụng · bạn có thể dán văn bản bên dưới'} disabled={!isImageOcrAvailable() || busy || saving} loading={ocrLoading} onPress={() => void importImage()} />}
+      {!story && <PrimaryButton variant="secondary" label={isImageOcrAvailable() ? tr("Nhận chữ từ ảnh") : tr("Nhận chữ từ ảnh hiện chưa khả dụng · bạn có thể dán văn bản bên dưới")} disabled={!isImageOcrAvailable() || busy || saving} loading={ocrLoading} onPress={() => void importImage()} />}
       {!chunk && !story ? <>
-        <TextInput accessibilityLabel="Văn bản bài đọc" value={text} editable={!busy} onChangeText={(value) => {
+        <TextInput accessibilityLabel={tr("Văn bản bài đọc")} value={text} editable={!busy} onChangeText={(value) => {
           const count = Array.from(value).length;
           if (count > MAX_READER_CHARACTERS) { setInputError('Văn bản vượt 100.000 ký tự. Nội dung trước đó được giữ nguyên; hãy chia thành các phần.'); return; }
           setInputError(''); setText(value); setInputCharacters(count);
-        }} placeholder="Ví dụ: 我正在学习中文。" placeholderTextColor={theme.textMuted} selectionColor={theme.primary} multiline textAlignVertical="top" autoCorrect={false} style={styles.input} />
-        <Text style={styles.counter}>{inputCharacters.toLocaleString('vi-VN')}/100.000 ký tự</Text>
+        }} placeholder={tr("Ví dụ: 我正在学习中文。")} placeholderTextColor={theme.textMuted} selectionColor={theme.primary} multiline textAlignVertical="top" autoCorrect={false} style={styles.input} />
+        <Text style={styles.counter}>{tr("{value1}/100.000 ký tự", { value1: inputCharacters.toLocaleString(getIntlLocale()) })}</Text>
         {inputError ? <Text accessibilityRole="alert" style={styles.error}>{inputError}</Text> : null}
-        <PrimaryButton label="Tách và tra từ" loading={loading} disabled={!text.trim() || busy} onPress={() => void analyze()} />
+        <PrimaryButton label={tr("Tách và tra từ")} loading={loading} disabled={!text.trim() || busy} onPress={() => void analyze()} />
       </> : null}
       {!story && chunk ? <View style={styles.navigation}>
-        <PrimaryButton style={styles.navButton} variant="ghost" label={documentId ? 'Dán bài mới' : 'Sửa văn bản'} disabled={busy || saving} onPress={() => editDraft(!!documentId)} />
+        <PrimaryButton style={styles.navButton} variant="ghost" label={documentId ? tr("Dán bài mới") : tr("Sửa văn bản")} disabled={busy || saving} onPress={() => editDraft(!!documentId)} />
       </View> : null}
-      <Text style={styles.counter}>TXT UTF-8 / UTF-16 có BOM; EPUB chữ XHTML không DRM (8 MiB) · tối đa 100.000 ký tự. Không tải ảnh/CSS/script. PDF và URL chưa hỗ trợ.</Text>
-      {chunk && !documentId ? <PrimaryButton variant="secondary" label="Lưu bài đọc" disabled={loading || ocrLoading || textImportLoading || saving} loading={documentSaving}
+      <Text style={styles.counter}>{tr("TXT UTF-8 / UTF-16 có BOM; EPUB chữ XHTML không DRM (8 MiB) · tối đa 100.000 ký tự. Không tải ảnh/CSS/script. PDF và URL chưa hỗ trợ.")}</Text>
+      {chunk && !documentId ? <PrimaryButton variant="secondary" label={tr("Lưu bài đọc")} disabled={loading || ocrLoading || textImportLoading || saving} loading={documentSaving}
         onPress={() => void saveDocument()} /> : null}
-      {documentSaving ? <PrimaryButton variant="ghost" label="Hủy lưu bài đọc" onPress={() => documentSaveRequest.current?.abort()} /> : null}
+      {documentSaving ? <PrimaryButton variant="ghost" label={tr("Hủy lưu bài đọc")} onPress={() => documentSaveRequest.current?.abort()} /> : null}
     </View> : null}
-    {loading ? <View style={styles.card}><Text accessibilityLiveRegion="polite" style={styles.prompt}>Đang mở và tra từ phần hiện tại…</Text>
-      <PrimaryButton variant="ghost" label="Hủy mở / tra từ" onPress={() => {
+    {loading ? <View style={styles.card}><Text accessibilityLiveRegion="polite" style={styles.prompt}>{tr("Đang mở và tra từ phần hiện tại…")}</Text>
+      <PrimaryButton variant="ghost" label={tr("Hủy mở / tra từ")} onPress={() => {
         requests.current++; pageRequest.current?.abort(); setLoading(false); setLoadError('Đã hủy mở / tra từ. Bạn có thể thử lại phần hiện tại hoặc mở lại bài từ lịch sử.');
       }} /></View> : null}
     {loadError ? <View style={styles.card}><Text accessibilityRole="alert" style={styles.error}>{loadError}</Text>
-      {chunk ? <PrimaryButton label="Thử tra lại phần hiện tại" disabled={busy} onPress={() => void loadChunk(chunk, characterPosition.current)} /> : null}
+      {chunk ? <PrimaryButton label={tr("Thử tra lại phần hiện tại")} disabled={busy} onPress={() => void loadChunk(chunk, characterPosition.current)} /> : null}
     </View> : null}
     {chunk ? <View style={[styles.card, styles.tokens, styles.readingPaper, { backgroundColor: readingMode.surface }]}>
-      <Text style={styles.title}>Phần {chunk.chunk_index + 1}/{chunkCount} · {characterCount.toLocaleString('vi-VN')} ký tự</Text>
+      <Text style={styles.title}>{tr("Phần {value1}/{value2} · {value3} ký tự", { value1: chunk.chunk_index + 1, value2: chunkCount, value3: characterCount.toLocaleString(getIntlLocale()) })}</Text>
       <View style={styles.navigation}>
-        <PrimaryButton style={styles.navButton} variant="secondary" label="Phần trước" disabled={busy || saving || chunk.chunk_index === 0} onPress={() => void navigateChunk(chunk.chunk_index - 1)} />
-        <PrimaryButton style={styles.navButton} variant="secondary" label="Phần sau" disabled={busy || saving || chunk.chunk_index + 1 >= chunkCount} onPress={() => void navigateChunk(chunk.chunk_index + 1)} />
+        <PrimaryButton style={styles.navButton} variant="secondary" label={tr("Phần trước")} disabled={busy || saving || chunk.chunk_index === 0} onPress={() => void navigateChunk(chunk.chunk_index - 1)} />
+        <PrimaryButton style={styles.navButton} variant="secondary" label={tr("Phần sau")} disabled={busy || saving || chunk.chunk_index + 1 >= chunkCount} onPress={() => void navigateChunk(chunk.chunk_index + 1)} />
       </View>
       <Text selectable style={styles.readingText}>{readingSegments.map((segment, index) => segment.token ? <Text key={`${segment.token.charStart}-${index}`}
-        accessibilityRole="button" accessibilityLabel={`Tra từ ${segment.text}${segment.token.vocabulary ? `, ${segment.token.vocabulary.primaryMeaningVi}` : ''}`}
+        accessibilityRole="button" accessibilityLabel={tr("Tra từ {value1}{value2}", { value1: segment.text, value2: segment.token.vocabulary ? `, ${segment.token.vocabulary.primaryMeaningVi}` : '' })}
         onPress={() => { setSelected(segment.token!); setSavePersonalContext(false); persistPosition(documentId, chunk.char_start + segment.token!.charStart); }}
         style={[styles.inlineToken, segment.token.vocabulary?.status === 'KNOWN' ? styles.inlineKnown : segment.token.vocabulary?.status === 'LEARNING' ? styles.inlineLearning : styles.inlineUnknown]}>{segment.text}</Text> : segment.text)}</Text>
-      <ChineseAIEntry label="Chọn đoạn để hỏi AI" context={{ label: 'Đoạn đọc tự chọn (xem trước trước khi gửi)', task: 'reader', context: { kind: 'reader', text: chunk.content.slice(0, 1200) } }} />
+      <ChineseAIEntry label={tr("Chọn đoạn để hỏi AI")} context={{ label: 'Đoạn đọc tự chọn (xem trước trước khi gửi)', task: 'reader', context: { kind: 'reader', text: chunk.content.slice(0, 1200) } }} />
     </View> : null}
     {tokens.length ? <View style={[styles.card, styles.tokens]}>
-      <Text style={styles.title}>Độ phủ phần hiện tại {metrics.coveragePercent}% · {metrics.difficulty}</Text>
-      <Text style={styles.counter}>{metrics.totalWords} từ · {metrics.knownWords} đã biết · {metrics.learningWords} đang học · {metrics.unknownWords} chưa học · HSK ước tính {metrics.estimatedHsk}</Text>
-      <Text style={styles.counter}>Chạm trực tiếp vào từ trong bài để xem pinyin, nghĩa và thao tác lưu. Màu xanh: đã biết · vàng: đang học.</Text>
+      <Text style={styles.title}>{tr("Độ phủ phần hiện tại {value1}% · {value2}", { value1: metrics.coveragePercent, value2: metrics.difficulty })}</Text>
+      <Text style={styles.counter}>{tr("{value1} từ · {value2} đã biết · {value3} đang học · {value4} chưa học · HSK ước tính {value5}", { value1: metrics.totalWords, value2: metrics.knownWords, value3: metrics.learningWords, value4: metrics.unknownWords, value5: metrics.estimatedHsk })}</Text>
+      <Text style={styles.counter}>{tr("Chạm trực tiếp vào từ trong bài để xem pinyin, nghĩa và thao tác lưu. Màu xanh: đã biết · vàng: đang học.")}</Text>
     </View> : null}
-    {chunk && !loading && !loadError && tokens.length === 0 ? <EmptyState variant="reading" title="Phần này chưa có từ Hán để tra" message="Văn bản vẫn hiển thị phía trên. Bạn có thể đọc tiếp bằng Phần sau." /> : null}
+    {chunk && !loading && !loadError && tokens.length === 0 ? <EmptyState variant="reading" title={tr("Phần này chưa có từ Hán để tra")} message="Văn bản vẫn hiển thị phía trên. Bạn có thể đọc tiếp bằng Phần sau." /> : null}
     {story && question ? <View style={[styles.card, styles.tokens]}>
-      <Text style={styles.title}>Kiểm tra đọc hiểu</Text><Text style={styles.prompt}>{question.prompt_vi}</Text>
+      <Text style={styles.title}>{tr("Kiểm tra đọc hiểu")}</Text><Text style={styles.prompt}>{question.prompt_vi}</Text>
       {(JSON.parse(question.choices_json) as string[]).map((choice, index) => <Pressable key={choice}
         accessibilityRole="button" disabled={storyAnswer !== null || saving} style={[styles.deckChoice,
           storyAnswer !== null && index === question.correct_index && styles.answerCorrect,
@@ -428,50 +430,49 @@ function ReaderContent({ storyId, lessonActivityId }: { storyId?: string; lesson
         onPress={() => {
           setSaving(true);
           void recordStoryAnswer(db, story.id, index === question.correct_index).then(() => setStoryAnswer(index))
-            .catch(() => Alert.alert('Chưa lưu được', 'Vui lòng thử lại.')).finally(() => setSaving(false));
+            .catch(() => Alert.alert(translateNow("Chưa lưu được"), translateNow("Vui lòng thử lại."))).finally(() => setSaving(false));
         }}><Text style={[styles.deckText, storyAnswer !== null && index === question.correct_index && styles.answerCorrectText,
           storyAnswer === index && index !== question.correct_index && styles.answerIncorrectText]}>{choice}</Text></Pressable>)}
-      {storyAnswer !== null ? <Text style={storyAnswer === question.correct_index ? styles.answerCorrectText : styles.answerIncorrectText}>{storyAnswer === question.correct_index ? 'Chính xác!' :
-        `Đáp án: ${(JSON.parse(question.choices_json) as string[])[question.correct_index]}`}</Text> : null}
+      {storyAnswer !== null ? <Text style={storyAnswer === question.correct_index ? styles.answerCorrectText : styles.answerIncorrectText}>{storyAnswer === question.correct_index ? tr("Chính xác!") : tr("Đáp án: {value1}", { value1: (JSON.parse(question.choices_json) as string[])[question.correct_index] })}</Text> : null}
     </View> : null}
     </ScrollView>
     <Modal visible={Boolean(selected)} transparent statusBarTranslucent animationType={modalAnimation} onRequestClose={() => setSelected(null)}>
       <View style={styles.modalRoot}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Đóng tra từ" onPress={() => setSelected(null)} style={styles.modalScrim} />
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng tra từ")} onPress={() => setSelected(null)} style={styles.modalScrim} />
         {selected ? <View style={styles.detailSheet}>
           <View style={styles.sheetHandle} />
           <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.detailHeader}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.hanzi}>{selected.vocabulary?.simplified ?? selected.text}</Text>
-              {selected.vocabulary ? <PinyinText value={selected.vocabulary.pinyin} style={styles.pinyin} /> : <Text style={styles.meta}>Chưa có trong kho từ hiện tại</Text>}
+              {selected.vocabulary ? <PinyinText value={selected.vocabulary.pinyin} style={styles.pinyin} /> : <Text style={styles.meta}>{tr("Chưa có trong kho từ hiện tại")}</Text>}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Đóng tra từ" onPress={() => setSelected(null)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng tra từ")} onPress={() => setSelected(null)} style={styles.closeButton}><Text style={styles.closeText}>{tr("×")}</Text></Pressable>
           </View>
           {selected.vocabulary ? <>
             <Text style={styles.meaning}>{selected.vocabulary.primaryMeaningVi}</Text>
             <WordAIEntry word={selected.vocabulary} sentence={Array.from(chunk?.content ?? '').slice(Math.max(0, selected.charStart - 80), selected.charEnd + 120).join('')} beforeOpen={() => setSelected(null)} />
-            <Text style={styles.meta}>HSK {selected.vocabulary.hskBand} · {selected.vocabulary.status === 'LEARNING' ? 'Đang học' : selected.vocabulary.status === 'KNOWN' ? 'Đã biết' : selected.vocabulary.status === 'SKIPPED' ? 'Đã bỏ qua' : 'Mới'}</Text>
-            <PrimaryButton variant="ghost" label="Nhớ lại từ này trong ngữ cảnh" disabled={saving || busy} onPress={() => {
+            <Text style={styles.meta}>HSK {selected.vocabulary.hskBand} · {selected.vocabulary.status === 'LEARNING' ? tr("Đang học") : selected.vocabulary.status === 'KNOWN' ? tr("Đã biết") : selected.vocabulary.status === 'SKIPPED' ? tr("Đã bỏ qua") : tr("Mới")}</Text>
+            <PrimaryButton variant="ghost" label={tr("Nhớ lại từ này trong ngữ cảnh")} disabled={saving || busy} onPress={() => {
               const vocabularyId=selected.vocabulary?.id;setSelected(null);
                 if(vocabularyId)router.push({pathname:'/memory/session',params:{id:vocabularyId,mode:'context',assisted:'1'}} as Href);
             }} />
-            <PrimaryButton variant="ghost" label="Mở chi tiết từ" disabled={saving || busy} onPress={() => {
+            <PrimaryButton variant="ghost" label={tr("Mở chi tiết từ")} disabled={saving || busy} onPress={() => {
               persistPosition(documentId, (chunk?.char_start ?? 0) + selected.charStart);
               const vocabularyId = selected.vocabulary?.id;
               setSelected(null);
               if (vocabularyId) router.push(`/word/${vocabularyId}` as Href);
             }} />
             {decks.length ? <>
-              <Text style={styles.deckLabel}>THÊM VÀO BỘ TỪ</Text>
+              <Text style={styles.deckLabel}>{tr("THÊM VÀO BỘ TỪ")}</Text>
               <View style={styles.deckChoices}>{decks.map((deck) => <Pressable key={deck.id} onPress={() => setDeckId(deck.id)} style={[styles.deckChoice, deckId === deck.id && styles.deckChoiceActive]}><Text style={[styles.deckText, deckId === deck.id && styles.deckTextActive]}>{deck.name}</Text></Pressable>)}</View>
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: savePersonalContext }} onPress={() => setSavePersonalContext(value => !value)} style={{ minHeight: 48, justifyContent: 'center' }}>
-                <Text style={styles.counter}>{savePersonalContext ? '☑' : '□'}  Lưu cả câu ngữ cảnh riêng trên thiết bị</Text>
-                <Text style={styles.counter}>Chỉ lưu khi bạn chọn; câu không được gửi cho AI hay đồng bộ lên đám mây.</Text>
+                <Text style={styles.counter}>{tr("{value1} Lưu cả câu ngữ cảnh riêng trên thiết bị", { value1: savePersonalContext ? '☑' : '□' })}</Text>
+                <Text style={styles.counter}>{tr("Chỉ lưu khi bạn chọn; câu không được gửi cho AI hay đồng bộ lên đám mây.")}</Text>
               </Pressable>
-              <PrimaryButton label="Thêm vào bộ từ" loading={saving} onPress={() => void saveToDeck()} />
-            </> : <PrimaryButton variant="secondary" label="Tạo bộ từ để lưu" onPress={() => { setSelected(null); router.push('/decks' as Href); }} />}
-          </> : <Text style={styles.meta}>Từ này được nhận diện trong bài nhưng chưa có mục từ điển để hiển thị nghĩa.</Text>}
+              <PrimaryButton label={tr("Thêm vào bộ từ")} loading={saving} onPress={() => void saveToDeck()} />
+            </> : <PrimaryButton variant="secondary" label={tr("Tạo bộ từ để lưu")} onPress={() => { setSelected(null); router.push('/decks' as Href); }} />}
+          </> : <Text style={styles.meta}>{tr("Từ này được nhận diện trong bài nhưng chưa có mục từ điển để hiển thị nghĩa.")}</Text>}
           </ScrollView>
         </View> : null}
       </View>

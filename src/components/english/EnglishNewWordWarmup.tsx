@@ -8,6 +8,7 @@ import { Screen } from "@/components/Screen";
 import { EnglishLearningProgress } from "@/components/english/EnglishLearningProgress";
 import { StudyTransition } from "@/components/ui/StudyTransition";
 import type { EnglishCard } from "@/db/english/learner";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { isEnglishSpellingCorrect } from "@/services/review/english-spelling";
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
@@ -17,6 +18,7 @@ export function EnglishNewWordWarmup({ cards, onComplete, onExit }: {
   onComplete: () => Promise<void>;
   onExit: () => void;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const p = getEnglishPalette(theme.mode === "dark");
   const [step, setStep] = useState<"COPY" | "RECALL">("COPY");
@@ -54,19 +56,19 @@ export function EnglishNewWordWarmup({ cards, onComplete, onExit }: {
 
   return <Screen hideHeader avoidKeyboard compact>
     <View style={s.top}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Đóng phiên học từ mới" onPress={onExit} disabled={busy} style={s.icon}><Ionicons name="close" size={25} color={p.textPrimary} /></Pressable>
-      <Text accessibilityRole="header" style={[s.title, { color: p.textPrimary }]}>Học từ mới</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng phiên học từ mới")} onPress={onExit} disabled={busy} style={s.icon}><Ionicons name="close" size={25} color={p.textPrimary} /></Pressable>
+      <Text accessibilityRole="header" style={[s.title, { color: p.textPrimary }]}>{tr("Học từ mới")}</Text>
     </View>
     <EnglishLearningProgress completed={(copy ? 0 : cards.length) + index + (result === "correct" ? 1 : 0)} total={cards.length * 3} />
     <StudyTransition turnKey={`${step}:${card?.id}`} effect="reveal" testID="english-new-word-warmup" style={[s.prompt, { backgroundColor: p.surface, borderColor: p.border }]}>
-      <Text style={[s.label, { color: p.primary }]}>{copy ? "Nhìn từ và gõ lại" : "Nhìn nghĩa, nhớ từ tiếng Anh"}</Text>
+      <Text style={[s.label, { color: p.primary }]}>{copy ? tr("Nhìn từ và gõ lại") : tr("Nhìn nghĩa, nhớ từ tiếng Anh")}</Text>
       <Text testID="english-learning-prompt" style={[copy ? s.word : s.meaning, { color: p.textPrimary }]}>{copy ? card?.headword : card?.meaning_vi}</Text>
       {copy && card ? <><Text style={[s.translation, { color: p.textSecondary }]}>{card.meaning_vi}</Text><EnglishAudioButton text={card.headword} compact /></> : null}
-      <TextInput key={`${step}-${card?.id}`} testID="english-learning-answer" accessibilityLabel={copy ? "Gõ lại từ tiếng Anh theo mẫu" : "Nhập từ tiếng Anh theo nghĩa"} value={answer} onChangeText={value => { setAnswer(value); setResult(null); }} placeholder={copy ? "Gõ từ ở trên" : "Nhập từ tiếng Anh"} placeholderTextColor={p.textMuted} autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="done" onSubmitEditing={check} editable={!busy && result !== "correct"} style={[s.input, { color: p.textPrimary, borderColor: result === "wrong" ? p.error : result === "correct" ? p.success : p.border, backgroundColor: p.surface }]} />
-      {result ? <StudyTransition turnKey={`${step}:${index}:${result}`} effect={result === 'correct' ? 'success' : 'error'} durationMs={result === 'correct' ? 280 : 240} animateOnMount testID="english-warmup-feedback" accessibilityLiveRegion="polite" style={[s.feedback, { backgroundColor: result === "correct" ? p.successLight : p.errorLight }]}><Ionicons name={result === "correct" ? "checkmark-circle" : "refresh-outline"} size={22} color={result === "correct" ? p.success : p.error} /><Text style={{ flex: 1, color: result === "correct" ? p.success : p.error, lineHeight: 23, fontWeight: "700" }}>{result === "correct" ? "Đúng rồi!" : copy ? "Chưa đúng. Hãy gõ lại theo từ mẫu." : `Từ cần nhớ: ${card?.headword}. Hãy gõ lại để ghi nhớ.`}</Text></StudyTransition> : null}
+      <TextInput key={`${step}-${card?.id}`} testID="english-learning-answer" accessibilityLabel={copy ? tr("Gõ lại từ tiếng Anh theo mẫu") : tr("Nhập từ tiếng Anh theo nghĩa")} value={answer} onChangeText={value => { setAnswer(value); setResult(null); }} placeholder={copy ? tr("Gõ từ ở trên") : tr("Nhập từ tiếng Anh")} placeholderTextColor={p.textMuted} autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="done" onSubmitEditing={check} editable={!busy && result !== "correct"} style={[s.input, { color: p.textPrimary, borderColor: result === "wrong" ? p.error : result === "correct" ? p.success : p.border, backgroundColor: p.surface }]} />
+      {result ? <StudyTransition turnKey={`${step}:${index}:${result}`} effect={result === 'correct' ? 'success' : 'error'} durationMs={result === 'correct' ? 280 : 240} animateOnMount testID="english-warmup-feedback" accessibilityLiveRegion="polite" style={[s.feedback, { backgroundColor: result === "correct" ? p.successLight : p.errorLight }]}><Ionicons name={result === "correct" ? "checkmark-circle" : "refresh-outline"} size={22} color={result === "correct" ? p.success : p.error} /><Text style={{ flex: 1, color: result === "correct" ? p.success : p.error, lineHeight: 23, fontWeight: "700" }}>{result === "correct" ? tr("Đúng rồi!") : copy ? tr("Chưa đúng. Hãy gõ lại theo từ mẫu.") : tr("Từ cần nhớ: {value1}. Hãy gõ lại để ghi nhớ.", { value1: card?.headword })}</Text></StudyTransition> : null}
     </StudyTransition>
     {error ? <Text accessibilityRole="alert" style={{ color: p.error }}>{error}</Text> : null}
-    <PrimaryButton label={busy ? "Đang chuẩn bị…" : result !== "correct" ? "Kiểm tra" : "Tiếp tục"} loading={busy} disabled={busy || !answer.trim()} onPress={() => result === "correct" ? void next() : check()} />
+    <PrimaryButton label={busy ? tr("Đang chuẩn bị…") : result !== "correct" ? tr("Kiểm tra") : tr("Tiếp tục")} loading={busy} disabled={busy || !answer.trim()} onPress={() => result === "correct" ? void next() : check()} />
     {busy ? <ActivityIndicator color={p.primary} /> : null}
   </Screen>;
 }

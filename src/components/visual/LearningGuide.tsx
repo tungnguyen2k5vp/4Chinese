@@ -6,12 +6,14 @@ import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { MotionPressable } from '@/components/ui/MotionPressable';
 import { StudyTransition } from '@/components/ui/StudyTransition';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export type GuideMood = 'welcome' | 'curious' | 'celebrate' | 'reading' | 'encourage';
 
 /** Original layered artwork. Only a genuine completion can select the celebration mood. */
 export function LearningGuide({ mood = 'welcome', size = 64, active = true, interactive = false, autoPlay = true }: { mood?: GuideMood; size?: number; active?: boolean; interactive?: boolean; autoPlay?: boolean }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const reduced = useReducedMotion();
   const focused = useIsFocused();
@@ -149,9 +151,9 @@ export function LearningGuide({ mood = 'welcome', size = 64, active = true, inte
   if (!interactive) return illustration;
   const message = celebrating ? greeting ? 'Bạn làm tốt lắm!' : 'Chạm để ăn mừng' : greeting ? ['加油! Đập tay nào!', '你好! Cùng học nhé.', '慢慢来 · Từng chút một nhé.'][greeting % 3] : 'Chạm để chào';
   return <View style={{ width: Math.max(104, size), alignItems: 'center', gap: 4 }}>
-    <MotionPressable accessibilityLabel={mood === 'celebrate' ? 'Chạm để ăn mừng hoàn thành' : 'Chạm chào bạn đồng hành'} disabled={!active || !focused} pressedScale={0.97} onPress={() => setGreeting(value => value + 1)}>{illustration}</MotionPressable>
+    <MotionPressable accessibilityLabel={mood === 'celebrate' ? tr("Chạm để ăn mừng hoàn thành") : tr("Chạm chào bạn đồng hành")} disabled={!active || !focused} pressedScale={0.97} onPress={() => setGreeting(value => value + 1)}>{illustration}</MotionPressable>
     <StudyTransition active={active && focused} turnKey={String(greeting)} effect="reveal" durationMs={220} testID="guide-message" accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', padding: 6 }}>
-      <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 17, textAlign: 'center', fontWeight: '600' }}>{message}</Text>
+      <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 17, textAlign: 'center', fontWeight: '600' }}>{tr(message ?? '')}</Text>
     </StudyTransition>
   </View>;
 }

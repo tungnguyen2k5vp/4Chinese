@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
@@ -33,6 +34,7 @@ export function EnglishDeckCard({
   onEdit,
   onDelete,
 }: EnglishDeckCardProps) {
+  const tr = useTranslate();
   const theme = useTheme();
   const isDark = theme.mode === "dark";
   const palette = getEnglishPalette(isDark);
@@ -55,7 +57,7 @@ export function EnglishDeckCard({
     >
       <Pressable
         accessibilityRole="radio"
-        accessibilityLabel={`Bộ từ: ${name}, ${wordCount} thẻ, ${dueCount} thẻ đến hạn`}
+        accessibilityLabel={tr("Bộ từ: {value1}, {value2} thẻ, {value3} thẻ đến hạn", { value1: name, value2: wordCount, value3: dueCount })}
         accessibilityState={{ selected: isSelected }}
         onPress={onSelect}
         style={({ pressed }) => [styles.selectArea, { transform: [{ scale: pressed ? 0.99 : 1 }] }]}
@@ -90,23 +92,17 @@ export function EnglishDeckCard({
             >
               {name}
             </Text>
-            <Text style={[styles.cardCount, { color: palette.textMuted }]}>
-              {wordCount} thẻ từ vựng
-            </Text>
+            <Text style={[styles.cardCount, { color: palette.textMuted }]}>{tr("{value1} thẻ từ vựng", { value1: wordCount })}</Text>
           </View>
         </View>
 
         {dueCount > 0 ? (
           <View style={[styles.dueBadge, { backgroundColor: palette.reviewLight }]}>
-            <Text style={[styles.dueBadgeText, { color: palette.review }]}>
-              {dueCount} đến hạn
-            </Text>
+            <Text style={[styles.dueBadgeText, { color: palette.review }]}>{tr("{value1} đến hạn", { value1: dueCount })}</Text>
           </View>
         ) : (
           <View style={[styles.readyBadge, { backgroundColor: palette.successLight }]}>
-            <Text style={[styles.readyBadgeText, { color: palette.success }]}>
-              Đã cập nhật
-            </Text>
+            <Text style={[styles.readyBadgeText, { color: palette.success }]}>{tr("Đã cập nhật")}</Text>
           </View>
         )}
         </View>
@@ -116,7 +112,7 @@ export function EnglishDeckCard({
       <View style={styles.footerRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={isSelected ? `Đang chọn bộ từ ${name}` : `Chọn bộ từ ${name}`}
+          accessibilityLabel={isSelected ? tr("Đang chọn bộ từ {value1}", { value1: name }) : tr("Chọn bộ từ {value1}", { value1: name })}
           onPress={onSelect}
           style={styles.tagPill}
         >
@@ -131,7 +127,7 @@ export function EnglishDeckCard({
               { color: isSelected ? palette.primary : palette.textMuted },
             ]}
           >
-            {isSelected ? "Đang chọn" : "Chạm để chọn"}
+            {isSelected ? tr("Đang chọn") : tr("Chạm để chọn")}
           </Text>
         </Pressable>
 
@@ -139,21 +135,21 @@ export function EnglishDeckCard({
           {onOpen ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Mở chi tiết bộ từ: ${name}`}
+              accessibilityLabel={tr("Mở chi tiết bộ từ: {value1}", { value1: name })}
               onPress={(e) => {
                 e.stopPropagation?.();
                 onOpen();
               }}
               style={styles.openButton}
             >
-              <Text style={{ color: palette.primary, fontSize: 12, fontWeight: "800" }}>Chi tiết</Text>
+              <Text style={{ color: palette.primary, fontSize: 12, fontWeight: "800" }}>{tr("Chi tiết")}</Text>
               <Ionicons name="chevron-forward" size={16} color={palette.primary} />
             </Pressable>
           ) : null}
           {onEdit ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Đổi tên bộ: ${name}`}
+              accessibilityLabel={tr("Đổi tên bộ: {value1}", { value1: name })}
               onPress={(e) => {
                 e.stopPropagation?.();
                 onEdit();
@@ -167,7 +163,7 @@ export function EnglishDeckCard({
           {onDelete ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Xóa bộ: ${name}`}
+              accessibilityLabel={tr("Xóa bộ: {value1}", { value1: name })}
               onPress={(e) => {
                 e.stopPropagation?.();
                 onDelete();

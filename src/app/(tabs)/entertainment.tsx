@@ -9,6 +9,7 @@ import { MotionPressable } from "@/components/ui/MotionPressable";
 import { StudyTransition } from "@/components/ui/StudyTransition";
 import { lookupSkypedia } from "@/db/english/skypedia";
 import { normalizeChainWord, pickDictionaryChainWord, validateWordChainGuess, type WordChainDifficulty } from "@/services/english/word-chain";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { EnglishAvailability } from "@/services/languages/LanguageRuntime";
 import { getSkypediaDictionary } from "@/services/languages/skypedia-runtime";
@@ -18,13 +19,15 @@ import { getEnglishPalette } from "@/theme/english-tokens";
 type Round = { headword: string; owner: "YOU" | "APP" };
 
 export default function EnglishEntertainmentTab() {
+  const tr = useTranslate();
   const { preferences } = useLearningLanguage();
   const theme = useTheme();
-  if (preferences.learningLanguage !== "en") return <Screen title="Trò chơi"><Text style={{ color: theme.textPrimary }}>Tab này chỉ dùng trong chế độ tiếng Anh.</Text></Screen>;
+  if (preferences.learningLanguage !== "en") return <Screen title={tr("Trò chơi")}><Text style={{ color: theme.textPrimary }}>{tr("Tab này chỉ dùng trong chế độ tiếng Anh.")}</Text></Screen>;
   return <EnglishAvailability><EnglishWordChain /></EnglishAvailability>;
 }
 
 function EnglishWordChain() {
+  const tr = useTranslate();
   const theme = useTheme();
   const p = getEnglishPalette(theme.mode === "dark");
   const [difficulty, setDifficulty] = useState<WordChainDifficulty>("easy");
@@ -74,11 +77,11 @@ function EnglishWordChain() {
     const check = validateWordChainGuess(input, lastWord, used, difficulty);
     if (!check.valid) {
       const messages = {
-        empty: "Nhập một từ trước.",
-        characters: "Chỉ dùng một từ tiếng Anh gồm chữ cái A–Z.",
-        "wrong-letter": `Từ tiếp theo cần bắt đầu bằng “${requiredLetter}”.`,
-        "too-short": 'Nhập từ có ít nhất hai chữ cái.',
-        "already-used": "Từ này đã được dùng trong ván.",
+        empty: tr("Nhập một từ trước."),
+        characters: tr("Chỉ dùng một từ tiếng Anh gồm chữ cái A–Z."),
+        "wrong-letter": tr("Từ tiếp theo cần bắt đầu bằng “{value1}”.", { value1: (requiredLetter) }),
+        "too-short": tr("Nhập từ có ít nhất hai chữ cái."),
+        "already-used": tr("Từ này đã được dùng trong ván."),
       };
       setMessage(messages[check.reason]);
       return;
@@ -122,24 +125,24 @@ function EnglishWordChain() {
 
   const lookup = (word: string) => { setDictionaryQuery(word); setDictionaryOpen(true); };
   return (
-    <Screen title="Giải trí" subtitle="Nối từ tiếng Anh · chơi và khám phá từ mới." avoidKeyboard>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: help }} onPress={() => setHelp(value => !value)} style={{ minHeight: 44 }}><Text style={{ color: p.primary }}>Luật chơi {help ? '−' : '+'}</Text></Pressable>
+    <Screen title={tr("Giải trí")} subtitle={tr("Nối từ tiếng Anh · chơi và khám phá từ mới.")} avoidKeyboard>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: help }} onPress={() => setHelp(value => !value)} style={{ minHeight: 44 }}><Text style={{ color: p.primary }}>{tr("Luật chơi {value1}", { value1: help ? '−' : '+' })}</Text></Pressable>
       {help ? <View style={[s.banner, { backgroundColor: p.cefrLight }]}>
         <Ionicons name="game-controller" size={26} color={p.cefr} />
-        <Text style={{ color: p.textSecondary, flex: 1, lineHeight: 20 }}>Mỗi từ mới phải có trong từ điển, bắt đầu bằng chữ cái cuối của từ trước và không được lặp. Trò chơi không tạo thẻ hoặc thay đổi lịch SRS.</Text>
+        <Text style={{ color: p.textSecondary, flex: 1, lineHeight: 20 }}>{tr("Mỗi từ mới phải có trong từ điển, bắt đầu bằng chữ cái cuối của từ trước và không được lặp. Trò chơi không tạo thẻ hoặc thay đổi lịch SRS.")}</Text>
       </View> : null}
       <Text style={[s.section, { color: p.textPrimary }]}>Word Chain · Offline</Text>
       <View style={s.difficulty}>
-        {(["easy", "normal", "hard"] as const).map((level) => <Pressable key={level} accessibilityRole="radio" accessibilityState={{ selected: difficulty === level }} disabled={playing} onPress={() => setDifficulty(level)} style={[s.level, { backgroundColor: difficulty === level ? p.primary : p.surfaceSubtle }]}><Text style={{ color: difficulty === level ? "white" : p.textPrimary, fontWeight: "800" }}>{level === "easy" ? "Dễ · quen thuộc" : level === "normal" ? "Vừa · mở rộng" : "Khó · thử thách"}</Text></Pressable>)}
+        {(["easy", "normal", "hard"] as const).map((level) => <Pressable key={level} accessibilityRole="radio" accessibilityState={{ selected: difficulty === level }} disabled={playing} onPress={() => setDifficulty(level)} style={[s.level, { backgroundColor: difficulty === level ? p.primary : p.surfaceSubtle }]}><Text style={{ color: difficulty === level ? "white" : p.textPrimary, fontWeight: "800" }}>{level === "easy" ? tr("Dễ · quen thuộc") : level === "normal" ? tr("Vừa · mở rộng") : tr("Khó · thử thách")}</Text></Pressable>)}
       </View>
       <View style={[s.game, { backgroundColor: p.surface, borderColor: p.border }]}>
-        <View style={s.top}><Text style={[s.label, { color: p.cefr }]}>TỪ ĐÃ NỐI · {rounds.length}</Text><AnimatedNumber testID="word-chain-score" value={score} suffix=" điểm trò chơi" style={[s.score, { color: p.primary }]} /></View>
-        {rounds.length ? <StudyTransition turnKey={`${rounds.length}:${lastWord}`} effect="reveal" testID="word-chain-reply" style={[s.current, { backgroundColor: p.primaryLight }]}><Text style={[s.currentLabel, { color: p.primary }]}>{playing ? `BẮT ĐẦU BẰNG “${requiredLetter.toUpperCase()}”` : "VÁN ĐÃ KẾT THÚC"}</Text><MotionPressable accessibilityLabel={`Tra từ ${lastWord}`} onPress={() => lookup(lastWord)}><Text testID="english-word-chain-current" style={[s.currentWord, { color: p.textPrimary }]}>{lastWord}</Text></MotionPressable></StudyTransition> : <Text style={{ color: p.textSecondary }}>Bắt đầu ván mới. Từ mở đầu được lấy từ từ điển cục bộ.</Text>}
-        {playing ? <View style={s.entry}><TextInput accessibilityLabel="Từ tiếp theo trong trò chơi Word Chain" autoCapitalize="none" autoCorrect={false} value={input} onChangeText={setInput} onSubmitEditing={() => void submit()} returnKeyType="go" placeholder={`Từ bắt đầu bằng ${requiredLetter}`} placeholderTextColor={p.textMuted} style={[s.input, { backgroundColor: p.surfaceSubtle, borderColor: p.border, color: p.textPrimary }]} /><Pressable accessibilityRole="button" disabled={loading || !input.trim()} onPress={() => void submit()} style={[s.submit, { backgroundColor: p.primary, opacity: loading || !input.trim() ? 0.5 : 1 }]}><Text style={s.submitText}>{loading ? "…" : "Nối từ"}</Text></Pressable></View> : <Pressable accessibilityRole="button" disabled={loading} onPress={() => void startGame()} style={[s.start, { backgroundColor: p.primary }]}><Text style={s.submitText}>{loading ? "Đang tải từ điển…" : rounds.length ? "Chơi lại" : "Bắt đầu chơi"}</Text></Pressable>}
-        {message ? <StudyTransition turnKey={message} effect="reveal" testID="word-chain-notice"><Text accessibilityLiveRegion="polite" style={{ color: p.textSecondary, lineHeight: 21 }}>{message}</Text></StudyTransition> : null}
-        {playing ? <View style={{ gap: 10 }}><Pressable accessibilityRole="button" disabled={loading} onPress={() => { if (source) void pickDictionaryChainWord(source, requiredLetter, used, difficulty).then(word => setHint(word ?? 'Chưa có gợi ý trong bộ từ của mức này.')).catch(() => setHint('Chưa tra được gợi ý.')); }} style={{ minHeight: 44 }}><Text style={{ color: p.primary }}>Gợi ý từ tiếp theo</Text></Pressable>{hint ? <Text style={{ color: p.textSecondary }}>{hint}</Text> : null}<Pressable accessibilityRole="button" disabled={loading} onPress={() => { setPlaying(false); setMessage('Ván đã dừng. Chạm từ đã gặp để tra và tự lưu.'); }} style={{ minHeight: 44 }}><Text style={{ color: p.primary }}>Kết thúc ván</Text></Pressable></View> : null}
+        <View style={s.top}><Text style={[s.label, { color: p.cefr }]}>{tr("TỪ ĐÃ NỐI · {value1}", { value1: rounds.length })}</Text><AnimatedNumber testID="word-chain-score" value={score} suffix=" điểm trò chơi" style={[s.score, { color: p.primary }]} /></View>
+        {rounds.length ? <StudyTransition turnKey={`${rounds.length}:${lastWord}`} effect="reveal" testID="word-chain-reply" style={[s.current, { backgroundColor: p.primaryLight }]}><Text style={[s.currentLabel, { color: p.primary }]}>{playing ? tr("BẮT ĐẦU BẰNG “{value1}”", { value1: requiredLetter.toUpperCase() }) : tr("VÁN ĐÃ KẾT THÚC")}</Text><MotionPressable accessibilityLabel={tr("Tra từ {value1}", { value1: lastWord })} onPress={() => lookup(lastWord)}><Text testID="english-word-chain-current" style={[s.currentWord, { color: p.textPrimary }]}>{lastWord}</Text></MotionPressable></StudyTransition> : <Text style={{ color: p.textSecondary }}>{tr("Bắt đầu ván mới. Từ mở đầu được lấy từ từ điển cục bộ.")}</Text>}
+        {playing ? <View style={s.entry}><TextInput accessibilityLabel={tr("Từ tiếp theo trong trò chơi Word Chain")} autoCapitalize="none" autoCorrect={false} value={input} onChangeText={setInput} onSubmitEditing={() => void submit()} returnKeyType="go" placeholder={tr("Từ bắt đầu bằng {value1}", { value1: requiredLetter })} placeholderTextColor={p.textMuted} style={[s.input, { backgroundColor: p.surfaceSubtle, borderColor: p.border, color: p.textPrimary }]} /><Pressable accessibilityRole="button" disabled={loading || !input.trim()} onPress={() => void submit()} style={[s.submit, { backgroundColor: p.primary, opacity: loading || !input.trim() ? 0.5 : 1 }]}><Text style={s.submitText}>{loading ? "…" : tr("Nối từ")}</Text></Pressable></View> : <Pressable accessibilityRole="button" disabled={loading} onPress={() => void startGame()} style={[s.start, { backgroundColor: p.primary }]}><Text style={s.submitText}>{loading ? tr("Đang tải từ điển…") : rounds.length ? tr("Chơi lại") : tr("Bắt đầu chơi")}</Text></Pressable>}
+        {message ? <StudyTransition turnKey={message} effect="reveal" testID="word-chain-notice"><Text accessibilityLiveRegion="polite" style={{ color: p.textSecondary, lineHeight: 21 }}>{tr(message)}</Text></StudyTransition> : null}
+        {playing ? <View style={{ gap: 10 }}><Pressable accessibilityRole="button" disabled={loading} onPress={() => { if (source) void pickDictionaryChainWord(source, requiredLetter, used, difficulty).then(word => setHint(word ?? 'Chưa có gợi ý trong bộ từ của mức này.')).catch(() => setHint('Chưa tra được gợi ý.')); }} style={{ minHeight: 44 }}><Text style={{ color: p.primary }}>{tr("Gợi ý từ tiếp theo")}</Text></Pressable>{hint ? <Text style={{ color: p.textSecondary }}>{hint}</Text> : null}<Pressable accessibilityRole="button" disabled={loading} onPress={() => { setPlaying(false); setMessage('Ván đã dừng. Chạm từ đã gặp để tra và tự lưu.'); }} style={{ minHeight: 44 }}><Text style={{ color: p.primary }}>{tr("Kết thúc ván")}</Text></Pressable></View> : null}
       </View>
-      {rounds.length ? <View style={[s.history, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.section, { color: p.textPrimary }]}>Từ đã gặp · chạm để tra/lưu</Text>{rounds.slice().reverse().map((row, index) => <StudyTransition key={row.headword} turnKey={row.headword} effect="reveal" animateOnMount={index < 2}><MotionPressable accessibilityLabel={`Tra từ ${row.headword}, ${row.owner === 'YOU' ? 'bạn đã nhập' : 'từ điển chọn'}`} onPress={() => lookup(row.headword)} style={[s.row, { borderColor: p.border }]}><View style={{ flex: 1 }}><Text style={[s.historyWord, { color: p.textPrimary }]}>{row.headword}</Text><Text style={{ color: p.textMuted }}>{row.owner === "YOU" ? "Bạn đã nhập" : "Từ điển chọn"}</Text></View><Ionicons name="search" size={19} color={p.primary} /></MotionPressable></StudyTransition>)}{userWords.length > 0 ? <Text style={{ color: p.textMuted, fontSize: 12 }}>Từ của bạn chỉ được lưu nếu bạn tự chọn nghĩa và bộ trong tra từ.</Text> : null}</View> : null}
+      {rounds.length ? <View style={[s.history, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.section, { color: p.textPrimary }]}>{tr("Từ đã gặp · chạm để tra/lưu")}</Text>{rounds.slice().reverse().map((row, index) => <StudyTransition key={row.headword} turnKey={row.headword} effect="reveal" animateOnMount={index < 2}><MotionPressable accessibilityLabel={tr("Tra từ {value1}, {value2}", { value1: row.headword, value2: row.owner === 'YOU' ? tr("bạn đã nhập") : tr("từ điển chọn") })} onPress={() => lookup(row.headword)} style={[s.row, { borderColor: p.border }]}><View style={{ flex: 1 }}><Text style={[s.historyWord, { color: p.textPrimary }]}>{row.headword}</Text><Text style={{ color: p.textMuted }}>{row.owner === "YOU" ? tr("Bạn đã nhập") : tr("Từ điển chọn")}</Text></View><Ionicons name="search" size={19} color={p.primary} /></MotionPressable></StudyTransition>)}{userWords.length > 0 ? <Text style={{ color: p.textMuted, fontSize: 12 }}>{tr("Từ của bạn chỉ được lưu nếu bạn tự chọn nghĩa và bộ trong tra từ.")}</Text> : null}</View> : null}
       {dictionaryOpen ? <EnglishQuickDictionary initialQuery={dictionaryQuery} onClose={() => setDictionaryOpen(false)} /> : null}
     </Screen>
   );

@@ -9,7 +9,7 @@ import type { Vocabulary } from "@/types/models";
 
 describe("expanded Chinese review selection", () => {
   it("exposes existing exercises plus a presentation-only mixed option", () => {
-    expect(new Set(reviewSelections).size).toBe(10);
+    expect(new Set(reviewSelections).size).toBe(11);
     expect(reviewSelections.filter(mode => mode !== "mixed")).toEqual(standardReviewModes);
     for (const mode of reviewSelections) {
       expect(reviewSelectionLabel(mode).length).toBeGreaterThan(0);
@@ -18,6 +18,7 @@ describe("expanded Chinese review selection", () => {
   });
   it("keeps legacy audio links, defaults and array parameters compatible", () => {
     expect(resolveReviewSelection("audio")).toBe("audio-meaning");
+    expect(resolveReviewSelection('meaning-hanzi-choice')).toBe('meaning-hanzi-choice');
     expect(resolveReviewSelection(["mixed", "audio"])).toBe("mixed");
     expect(resolveReviewSelection("invalid")).toBe("meaning-hanzi");
     expect(resolveReviewSelection(undefined)).toBe("meaning-hanzi");
@@ -42,5 +43,8 @@ describe("expanded Chinese review selection", () => {
   });
   it("gives a one-word mixed session meaning, listening and contextual recall", () => {
     expect([1, 2, 3].map(pass => reviewModeForTurn("mixed", 0, pass))).toEqual(["hanzi-meaning", "audio-meaning", "cloze"]);
+  });
+  it('includes meaning-to-Hanzi recognition in mixed sessions', () => {
+    expect(Array.from({ length: 9 }, (_, index) => reviewModeForTurn('mixed', index, 1))).toContain('meaning-hanzi-choice');
   });
 });

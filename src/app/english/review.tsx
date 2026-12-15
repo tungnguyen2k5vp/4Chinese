@@ -36,6 +36,7 @@ import {
 import { useModalAnimationType } from "@/hooks/use-reduced-motion";
 import { shuffleEnglishQueue } from "@/services/english/flashcards";
 import { readEnglishContext } from "@/services/english/reading-context";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import type { LearningSessionContext } from "@/services/languages/config";
@@ -70,6 +71,7 @@ export default function EnglishReviewRoute() {
 }
 
 function LegacyEnglishReview() {
+  const tr = useTranslate();
   const db = useEnglishDatabase();
   const { preferences } = useLearningLanguage();
   const theme = useTheme();
@@ -337,22 +339,10 @@ function LegacyEnglishReview() {
     <Screen
       hideHeader
       title={
-        quick
-          ? "Ôn nhanh tiếng Anh"
-          : mode === "LISTENING"
-            ? "Nghe nhận diện từ"
-          : mode === "SPELLING"
-            ? "Luyện chính tả"
-            : "Ôn tập Flashcard"
+        quick ? tr("Ôn nhanh tiếng Anh") : mode === "LISTENING" ? tr("Nghe nhận diện từ") : mode === "SPELLING" ? tr("Luyện chính tả") : tr("Ôn tập Flashcard")
       }
       subtitle={
-        deckId
-          ? `Ôn các từ đến hạn trong bộ riêng · ${mode === "SPELLING" ? "viết từ theo nghĩa" : mode === "LISTENING" ? "nghe TTS và nhớ từ" : "ôn ngắt quãng SRS"}`
-          : mode === "SPELLING"
-          ? "Viết từ tiếng Anh tương ứng với nghĩa đã lưu"
-          : mode === "LISTENING"
-            ? "Nghe TTS, tự nhớ nghĩa rồi đánh giá câu trả lời"
-            : "Ôn tập ngắt quãng SRS theo độ ghi nhớ"
+        deckId ? tr("Ôn các từ đến hạn trong bộ riêng · {value1}", { value1: mode === "SPELLING" ? tr("viết từ theo nghĩa") : mode === "LISTENING" ? tr("nghe TTS và nhớ từ") : tr("ôn ngắt quãng SRS") }) : mode === "SPELLING" ? tr("Viết từ tiếng Anh tương ứng với nghĩa đã lưu") : mode === "LISTENING" ? tr("Nghe TTS, tự nhớ nghĩa rồi đánh giá câu trả lời") : tr("Ôn tập ngắt quãng SRS theo độ ghi nhớ")
       }
       avoidKeyboard
     >
@@ -361,7 +351,7 @@ function LegacyEnglishReview() {
         <View style={styles.demoBar}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bật chế độ thử nghiệm ôn tập có thẻ"
+            accessibilityLabel={tr("Bật chế độ thử nghiệm ôn tập có thẻ")}
             onPress={() => setShowDemoPreview((v) => !v)}
             style={[
               styles.demoButton,
@@ -382,7 +372,7 @@ function LegacyEnglishReview() {
                 { color: showDemoPreview ? "#FFFFFF" : palette.primary },
               ]}
             >
-              {showDemoPreview ? "Đang bật: PREVIEW DATA (3 thẻ mẫu)" : "Bật Preview Data để kiểm tra Flashcard"}
+              {showDemoPreview ? tr("Đang bật: PREVIEW DATA (3 thẻ mẫu)") : tr("Bật Preview Data để kiểm tra Flashcard")}
             </Text>
           </Pressable>
         </View>
@@ -402,7 +392,7 @@ function LegacyEnglishReview() {
         <View style={styles.sessionStat}>
           <Ionicons name="layers-outline" size={16} color={palette.primary} />
           <Text style={[styles.sessionStatText, { color: palette.textPrimary }]}>
-            {card ? `Còn ${activeQueue.length} thẻ` : "Hoàn tất"}
+            {card ? tr("Còn {value1} thẻ", { value1: activeQueue.length }) : tr("Hoàn tất")}
           </Text>
         </View>
 
@@ -410,9 +400,7 @@ function LegacyEnglishReview() {
 
         <View style={styles.sessionStat}>
           <Ionicons name="checkmark-done" size={16} color={palette.success} />
-          <Text style={[styles.sessionStatText, { color: palette.textPrimary }]}>
-            {completed} đã ôn ({correctCount} đúng)
-          </Text>
+          <Text style={[styles.sessionStatText, { color: palette.textPrimary }]}>{tr("{value1} đã ôn ({value2} đúng)", { value1: completed, value2: correctCount })}</Text>
         </View>
 
         <View style={[styles.sessionDivider, compactLayout && styles.sessionDividerCompact]} />
@@ -427,10 +415,10 @@ function LegacyEnglishReview() {
 
       <Pressable accessibilityRole="button" onPress={() => setSettingsVisible(true)} style={[styles.settingsAction, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <Ionicons name="settings-outline" size={17} color={palette.primary} />
-        <Text style={{ color: palette.primary, fontWeight: "800" }}>Cài đặt flashcard</Text>
+        <Text style={{ color: palette.primary, fontWeight: "800" }}>{tr("Cài đặt flashcard")}</Text>
       </Pressable>
 
-      <View style={styles.modeRow} accessibilityLabel="Chọn cách ôn tiếng Anh">
+      <View style={styles.modeRow} accessibilityLabel={tr("Chọn cách ôn tiếng Anh")}>
         {([
           ["MEANING", "Ôn nghĩa"],
           ["SPELLING", "Chính tả"],
@@ -454,7 +442,7 @@ function LegacyEnglishReview() {
                 { backgroundColor: active ? palette.primary : palette.surface, borderColor: active ? palette.primary : palette.border },
               ]}
             >
-              <Text style={{ color: active ? "#FFFFFF" : palette.textPrimary, fontWeight: "700" }}>{label}</Text>
+              <Text style={{ color: active ? "#FFFFFF" : palette.textPrimary, fontWeight: "700" }}>{tr(label)}</Text>
             </Pressable>
           );
         })}
@@ -462,7 +450,7 @@ function LegacyEnglishReview() {
 
       {card && mode !== "SPELLING" && (mode !== "LISTENING" || revealed) ? (
         <Pressable accessibilityRole="button" onPress={() => { clock.setRunning(false); setDictionaryQuery(card.headword); setDictionaryVisible(true); }} style={[styles.settingsAction, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={{ color: palette.primary, fontWeight: "800" }}>Tra từ điển: {card.headword}</Text>
+          <Text style={{ color: palette.primary, fontWeight: "800" }}>{tr("Tra từ điển: {value1}", { value1: card.headword })}</Text>
         </Pressable>
       ) : null}
 
@@ -470,9 +458,7 @@ function LegacyEnglishReview() {
       {loading ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={palette.primary} />
-          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>
-            Đang tải hàng đợi thẻ ôn…
-          </Text>
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>{tr("Đang tải hàng đợi thẻ ôn…")}</Text>
         </View>
       ) : null}
 
@@ -492,7 +478,7 @@ function LegacyEnglishReview() {
             style={[styles.smallButton, { backgroundColor: palette.error }]}
           >
             <Text style={styles.smallButtonText}>
-              {canRetrySave ? "Thử lưu lại" : "Tải lại hàng đợi"}
+              {canRetrySave ? tr("Thử lưu lại") : tr("Tải lại hàng đợi")}
             </Text>
           </Pressable>
         </View>
@@ -518,33 +504,29 @@ function LegacyEnglishReview() {
         <View testID="english-review-complete" style={[styles.completionCard, { backgroundColor: isDark ? "#172338" : "#FFFFFF", borderColor: palette.success }]}>
           <View style={[styles.cardTypeBadge, { backgroundColor: palette.successLight }]}>
             <Ionicons name="checkmark-done-circle" size={18} color={palette.success} />
-            <Text style={[styles.cardTypeBadgeText, { color: palette.success }]}>ĐÃ HOÀN THÀNH</Text>
+            <Text style={[styles.cardTypeBadgeText, { color: palette.success }]}>{tr("ĐÃ HOÀN THÀNH")}</Text>
           </View>
           <Text accessibilityRole="header" style={[styles.completionTitle, { color: palette.textPrimary }]}>
-            {quick ? "Hoàn thành phiên ôn nhanh" : "Hoàn thành phiên ôn"}
+            {quick ? tr("Hoàn thành phiên ôn nhanh") : tr("Hoàn thành phiên ôn")}
           </Text>
-          <Text style={[styles.completionLead, { color: palette.textSecondary }]}>
-            Đã ôn {completed} thẻ · đúng {correctCount} · cần ôn lại {completed - correctCount}
-          </Text>
+          <Text style={[styles.completionLead, { color: palette.textSecondary }]}>{tr("Đã ôn {value1} thẻ · đúng {value2} · cần ôn lại {value3}", { value1: completed, value2: correctCount, value3: completed - correctCount })}</Text>
           <View style={styles.completionStats}>
             <View style={[styles.completionStat, { backgroundColor: palette.surfaceSubtle }]}>
               <Text style={[styles.completionValue, { color: palette.primary }]}>{Math.round((correctCount / completed) * 100)}%</Text>
-              <Text style={{ color: palette.textMuted }}>{mode === 'SPELLING' ? 'Chính tả đúng' : 'Tự đánh giá nhớ'}</Text>
+              <Text style={{ color: palette.textMuted }}>{mode === 'SPELLING' ? tr("Chính tả đúng") : tr("Tự đánh giá nhớ")}</Text>
             </View>
             <View style={[styles.completionStat, { backgroundColor: palette.surfaceSubtle }]}>
               <Text style={[styles.completionValue, { color: palette.review }]}>{Math.floor(activeMs / 1000)}s</Text>
-              <Text style={{ color: palette.textMuted }}>Thời gian học</Text>
+              <Text style={{ color: palette.textMuted }}>{tr("Thời gian học")}</Text>
             </View>
           </View>
           <Text style={[styles.completionFootnote, { color: palette.textMuted }]}>
-            {showDemoPreview
-              ? "Đây là phiên xem thử; không có kết quả nào được ghi vào dữ liệu học."
-              : "Lịch ôn tiếp theo đã được lưu bằng bộ lập lịch hiện tại. Phiên này đã dừng; bạn có thể tiếp tục sau."}
+            {showDemoPreview ? tr("Đây là phiên xem thử; không có kết quả nào được ghi vào dữ liệu học.") : tr("Lịch ôn tiếp theo đã được lưu bằng bộ lập lịch hiện tại. Phiên này đã dừng; bạn có thể tiếp tục sau.")}
           </Text>
-          {nextDueDates.length ? <Text style={{ color: palette.textSecondary }}>Lịch gần nhất đã lưu: {new Date([...nextDueDates].sort()[0]!).toLocaleString('vi-VN')}</Text> : null}
-          <PrimaryButton label="Tiếp tục học từ mới" onPress={() => router.navigate("/(tabs)/vocabulary" as Href)} />
+          {nextDueDates.length ? <Text style={{ color: palette.textSecondary }}>{tr("Lịch gần nhất đã lưu: {value1}", { value1: new Date([...nextDueDates].sort()[0]!).toLocaleString(getIntlLocale()) })}</Text> : null}
+          <PrimaryButton label={tr("Tiếp tục học từ mới")} onPress={() => router.navigate("/(tabs)/vocabulary" as Href)} />
           <Pressable accessibilityRole="button" onPress={() => router.push("/english/activity" as Href)} style={styles.stopAction}>
-            <Text style={{ color: palette.textSecondary, fontWeight: "700" }}>Dừng tại đây</Text>
+            <Text style={{ color: palette.textSecondary, fontWeight: "700" }}>{tr("Dừng tại đây")}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -552,11 +534,9 @@ function LegacyEnglishReview() {
       {!loading && !error && !card && completed === 0 ? (
         <EnglishEmptyState
           illustration={<EmptyReviewIllustration width={150} height={120} />}
-          title={quick ? "Đã xong phiên ôn nhanh!" : "Không còn thẻ đến hạn ôn"}
+          title={quick ? tr("Đã xong phiên ôn nhanh!") : tr("Không còn thẻ đến hạn ôn")}
           description={
-            quick
-              ? "Bạn đã hoàn thành phiên ôn nhanh. Kết quả đã được lưu an toàn trên máy; các thẻ tương lai sẽ xuất hiện đúng lịch."
-              : "Thật tuyệt vời! Toàn bộ thẻ trong thư viện đều đang được nhớ tốt. Bạn có thể thêm từ mới hoặc quay lại khi có lịch ôn tiếp theo."
+            quick ? tr("Bạn đã hoàn thành phiên ôn nhanh. Kết quả đã được lưu an toàn trên máy; các thẻ tương lai sẽ xuất hiện đúng lịch.") : tr("Thật tuyệt vời! Toàn bộ thẻ trong thư viện đều đang được nhớ tốt. Bạn có thể thêm từ mới hoặc quay lại khi có lịch ôn tiếp theo.")
           }
           primaryActionLabel="Mở kho từ vựng tiếng Anh"
           onPrimaryAction={() => router.navigate("/(tabs)/vocabulary" as Href)}
@@ -580,21 +560,17 @@ function LegacyEnglishReview() {
           {/* Top Mode Badge */}
           <View style={[styles.cardTypeBadge, { backgroundColor: palette.spellingLight }]}>
             <Ionicons name="create-outline" size={14} color={palette.spelling} />
-            <Text style={[styles.cardTypeBadgeText, { color: palette.spelling }]}>
-              LUYỆN CHÍNH TẢ
-            </Text>
+            <Text style={[styles.cardTypeBadgeText, { color: palette.spelling }]}>{tr("LUYỆN CHÍNH TẢ")}</Text>
           </View>
 
-          <Text style={[styles.spellingPromptLabel, { color: palette.textMuted }]}>
-            Nghĩa tiếng Việt đã lưu:
-          </Text>
+          <Text style={[styles.spellingPromptLabel, { color: palette.textMuted }]}>{tr("Nghĩa tiếng Việt đã lưu:")}</Text>
           <Text style={[styles.spellingPromptText, { color: palette.textPrimary }]}>
             {card.meaning_vi}
           </Text>
 
           <TextInput
-            accessibilityLabel="Nhập từ hoặc cụm tiếng Anh chính xác"
-            placeholder="Gõ từ hoặc cụm tiếng Anh tại đây…"
+            accessibilityLabel={tr("Nhập từ hoặc cụm tiếng Anh chính xác")}
+            placeholder={tr("Gõ từ hoặc cụm tiếng Anh tại đây…")}
             placeholderTextColor={palette.textMuted}
             value={spelling}
             onChangeText={setSpelling}
@@ -614,7 +590,7 @@ function LegacyEnglishReview() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Kiểm tra chính tả"
+            accessibilityLabel={tr("Kiểm tra chính tả")}
             disabled={busy || loading || !spelling.trim()}
             onPress={() =>
               void answer(isEnglishSpellingCorrect(card.headword, spelling))
@@ -633,15 +609,13 @@ function LegacyEnglishReview() {
                 styles.submitButtonText,
                 { color: !spelling.trim() ? palette.textMuted : "#FFFFFF" },
               ]}
-            >
-              Kiểm tra & Lưu kết quả
-            </Text>
+            >{tr("Kiểm tra & Lưu kết quả")}</Text>
           </Pressable>
         </View>
       ) : null}
 
       {/* ACTIVE CARD: MEANING REVIEW MODE (FLASHCARD REVEAL) */}
-      {card && mode === 'MEANING' ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setReverseMeaning(value => !value); setRevealed(false); void Speech.stop(); }} style={{ minHeight: 44 }}><Text style={{ color: palette.primary }}>{reverseMeaning ? 'Việt → Anh · đổi chiều' : 'Anh → Việt · đổi chiều'}</Text></Pressable> : null}
+      {card && mode === 'MEANING' ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setReverseMeaning(value => !value); setRevealed(false); void Speech.stop(); }} style={{ minHeight: 44 }}><Text style={{ color: palette.primary }}>{reverseMeaning ? tr("Việt → Anh · đổi chiều") : tr("Anh → Việt · đổi chiều")}</Text></Pressable> : null}
       {card && !loading && !error && mode !== "SPELLING" ? (
         <FlashcardFlip revealed={revealed} turnKey={`${card.id}:${mode}:${reverseMeaning}`} testID="english-flashcard-flip">{showAnswer => (
         <View
@@ -660,11 +634,11 @@ function LegacyEnglishReview() {
             <View style={[styles.cardTypeBadge, { backgroundColor: palette.primaryLight }]}>
               <Ionicons name="flash-outline" size={14} color={palette.primary} />
               <Text style={[styles.cardTypeBadgeText, { color: palette.primary }]}>
-                {quick ? "ÔN NHANH" : mode === "LISTENING" ? "NGHE NHẬN DIỆN" : "FLASHCARD SRS"}
+                {quick ? tr("ÔN NHANH") : mode === "LISTENING" ? tr("NGHE NHẬN DIỆN") : "FLASHCARD SRS"}
               </Text>
             </View>
             <Text style={[styles.deckHint, { color: palette.textMuted }]}>
-              {mode === "LISTENING" ? "Nghe trước · tự đánh giá" : card.notes ? "Có ghi chú" : "Nhớ nghĩa"}
+              {mode === "LISTENING" ? tr("Nghe trước · tự đánh giá") : card.notes ? tr("Có ghi chú") : tr("Nhớ nghĩa")}
             </Text>
           </View>
 
@@ -674,7 +648,7 @@ function LegacyEnglishReview() {
             testID="english-review-question"
             style={[styles.headword, { color: palette.textPrimary }]}
           >
-            {mode === "LISTENING" && !showAnswer ? "Nghe từ tiếng Anh rồi thử nhớ nghĩa" : reverseMeaning && mode === 'MEANING' && !showAnswer ? card.meaning_vi : card.headword}
+            {mode === "LISTENING" && !showAnswer ? tr("Nghe từ tiếng Anh rồi thử nhớ nghĩa") : reverseMeaning && mode === 'MEANING' && !showAnswer ? card.meaning_vi : card.headword}
           </Text>
 
           {/* IPA & Pronunciation Audio */}
@@ -692,7 +666,7 @@ function LegacyEnglishReview() {
               }
             />
           </View> : null}
-          {savedContext && flashcardSettings.showContext && mode === 'MEANING' ? <View style={{ gap: 6 }}><Text style={{ color: palette.textMuted }}>Câu bạn đã đồng ý lưu · {savedContext.sourceTitle}</Text><Text style={{ color: palette.textPrimary }}>{showAnswer ? savedContext.sentence : savedContext.cloze}</Text>{showAnswer ? <Text style={{ color: palette.textSecondary }}>Dạng trong câu: {savedContext.surface}</Text> : null}</View> : null}
+          {savedContext && flashcardSettings.showContext && mode === 'MEANING' ? <View style={{ gap: 6 }}><Text style={{ color: palette.textMuted }}>{tr("Câu bạn đã đồng ý lưu · {value1}", { value1: savedContext.sourceTitle })}</Text><Text style={{ color: palette.textPrimary }}>{showAnswer ? savedContext.sentence : savedContext.cloze}</Text>{showAnswer ? <Text style={{ color: palette.textSecondary }}>{tr("Dạng trong câu: {value1}", { value1: savedContext.surface })}</Text> : null}</View> : null}
 
           {/* Revealed Answer Area */}
           {showAnswer ? (
@@ -705,9 +679,7 @@ function LegacyEnglishReview() {
                 },
               ]}
             >
-              <Text style={[styles.meaningLabel, { color: palette.textMuted }]}>
-                Nghĩa tiếng Việt:
-              </Text>
+              <Text style={[styles.meaningLabel, { color: palette.textMuted }]}>{tr("Nghĩa tiếng Việt:")}</Text>
               <Text style={[styles.meaningText, { color: palette.textPrimary }]}>
                 {card.meaning_vi}
               </Text>
@@ -722,7 +694,7 @@ function LegacyEnglishReview() {
               <View style={styles.ratingButtonsRow}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Chưa nhớ từ này"
+                  accessibilityLabel={tr("Chưa nhớ từ này")}
                   disabled={busy}
                   onPress={() => void answer(false)}
                   style={({ pressed }) => [
@@ -735,14 +707,12 @@ function LegacyEnglishReview() {
                   ]}
                 >
                   <Ionicons name="close-circle" size={20} color={palette.error} />
-                  <Text style={[styles.rateButtonForgotText, { color: palette.error }]}>
-                    Chưa nhớ
-                  </Text>
+                  <Text style={[styles.rateButtonForgotText, { color: palette.error }]}>{tr("Chưa nhớ")}</Text>
                 </Pressable>
 
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Đã nhớ từ này"
+                  accessibilityLabel={tr("Đã nhớ từ này")}
                   disabled={busy}
                   onPress={() => void answer(true)}
                   style={({ pressed }) => [
@@ -754,7 +724,7 @@ function LegacyEnglishReview() {
                   ]}
                 >
                   <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
-                  <Text style={styles.rateButtonRememberedText}>Đã nhớ</Text>
+                  <Text style={styles.rateButtonRememberedText}>{tr("Đã nhớ")}</Text>
                 </Pressable>
               </View>
             </View>
@@ -762,28 +732,28 @@ function LegacyEnglishReview() {
         </View>
         )}</FlashcardFlip>
       ) : null}
-      {card && !loading && !error && mode !== 'SPELLING' ? <PrimaryButton label={revealed ? 'Xem mặt trước' : 'Hiện nghĩa đã lưu'} variant={revealed ? 'ghost' : 'primary'} disabled={busy} onPress={() => setRevealed(value => !value)} /> : null}
+      {card && !loading && !error && mode !== 'SPELLING' ? <PrimaryButton label={revealed ? tr("Xem mặt trước") : tr("Hiện nghĩa đã lưu")} variant={revealed ? 'ghost' : 'primary'} disabled={busy} onPress={() => setRevealed(value => !value)} /> : null}
       {settingsVisible ? (
         <Modal visible transparent animationType={modalAnimation} onRequestClose={() => setSettingsVisible(false)}>
           <View style={styles.settingsOverlay}>
-            <Pressable accessibilityLabel="Đóng cài đặt flashcard" onPress={() => setSettingsVisible(false)} style={styles.settingsScrim} />
+            <Pressable accessibilityLabel={tr("Đóng cài đặt flashcard")} onPress={() => setSettingsVisible(false)} style={styles.settingsScrim} />
             <ScrollView style={{ maxHeight: '90%' }} contentContainerStyle={[styles.settingsSheet, { backgroundColor: isDark ? "#172338" : "#FFFFFF", borderColor: palette.border }]}>
               <View style={styles.settingsHandle} />
               <View style={styles.settingsTitleRow}>
-                <View style={{ flex: 1 }}><Text style={{ color: palette.textPrimary, fontSize: 21, fontWeight: "900" }}>Cài đặt flashcard</Text><Text style={{ color: palette.textMuted, marginTop: 3 }}>Chỉ điều khiển phiên ôn tiếng Anh.</Text></View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={() => setSettingsVisible(false)} style={styles.settingsClose}><Ionicons name="close" size={22} color={palette.textPrimary} /></Pressable>
+                <View style={{ flex: 1 }}><Text style={{ color: palette.textPrimary, fontSize: 21, fontWeight: "900" }}>{tr("Cài đặt flashcard")}</Text><Text style={{ color: palette.textMuted, marginTop: 3 }}>{tr("Chỉ điều khiển phiên ôn tiếng Anh.")}</Text></View>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng")} onPress={() => setSettingsVisible(false)} style={styles.settingsClose}><Ionicons name="close" size={22} color={palette.textPrimary} /></Pressable>
               </View>
               <View style={[styles.settingRow, { borderColor: palette.border }]}>
-                <View style={{ flex: 1, gap: 4 }}><Text style={{ color: palette.textPrimary, fontWeight: "800" }}>Trộn thứ tự ở phiên mới</Text><Text style={{ color: palette.textMuted, lineHeight: 18 }}>Xáo trộn hàng đợi trong bộ nhớ khi tải phiên; không sửa thứ tự hoặc lịch trong cơ sở dữ liệu.</Text></View>
-                <Switch accessibilityLabel="Trộn thứ tự thẻ ở phiên mới" value={flashcardSettings.shuffleOnStart} onValueChange={(value) => void updateFlashcardSetting({ shuffleOnStart: value })} trackColor={{ true: palette.primary }} />
+                <View style={{ flex: 1, gap: 4 }}><Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{tr("Trộn thứ tự ở phiên mới")}</Text><Text style={{ color: palette.textMuted, lineHeight: 18 }}>{tr("Xáo trộn hàng đợi trong bộ nhớ khi tải phiên; không sửa thứ tự hoặc lịch trong cơ sở dữ liệu.")}</Text></View>
+                <Switch accessibilityLabel={tr("Trộn thứ tự thẻ ở phiên mới")} value={flashcardSettings.shuffleOnStart} onValueChange={(value) => void updateFlashcardSetting({ shuffleOnStart: value })} trackColor={{ true: palette.primary }} />
               </View>
               <View style={[styles.settingRow, { borderColor: palette.border }]}>
-                <View style={{ flex: 1, gap: 4 }}><Text style={{ color: palette.textPrimary, fontWeight: "800" }}>Tự phát âm khi hiện thẻ</Text><Text style={{ color: palette.textMuted, lineHeight: 18 }}>Dùng giọng đọc TTS của thiết bị; không phải âm thanh thu sẵn trong từ điển.</Text></View>
-                <Switch accessibilityLabel="Tự đọc từ bằng TTS khi hiện thẻ" value={flashcardSettings.autoPlayOnShow} onValueChange={(value) => void updateFlashcardSetting({ autoPlayOnShow: value })} trackColor={{ true: palette.primary }} />
+                <View style={{ flex: 1, gap: 4 }}><Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{tr("Tự phát âm khi hiện thẻ")}</Text><Text style={{ color: palette.textMuted, lineHeight: 18 }}>{tr("Dùng giọng đọc TTS của thiết bị; không phải âm thanh thu sẵn trong từ điển.")}</Text></View>
+                <Switch accessibilityLabel={tr("Tự đọc từ bằng TTS khi hiện thẻ")} value={flashcardSettings.autoPlayOnShow} onValueChange={(value) => void updateFlashcardSetting({ autoPlayOnShow: value })} trackColor={{ true: palette.primary }} />
               </View>
-              <Text style={{ color: palette.textMuted, fontSize: 12, lineHeight: 17 }}>Không có tự lật, tự chấm “đã nhớ” hay tự chuyển thẻ. Các câu trả lời vẫn cần thao tác rõ ràng của bạn.</Text>
-              <View style={styles.settingRow}><Text style={{ color: palette.textPrimary, flex: 1 }}>Phát âm khi hiện đáp án</Text><Switch accessibilityLabel="Phát âm khi hiện đáp án" value={!!flashcardSettings.autoPlayOnReveal} onValueChange={value => void updateFlashcardSetting({ autoPlayOnReveal: value })} /></View>
-              <View style={styles.settingRow}><Text style={{ color: palette.textPrimary, flex: 1 }}>Hiện câu ngữ cảnh đã lưu</Text><Switch accessibilityLabel="Hiện câu ngữ cảnh đã lưu" value={flashcardSettings.showContext !== false} onValueChange={value => void updateFlashcardSetting({ showContext: value })} /></View>
+              <Text style={{ color: palette.textMuted, fontSize: 12, lineHeight: 17 }}>{tr("Không có tự lật, tự chấm “đã nhớ” hay tự chuyển thẻ. Các câu trả lời vẫn cần thao tác rõ ràng của bạn.")}</Text>
+              <View style={styles.settingRow}><Text style={{ color: palette.textPrimary, flex: 1 }}>{tr("Phát âm khi hiện đáp án")}</Text><Switch accessibilityLabel={tr("Phát âm khi hiện đáp án")} value={!!flashcardSettings.autoPlayOnReveal} onValueChange={value => void updateFlashcardSetting({ autoPlayOnReveal: value })} /></View>
+              <View style={styles.settingRow}><Text style={{ color: palette.textPrimary, flex: 1 }}>{tr("Hiện câu ngữ cảnh đã lưu")}</Text><Switch accessibilityLabel={tr("Hiện câu ngữ cảnh đã lưu")} value={flashcardSettings.showContext !== false} onValueChange={value => void updateFlashcardSetting({ showContext: value })} /></View>
               {settingsMessage ? <Text accessibilityLiveRegion="polite" style={{ color: palette.textSecondary }}>{settingsMessage}</Text> : null}
               <Pressable accessibilityRole="button" onPress={() => setSettingsVisible(false)} style={[styles.settingsDone, { backgroundColor: palette.primary }]}><Text style={{ color: "white", fontWeight: "900" }}>Xong</Text></Pressable>
             </ScrollView>

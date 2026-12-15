@@ -12,6 +12,7 @@ import { Screen } from "@/components/Screen";
 import { radius, spacing, themedCard } from "@/constants/design";
 import { getDeckVocabulary, getSettings, listPersonalDecks } from "@/db/repository";
 import { useStudySession } from "@/hooks/use-study-session";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { cancelMandarinPronunciation, isNativePronunciationAvailable, NativePronunciationError, recognizeMandarinPronunciation } from "@/services/pronunciation/native-pronunciation";
 import type { PronunciationResult } from "@/services/pronunciation/provider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -24,6 +25,7 @@ const hasExpoAudio = Boolean(requireOptionalNativeModule("ExpoAudio"));
 const AiPronunciationPanel = hasExpoAudio ? require("@/components/AiPronunciationPanel").AiPronunciationPanel : null;
 
 export default function DeckPronunciationNative() {
+  const tr = useTranslate();
   const { deckId = "" } = useLocalSearchParams<{ deckId?: string }>();
   const db = useSQLiteContext();
   const theme = useTheme();
@@ -105,30 +107,30 @@ export default function DeckPronunciationNative() {
     setNotice(null);
   };
 
-  if (loading) return <Screen title="Luyện phát âm"><ActivityIndicator color={theme.primary} size="large" /></Screen>;
-  if (!word) return <Screen title="Luyện phát âm" subtitle={deckName}><EmptyState icon="🎙" title="Bộ từ đang trống" message="Hãy thêm từ vào bộ trước khi luyện phát âm." /><PrimaryButton label="Quay lại bộ từ" variant="secondary" onPress={() => router.back()} /></Screen>;
+  if (loading) return <Screen title={tr("Luyện phát âm")}><ActivityIndicator color={theme.primary} size="large" /></Screen>;
+  if (!word) return <Screen title={tr("Luyện phát âm")} subtitle={deckName}><EmptyState icon="🎙" title={tr("Bộ từ đang trống")} message="Hãy thêm từ vào bộ trước khi luyện phát âm." /><PrimaryButton label={tr("Quay lại bộ từ")} variant="secondary" onPress={() => router.back()} /></Screen>;
 
   const batch = Math.floor(index / PRACTICE_BATCH_SIZE) + 1;
   const batchTotal = Math.ceil(words.length / PRACTICE_BATCH_SIZE);
-  return <Screen title="Luyện phát âm" subtitle={`${deckName} · Lượt ${batch}/${batchTotal} · Từ ${index + 1}/${words.length}`}>
+  return <Screen title={tr("Luyện phát âm")} subtitle={tr("{value1} · Lượt {value2}/{value3} · Từ {value4}/{value5}", { value1: deckName, value2: batch, value3: batchTotal, value4: index + 1, value5: words.length })}>
     <View style={[styles.card, styles.wordCard]}>
-      <Text style={styles.eyebrow}>NGHE MẪU, RỒI ĐỌC LẠI</Text><Text style={styles.hanzi}>{word.simplified}</Text><Text style={styles.pinyin}>{word.pinyin}</Text><Text style={styles.meaning}>{word.primaryMeaningVi}</Text><AudioButton text={word.simplified} size={29} rate={settings?.speechRate} />
+      <Text style={styles.eyebrow}>{tr("NGHE MẪU, RỒI ĐỌC LẠI")}</Text><Text style={styles.hanzi}>{word.simplified}</Text><Text style={styles.pinyin}>{word.pinyin}</Text><Text style={styles.meaning}>{word.primaryMeaningVi}</Text><AudioButton text={word.simplified} size={29} rate={settings?.speechRate} />
     </View>
     <View style={[styles.card, styles.practiceCard]}>
-      <Text style={styles.practiceTitle}>Nhận diện giọng nói trên thiết bị</Text>
-      <Text style={styles.practiceHint}>Miễn phí. Kết quả cho biết máy nhận được từ nào, không phải điểm phát âm hay chấm thanh điệu.</Text>
-      <Pressable accessibilityLabel={listening ? "Dừng nhận diện giọng nói" : "Bắt đầu nhận diện giọng nói"} accessibilityHint={!nativeAvailable ? "Cần bản development hoặc release có mô-đun nhận dạng giọng nói." : "Nói từ tiếng Trung đang hiển thị."} accessibilityRole="button" accessibilityState={{ disabled: !nativeAvailable, busy: listening }} disabled={!nativeAvailable} onPress={() => void (listening ? stopRecognition() : startRecognition())} style={({ pressed }) => [styles.recordButton, listening && styles.recordingButton, !nativeAvailable && styles.disabled, pressed && nativeAvailable && styles.pressed]}>
-        <Ionicons color={listening ? theme.onError : theme.onPrimary} name={listening ? "stop" : "mic"} size={27} /><Text style={[styles.recordButtonText, listening && styles.recordingButtonText]}>{listening ? "Dừng nghe" : "Bắt đầu nói"}</Text>
+      <Text style={styles.practiceTitle}>{tr("Nhận diện giọng nói trên thiết bị")}</Text>
+      <Text style={styles.practiceHint}>{tr("Miễn phí. Kết quả cho biết máy nhận được từ nào, không phải điểm phát âm hay chấm thanh điệu.")}</Text>
+      <Pressable accessibilityLabel={listening ? tr("Dừng nhận diện giọng nói") : tr("Bắt đầu nhận diện giọng nói")} accessibilityHint={!nativeAvailable ? tr("Cần bản development hoặc release có mô-đun nhận dạng giọng nói.") : tr("Nói từ tiếng Trung đang hiển thị.")} accessibilityRole="button" accessibilityState={{ disabled: !nativeAvailable, busy: listening }} disabled={!nativeAvailable} onPress={() => void (listening ? stopRecognition() : startRecognition())} style={({ pressed }) => [styles.recordButton, listening && styles.recordingButton, !nativeAvailable && styles.disabled, pressed && nativeAvailable && styles.pressed]}>
+        <Ionicons color={listening ? theme.onError : theme.onPrimary} name={listening ? "stop" : "mic"} size={27} /><Text style={[styles.recordButtonText, listening && styles.recordingButtonText]}>{listening ? tr("Dừng nghe") : tr("Bắt đầu nói")}</Text>
       </Pressable>
-      {!nativeAvailable ? <Text style={styles.notice}>Micro nhận diện cần bản development/release có mô-đun speech; Expo Go chỉ hỗ trợ các phần học khác.</Text> : null}
+      {!nativeAvailable ? <Text style={styles.notice}>{tr("Micro nhận diện cần bản development/release có mô-đun speech; Expo Go chỉ hỗ trợ các phần học khác.")}</Text> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
     </View>
     {result ? <View accessibilityLiveRegion="polite" style={[styles.card, styles.resultCard, result.exactMatch ? styles.resultGood : styles.resultRetry]}>
-      <Text style={styles.eyebrow}>KẾT QUẢ NHẬN DIỆN</Text><Text style={styles.resultStatus}>{result.exactMatch ? "Nhận đúng từ" : result.partialMatch ? "Có chứa từ mục tiêu" : "Chưa khớp từ mục tiêu"}</Text><Text style={styles.transcriptLabel}>MÁY NHẬN ĐƯỢC</Text><Text style={styles.transcript}>{result.transcript || "(không rõ)"}</Text><Text style={styles.feedback}>{result.feedback}</Text>
+      <Text style={styles.eyebrow}>{tr("KẾT QUẢ NHẬN DIỆN")}</Text><Text style={styles.resultStatus}>{result.exactMatch ? tr("Nhận đúng từ") : result.partialMatch ? tr("Có chứa từ mục tiêu") : tr("Chưa khớp từ mục tiêu")}</Text><Text style={styles.transcriptLabel}>{tr("MÁY NHẬN ĐƯỢC")}</Text><Text style={styles.transcript}>{result.transcript || tr("(không rõ)")}</Text><Text style={styles.feedback}>{result.feedback}</Text>
     </View> : null}
     {AiPronunciationPanel ? <AiPronunciationPanel key={word.id} word={word} /> : null}
-    <PrimaryButton label="Từ tiếp theo" disabled={listening} onPress={next} />
-    <Text style={styles.privacy}>Mẹo: đọc chậm, rõ từng âm tiết và nghe mẫu trước khi nói. Phản hồi AI nâng cao là tùy chọn; buổi luyện cơ bản luôn dùng nhận diện trên thiết bị.</Text>
+    <PrimaryButton label={tr("Từ tiếp theo")} disabled={listening} onPress={next} />
+    <Text style={styles.privacy}>{tr("Mẹo: đọc chậm, rõ từng âm tiết và nghe mẫu trước khi nói. Phản hồi AI nâng cao là tùy chọn; buổi luyện cơ bản luôn dùng nhận diện trên thiết bị.")}</Text>
   </Screen>;
 }
 

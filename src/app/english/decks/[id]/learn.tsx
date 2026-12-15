@@ -11,12 +11,14 @@ import { ENGLISH_REVIEW_BATCH_SIZES } from "@/db/english/flashcard-settings";
 import { startEnglishCard, type EnglishCard } from "@/db/english/learner";
 import { englishLearningIds, selectedEnglishNewCards } from "@/db/english/new-word-session";
 import { englishDeckMemorySummary } from "@/db/english/personal-vocabulary";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
 export default function EnglishNewWordSetup() {
+  const tr = useTranslate();
   const { id = "", added, resume } = useLocalSearchParams<{ id?: string; added?: string; resume?: string }>();
   const db = useEnglishDatabase();
   const { preferences } = useLearningLanguage();
@@ -99,33 +101,33 @@ export default function EnglishNewWordSetup() {
 
   return <Screen hideHeader compact safeAreaEdges={["top", "bottom"]}>
     <View style={s.heading}>
-      <View style={{ flex: 1, gap: 4 }}><Text accessibilityRole="header" style={[s.title, { color: p.textPrimary }]}>Chọn từ muốn học</Text><Text style={{ color: p.textMuted }}>{name || "Bộ từ tiếng Anh"}</Text></View>
+      <View style={{ flex: 1, gap: 4 }}><Text accessibilityRole="header" style={[s.title, { color: p.textPrimary }]}>{tr("Chọn từ muốn học")}</Text><Text style={{ color: p.textMuted }}>{name || tr("Bộ từ tiếng Anh")}</Text></View>
       <Ionicons name="albums-outline" size={28} color={p.primary} />
     </View>
-    <View style={s.sizes} accessibilityLabel="Số từ muốn học">{ENGLISH_REVIEW_BATCH_SIZES.map(size => <Pressable key={size} accessibilityRole="radio" accessibilityLabel={`${size} từ mỗi lượt`} accessibilityState={{ selected: limit === size, disabled: busy || loading || size < selected.length }} disabled={busy || loading || size < selected.length} onPress={() => { setLimit(size); if (selected.length === size) begin(selected); }} style={[s.size, { backgroundColor: limit === size ? p.primary : p.surface, borderColor: limit === size ? p.primary : p.border, opacity: size < selected.length ? 0.4 : 1 }]}><Text style={{ color: limit === size ? "#fff" : p.textPrimary, fontWeight: "800" }}>{size} từ</Text></Pressable>)}</View>
-    <View style={s.counts}><Text testID="english-selection-count" style={{ color: p.primary, fontWeight: "800" }}>Đã chọn {selected.length}/{goal}</Text><Text style={{ color: p.textMuted }}>{card ? `Thẻ ${index + 1}/${total}` : ""}</Text></View>
-    {known ? <Text accessibilityLiveRegion="polite" style={{ color: p.textSecondary }}>Đã lưu {known} từ ở cấp 1 · sẽ ôn theo lịch</Text> : null}
-    {error ? <View style={[s.alert, { backgroundColor: p.errorLight }]}><Text accessibilityRole="alert" style={{ color: p.error }}>{error}</Text>{!cards.length ? <PrimaryButton variant="secondary" label="Thử lại" onPress={() => setRetry(value => value + 1)} /> : !card && cursor ? <PrimaryButton variant="secondary" label="Tải lại thẻ tiếp theo" onPress={() => void retryMore()} /> : null}</View> : null}
-    {loading || busy && !card ? <View style={s.empty}><ActivityIndicator color={p.primary} /><Text style={{ color: p.textMuted }}>Đang chuẩn bị thẻ…</Text></View> : card ? <>
+    <View style={s.sizes} accessibilityLabel={tr("Số từ muốn học")}>{ENGLISH_REVIEW_BATCH_SIZES.map(size => <Pressable key={size} accessibilityRole="radio" accessibilityLabel={tr("{value1} từ mỗi lượt", { value1: size })} accessibilityState={{ selected: limit === size, disabled: busy || loading || size < selected.length }} disabled={busy || loading || size < selected.length} onPress={() => { setLimit(size); if (selected.length === size) begin(selected); }} style={[s.size, { backgroundColor: limit === size ? p.primary : p.surface, borderColor: limit === size ? p.primary : p.border, opacity: size < selected.length ? 0.4 : 1 }]}><Text style={{ color: limit === size ? "#fff" : p.textPrimary, fontWeight: "800" }}>{tr("{value1} từ", { value1: size })}</Text></Pressable>)}</View>
+    <View style={s.counts}><Text testID="english-selection-count" style={{ color: p.primary, fontWeight: "800" }}>{tr("Đã chọn {value1}/{value2}", { value1: selected.length, value2: goal })}</Text><Text style={{ color: p.textMuted }}>{card ? tr("Thẻ {value1}/{value2}", { value1: index + 1, value2: total }) : ""}</Text></View>
+    {known ? <Text accessibilityLiveRegion="polite" style={{ color: p.textSecondary }}>{tr("Đã lưu {value1} từ ở cấp 1 · sẽ ôn theo lịch", { value1: known })}</Text> : null}
+    {error ? <View style={[s.alert, { backgroundColor: p.errorLight }]}><Text accessibilityRole="alert" style={{ color: p.error }}>{error}</Text>{!cards.length ? <PrimaryButton variant="secondary" label={tr("Thử lại")} onPress={() => setRetry(value => value + 1)} /> : !card && cursor ? <PrimaryButton variant="secondary" label={tr("Tải lại thẻ tiếp theo")} onPress={() => void retryMore()} /> : null}</View> : null}
+    {loading || busy && !card ? <View style={s.empty}><ActivityIndicator color={p.primary} /><Text style={{ color: p.textMuted }}>{tr("Đang chuẩn bị thẻ…")}</Text></View> : card ? <>
       <View testID="english-selection-flashcard" style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
         <Text testID="english-selection-word" accessibilityRole="header" style={[s.word, { color: p.textPrimary }]}>{card.headword}</Text>
-        <Text testID="english-selection-ipa" style={[s.ipa, { color: p.textMuted }]}>{card.ipa || "Chưa có phiên âm"}</Text>
+        <Text testID="english-selection-ipa" style={[s.ipa, { color: p.textMuted }]}>{card.ipa || tr("Chưa có phiên âm")}</Text>
         <Text testID="english-selection-meaning" style={[s.meaning, { color: p.textPrimary }]}>{card.meaning_vi}</Text>
         <EnglishAudioButton text={card.headword} autoPlayKey={card.id} single compact defaultAccent={preferences.englishVariant} />
       </View>
       <View style={s.actions}>
-        <PrimaryButton label="Đã biết" variant="secondary" disabled={busy} onPress={() => void decide(true)} style={s.action} />
-        <PrimaryButton label="Học từ này" disabled={busy} onPress={() => void decide(false)} style={s.action} />
+        <PrimaryButton label={tr("Đã biết")} variant="secondary" disabled={busy} onPress={() => void decide(true)} style={s.action} />
+        <PrimaryButton label={tr("Học từ này")} disabled={busy} onPress={() => void decide(false)} style={s.action} />
       </View>
-      <Text style={[s.note, { color: p.textMuted }]}>Đã biết: lưu cấp 1. Chọn đủ từ muốn học sẽ tự bắt đầu.</Text>
+      <Text style={[s.note, { color: p.textMuted }]}>{tr("Đã biết: lưu cấp 1. Chọn đủ từ muốn học sẽ tự bắt đầu.")}</Text>
     </> : !error ? <View style={s.empty}>
       <Ionicons name="checkmark-circle-outline" size={44} color={p.success} />
-      <Text style={[s.meaning, { color: p.textPrimary }]}>{known ? "Đã xem hết các từ mới" : "Không còn từ mới trong bộ"}</Text>
-      {selected.length ? <PrimaryButton label={`Học ${selected.length} từ đã chọn`} onPress={() => begin(selected)} /> : null}
-      <PrimaryButton variant="secondary" label="Mở bộ từ" onPress={() => router.replace({ pathname: "/english/decks/[id]", params: { id } } as Href)} />
-      <PrimaryButton variant="ghost" label="Thêm từ mới" onPress={() => router.push({ pathname: "/english/bulk", params: { deck: id } } as Href)} />
+      <Text style={[s.meaning, { color: p.textPrimary }]}>{known ? tr("Đã xem hết các từ mới") : tr("Không còn từ mới trong bộ")}</Text>
+      {selected.length ? <PrimaryButton label={tr("Học {value1} từ đã chọn", { value1: selected.length })} onPress={() => begin(selected)} /> : null}
+      <PrimaryButton variant="secondary" label={tr("Mở bộ từ")} onPress={() => router.replace({ pathname: "/english/decks/[id]", params: { id } } as Href)} />
+      <PrimaryButton variant="ghost" label={tr("Thêm từ mới")} onPress={() => router.push({ pathname: "/english/bulk", params: { deck: id } } as Href)} />
     </View> : null}
-    {!card && cursor && !busy && !error ? <PrimaryButton label="Xem thẻ tiếp theo" onPress={() => void retryMore()} /> : null}
+    {!card && cursor && !busy && !error ? <PrimaryButton label={tr("Xem thẻ tiếp theo")} onPress={() => void retryMore()} /> : null}
   </Screen>;
 }
 

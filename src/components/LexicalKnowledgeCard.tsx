@@ -7,10 +7,12 @@ import { PrimaryButton } from './PrimaryButton';
 
 import { themedCard } from '@/constants/design';
 import { listPublishedLexicalKnowledge } from '@/db/lexical-knowledge';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { numericPinyinToMarks } from '@/services/pinyin/pinyin';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export function LexicalKnowledgeCard({ vocabularyId }: { vocabularyId: string }) {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const [knowledge, setKnowledge] = useState<Awaited<ReturnType<typeof listPublishedLexicalKnowledge>> | null>(null);
@@ -26,12 +28,12 @@ export function LexicalKnowledgeCard({ vocabularyId }: { vocabularyId: string })
     return () => { live = false; };
   }, [db, vocabularyId, retry]);
   if (failed) return <View style={[themedCard(theme), { gap: 10 }]}>
-    <Text style={{ color: theme.textMuted }}>Chưa tải được giải thích cách dùng.</Text>
-    <PrimaryButton label="Thử tải cách dùng" variant="ghost" onPress={() => setRetry(value => value + 1)} />
+    <Text style={{ color: theme.textMuted }}>{tr("Chưa tải được giải thích cách dùng.")}</Text>
+    <PrimaryButton label={tr("Thử tải cách dùng")} variant="ghost" onPress={() => setRetry(value => value + 1)} />
   </View>;
   if (!knowledge?.senses.length) return null;
   return <View style={[themedCard(theme), { gap: 18 }]}>
-    <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', color: theme.textPrimary }}>Nghĩa và cụm từ thường dùng</Text>
+    <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', color: theme.textPrimary }}>{tr("Nghĩa và cụm từ thường dùng")}</Text>
     {knowledge.senses.map(sense => <View key={sense.sense_id} style={{ gap: 8 }}>
       <PinyinText value={numericPinyinToMarks(sense.pinyin_numeric)} style={{ fontSize: 18 }} />
       <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '700' }}>{sense.definition_vi}</Text>

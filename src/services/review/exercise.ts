@@ -22,6 +22,7 @@ const definitions: Record<ReviewExerciseType, ReviewExerciseDefinition> = {
 
 const modeToExercise: Record<ReviewMode, ReviewExerciseType> = {
   "meaning-hanzi": "meaning_to_hanzi",
+  "meaning-hanzi-choice": "meaning_to_hanzi",
   "hanzi-meaning": "hanzi_to_meaning",
   "pinyin-hanzi": "pinyin_to_hanzi",
   "hanzi-pinyin": "hanzi_to_pinyin",
@@ -37,11 +38,16 @@ export function exerciseTypeForReviewMode(mode: ReviewMode): ReviewExerciseType 
 }
 
 export function exerciseForReviewMode(mode: ReviewMode): ReviewExerciseDefinition {
+  if (mode === 'meaning-hanzi-choice') return {
+    ...definitions.meaning_to_hanzi, label: 'Nhìn nghĩa · chọn Hán tự',
+    prompt: 'Nhìn nghĩa tiếng Việt rồi chọn Hán tự phù hợp.', requiresHanziInput: false,
+  };
   return definitions[exerciseTypeForReviewMode(mode)];
 }
 
 export const standardReviewModes = [
   "meaning-hanzi",
+  "meaning-hanzi-choice",
   "hanzi-meaning",
   "pinyin-hanzi",
   "audio-hanzi",

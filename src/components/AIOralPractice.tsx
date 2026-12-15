@@ -7,10 +7,12 @@ import { LocalVoiceRecorder } from '@/components/LocalVoiceRecorder';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useModalAnimationType } from '@/hooks/use-reduced-motion';
 import { speakChinese, stopChineseSpeech } from '@/services/audio/chinese-speech';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Rehearse the selected AI sentence using existing local audio, without grading or progress writes. */
 export function AIOralPractice({ text, onClose }: { text: string; onClose: () => void }) {
+  const tr = useTranslate();
   const theme = useTheme(), animationType = useModalAnimationType();
   const [playing, setPlaying] = useState(false), [micBusy, setMicBusy] = useState(false), [message, setMessage] = useState('');
   const generation = useRef(0);
@@ -34,14 +36,14 @@ export function AIOralPractice({ text, onClose }: { text: string; onClose: () =>
   return <Modal visible animationType={animationType} onRequestClose={onClose}>
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
-        <PrimaryButton label="Quay lại câu trả lời AI" variant="ghost" onPress={onClose} />
-        <Text accessibilityRole="header" style={{ color: theme.textPrimary, fontSize: 23, fontWeight: '800' }}>Nghe → nói lại → tự đối chiếu</Text>
+        <PrimaryButton label={tr("Quay lại câu trả lời AI")} variant="ghost" onPress={onClose} />
+        <Text accessibilityRole="header" style={{ color: theme.textPrimary, fontSize: 23, fontWeight: '800' }}>{tr("Nghe → nói lại → tự đối chiếu")}</Text>
         <Text selectable style={{ ...body, color: theme.textPrimary, fontSize: 24, lineHeight: 36 }}>{text}</Text>
-        <Text style={body}>Nghe mẫu chậm, tự nói rồi nghe lại bản ghi để so sánh. Câu do AI gợi ý vẫn cần đối chiếu. Đây là luyện nói, chưa phải đánh giá phát âm hoặc thanh điệu.</Text>
-        <PrimaryButton label={playing ? 'Dừng câu mẫu' : 'Nghe chậm câu đang luyện'} disabled={micBusy} variant="secondary" onPress={() => void play()} />
-        {message ? <Text accessibilityLiveRegion="polite" style={body}>{message}</Text> : null}
+        <Text style={body}>{tr("Nghe mẫu chậm, tự nói rồi nghe lại bản ghi để so sánh. Câu do AI gợi ý vẫn cần đối chiếu. Đây là luyện nói, chưa phải đánh giá phát âm hoặc thanh điệu.")}</Text>
+        <PrimaryButton label={playing ? tr("Dừng câu mẫu") : tr("Nghe chậm câu đang luyện")} disabled={micBusy} variant="secondary" onPress={() => void play()} />
+        {message ? <Text accessibilityLiveRegion="polite" style={body}>{tr(message)}</Text> : null}
         <LocalVoiceRecorder playbackBlocked={playing} recordingBlocked={playing} onRecordingChange={setMicBusy} />
-        <Text style={body}>Không gọi thêm AI, không gửi bản ghi hoặc ghi kết quả vào tiến độ học.</Text>
+        <Text style={body}>{tr("Không gọi thêm AI, không gửi bản ghi hoặc ghi kết quả vào tiến độ học.")}</Text>
       </ScrollView>
     </SafeAreaView>
   </Modal>;

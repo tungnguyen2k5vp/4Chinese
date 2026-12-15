@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { ReviewSchedule } from "./review-schedule";
 import {
   applyReview,
   formatDueInterval,
@@ -182,5 +183,45 @@ describe("level spaced repetition", () => {
     expect(formatDueInterval("2026-01-01T00:30:00.000Z", now)).toBe("30 phút");
     expect(formatDueInterval("2026-01-02T00:00:00.000Z", now)).toBe("1.440 phút (≈ 1 ngày)");
     expect(formatDueInterval("2025-12-31T23:59:00.000Z", now)).toBe("Đến hạn ôn");
+  });
+});
+
+describe("custom review intervals", () => {
+  const schedule: ReviewSchedule = { intervalMinutes: [6, 10, 20, 25, 30, 40, 50, 60, 70, 80] };
+  const dueIn = (minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString();
+
+  it("applies level 1 to initial learning, the hint floor, and forgotten retries", () => {
+    expect(initialLearningSchedule(now, schedule).nextReviewAt).toBe(dueIn(6));
+    const hinted = applyReview(base, { correct: true, usedHint: true, responseTimeMs: 4_000 }, now, schedule);
+    expect(hinted.nextReviewAt).toBe(dueIn(6));
+    const failed = applyReview({ ...base, memoryLevel: 6, deepMemoryStage: 3 },
+      { correct: false, responseTimeMs: 8_000 }, now, schedule);
+    expect([failed.memoryLevel, failed.deepMemoryStage, failed.difficult, failed.nextReviewAt]).toEqual([4, 0, true, dueIn(6)]);
+    expect(applyReview(base, { correct: false, responseTimeMs: 8_000 }, now).nextReviewAt).toBe(dueIn(30));
+  });
+
+  it("raises the hint and retry floor when level 1 is longer than 30 minutes", () => {
+    const longer: ReviewSchedule = { intervalMinutes: [45, 60, 90, 120, 150, 180, 210, 240, 270, 300] };
+    const progress = { ...base, memoryLevel: 2, reviewCount: 10, correctCount: 10 };
+    const hinted = applyReview(progress, { correct: true, hintUsed: true, responseTimeMs: 8_000 }, now, longer);
+    expect(hinted.nextReviewAt).toBe(dueIn(45));
+    const retry = applyReview(progress, { correct: false, responseTimeMs: 8_000 }, now, longer);
+    expect([retry.difficult, retry.nextReviewAt]).toEqual([false, dueIn(45)]);
+  });
+
+  it("keeps hint, hard, fast-answer, and easy behavior on configured intervals", () => {
+    const progress = { ...base, memoryLevel: 3 };
+    expect(applyReview(progress, { correct: true, usedHint: true, responseTimeMs: 4_000 }, now, schedule).nextReviewAt).toBe(dueIn(10));
+    expect(applyReview(progress, { correct: true, rating: "hard", responseTimeMs: 8_000 }, now, schedule).nextReviewAt).toBe(dueIn(20));
+    expect(applyReview(base, { correct: true, rating: "easy", responseTimeMs: 4_000 }, now, schedule).nextReviewAt).toBe(dueIn(13.8));
+  });
+
+  it("uses level 6 and every deep stage through the final stage cap", () => {
+    let progress = { ...base, memoryLevel: 5 };
+    for (const [stage, interval] of [[0, 40], [1, 50], [2, 60], [3, 70], [4, 80], [4, 80]] as const) {
+      const result = applyReview(progress, { correct: true, responseTimeMs: 8_000 }, now, schedule);
+      expect([result.memoryLevel, result.deepMemoryStage, result.nextReviewAt]).toEqual([6, stage, dueIn(interval)]);
+      progress = result;
+    }
   });
 });

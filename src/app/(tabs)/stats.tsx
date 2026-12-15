@@ -17,6 +17,7 @@ import { designColors, radius, spacing, themedCard } from "@/constants/design";
 import { getGamificationSummary, type GamificationSummary } from '@/db/gamification';
 import { getKnowledgeMap, type KnowledgeSkill } from '@/db/knowledge-map';
 import { getDailyActivity, getDashboardStats, getHskProgress, getSettings, listRecentReviewSkillAttempts } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { EnglishAvailability } from "@/services/languages/LanguageRuntime";
 import { buildSkillMastery, skillLabel } from "@/services/review/skill-mastery";
@@ -43,6 +44,7 @@ export default function StatsScreen() {
 }
 
 function ChineseStatsScreen() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -100,55 +102,55 @@ function ChineseStatsScreen() {
   const meaningfulHsk = hsk.filter((row) => row.learned > 0);
   return (
     // The tab bar owns the bottom system inset. Do not reserve it again here.
-    <Screen title="Thống kê" subtitle="Nhìn lại tiến bộ · chọn bước tiếp theo" safeAreaEdges={["top"]}>
-      {loadError ? <View accessibilityRole="alert" style={styles.errorBanner}><Text style={styles.errorTitle}>Chưa tải được thống kê</Text><Text style={styles.note}>Dữ liệu trên máy không bị thay đổi. Hãy thử đọc lại.</Text><MotionPressable haptic accessibilityLabel="Thử tải lại thống kê" style={styles.retry} onPress={() => setReload((value) => value + 1)}><Text style={styles.retryText}>THỬ LẠI</Text></MotionPressable></View> : null}
-      {!stats && !loadError ? <ActivityIndicator accessibilityLabel="Đang tải thống kê" color={theme.primary} /> : null}
+    <Screen title={tr("Thống kê")} subtitle={tr("Nhìn lại tiến bộ · chọn bước tiếp theo")} safeAreaEdges={["top"]}>
+      {loadError ? <View accessibilityRole="alert" style={styles.errorBanner}><Text style={styles.errorTitle}>{tr("Chưa tải được thống kê")}</Text><Text style={styles.note}>{tr("Dữ liệu trên máy không bị thay đổi. Hãy thử đọc lại.")}</Text><MotionPressable haptic accessibilityLabel={tr("Thử tải lại thống kê")} style={styles.retry} onPress={() => setReload((value) => value + 1)}><Text style={styles.retryText}>{tr("THỬ LẠI")}</Text></MotionPressable></View> : null}
+      {!stats && !loadError ? <ActivityIndicator accessibilityLabel={tr("Đang tải thống kê")} color={theme.primary} /> : null}
       {stats && !hasPersonalData ? <View style={[themedCard(theme), styles.emptyProgress]}>
         <LearningLandscape scene="stats" height={92} />
-        <Text style={styles.eyebrow}>BẮT ĐẦU NHẸ NHÀNG</Text>
-        <Text style={styles.insightTitle}>Chưa có dữ liệu học để tổng kết</Text>
-        <Text style={styles.insightCopy}>Hoàn thành một phiên học hoặc ôn tập để xem từ vựng đã học, thời gian, độ chính xác và kỹ năng của bạn. Dữ liệu HSK có sẵn chưa được tính là tiến độ cá nhân.</Text>
-        <PrimaryButton label="Bắt đầu phiên học 5 phút" onPress={() => router.push({ pathname: '/daily', params: { minutes: '5' } } as Href)} />
+        <Text style={styles.eyebrow}>{tr("BẮT ĐẦU NHẸ NHÀNG")}</Text>
+        <Text style={styles.insightTitle}>{tr("Chưa có dữ liệu học để tổng kết")}</Text>
+        <Text style={styles.insightCopy}>{tr("Hoàn thành một phiên học hoặc ôn tập để xem từ vựng đã học, thời gian, độ chính xác và kỹ năng của bạn. Dữ liệu HSK có sẵn chưa được tính là tiến độ cá nhân.")}</Text>
+        <PrimaryButton label={tr("Bắt đầu phiên học 5 phút")} onPress={() => router.push({ pathname: '/daily', params: { minutes: '5' } } as Href)} />
       </View> : null}
       {stats && hasPersonalData ? <>
       <View style={[themedCard(theme), styles.focusCard]}>
-        <View style={styles.focusTop}><View style={{ flex: 1 }}><Text style={styles.eyebrow}>HÔM NAY</Text><Text style={styles.studyValue}>{studyMinutes}<Text style={styles.metricLabel}> / {studyGoal} phút</Text></Text></View><View style={styles.focusBadge}><Ionicons name={studyProgress >= 1 ? 'checkmark' : 'time-outline'} size={19} color={theme.primaryText} /><Text style={styles.focusBadgeText}>{Math.round(studyProgress * 100)}%</Text></View></View>
-        <AnimatedProgressBar progress={studyProgress} color={theme.primary} trackColor={theme.border} height={9} accessibilityLabel={`Học hôm nay ${studyMinutes} trên ${studyGoal} phút`} />
-        <View style={styles.todayStrip}><Text style={styles.noteNoMargin}>{stats.reviewedToday} lượt ôn · {stats.newToday} từ mới</Text><Text style={styles.eyebrow}>{stats.reviewedToday > 0 ? `${accuracy}% đúng` : 'Chưa ôn hôm nay'}</Text></View>
-        <PrimaryButton label={stats.due > 0 ? `Ôn ${stats.due} từ đến hạn` : 'Học tiếp hôm nay'} onPress={() => router.push((stats.due > 0 ? '/review' : '/daily') as Href)} />
+        <View style={styles.focusTop}><View style={{ flex: 1 }}><Text style={styles.eyebrow}>{tr("HÔM NAY")}</Text><Text style={styles.studyValue}>{studyMinutes}<Text style={styles.metricLabel}>{tr("/ {value1} phút", { value1: studyGoal })}</Text></Text></View><View style={styles.focusBadge}><Ionicons name={studyProgress >= 1 ? 'checkmark' : 'time-outline'} size={19} color={theme.primaryText} /><Text style={styles.focusBadgeText}>{Math.round(studyProgress * 100)}%</Text></View></View>
+        <AnimatedProgressBar progress={studyProgress} color={theme.primary} trackColor={theme.border} height={9} accessibilityLabel={tr("Học hôm nay {value1} trên {value2} phút", { value1: studyMinutes, value2: studyGoal })} />
+        <View style={styles.todayStrip}><Text style={styles.noteNoMargin}>{tr("{value1} lượt ôn · {value2} từ mới", { value1: stats.reviewedToday, value2: stats.newToday })}</Text><Text style={styles.eyebrow}>{stats.reviewedToday > 0 ? tr("{value1}% đúng", { value1: accuracy }) : tr("Chưa ôn hôm nay")}</Text></View>
+        <PrimaryButton label={stats.due > 0 ? tr("Ôn {value1} từ đến hạn", { value1: stats.due }) : tr("Học tiếp hôm nay")} onPress={() => router.push((stats.due > 0 ? '/review' : '/daily') as Href)} />
       </View>
       {xp ? <XpJourneyCard totalXp={xp.totalXp} todayXp={xp.todayXp} onPress={() => router.push('/achievements' as Href)} /> : null}
-      {xpError ? <PrimaryButton variant="ghost" label="Chưa tải được XP · thử lại" onPress={() => setReload(value => value + 1)} /> : null}
-      <Text style={styles.section}>Kho từ của bạn</Text>
+      {xpError ? <PrimaryButton variant="ghost" label={tr("Chưa tải được XP · thử lại")} onPress={() => setReload(value => value + 1)} /> : null}
+      <Text style={styles.section}>{tr("Kho từ của bạn")}</Text>
       {metricsToShow.length ? <View style={styles.grid}>
         {metricsToShow.map((metric) => {
           const action = metricActions[metric.label]!;
-          return <MotionPressable haptic key={metric.label} accessibilityLabel={`${metric.label}: ${metric.value} ${metric.unit}. Xem chi tiết`} style={styles.metric}
+          return <MotionPressable haptic key={metric.label} accessibilityLabel={tr("{value1}: {value2} {value3}. Xem chi tiết", { value1: metric.label, value2: metric.value, value3: metric.unit })} style={styles.metric}
             onPress={() => router.push(action.filter ? { pathname: '/stats/words', params: { filter: action.filter } } as Href : action.route!)}>
             <View style={styles.metricTop}><View style={styles.metricIcon}><Ionicons name={action.icon} size={22} color={theme.primaryText} /></View><Ionicons name="chevron-forward" size={16} color={theme.textMuted} /></View>
-            <Text style={styles.metricValue}>{metric.value}<Text style={styles.metricLabel}> {metric.unit}</Text></Text>
-            <Text style={styles.metricLabel}>{metric.label}</Text>
+            <Text style={styles.metricValue}>{metric.value}<Text style={styles.metricLabel}> {tr(metric.unit)}</Text></Text>
+            <Text style={styles.metricLabel}>{tr(metric.label)}</Text>
           </MotionPressable>;
         })}
       </View> : null}
       {visibleMetrics.length > 6 ? <PrimaryButton
         variant="ghost"
-        label={showAllMetrics ? "Thu gọn chỉ số" : `Xem thêm ${visibleMetrics.length - 6} chỉ số`}
+        label={showAllMetrics ? tr("Thu gọn chỉ số") : tr("Xem thêm {value1} chỉ số", { value1: visibleMetrics.length - 6 })}
         onPress={() => setShowAllMetrics((value) => !value)}
       /> : null}
 
       {stats.mastery.some((value) => value > 0) ? <View style={themedCard(theme)}>
-        <View style={styles.metricTop}><Ionicons name="bar-chart-outline" size={21} color={theme.primaryText} /><Text style={styles.section}>Mức nhớ từ vựng</Text></View>
+        <View style={styles.metricTop}><Ionicons name="bar-chart-outline" size={21} color={theme.primaryText} /><Text style={styles.section}>{tr("Mức nhớ từ vựng")}</Text></View>
         <MasteryChart values={stats.mastery} />
       </View> : null}
 
       {hasSkillHistory ? <View style={themedCard(theme)}>
-        <Text style={styles.section}>Kỹ năng gần đây</Text>
-        <Text style={styles.note}>Dựa trên các lượt ôn mới, không thay đổi lịch SRS.</Text>
+        <Text style={styles.section}>{tr("Kỹ năng gần đây")}</Text>
+        <Text style={styles.note}>{tr("Dựa trên các lượt ôn mới, không thay đổi lịch SRS.")}</Text>
         <View style={styles.skillList}>
           {skillMastery.filter((metric) => metric.attempts > 0).map((metric) => (
             <View key={metric.skill} style={styles.skillRow}>
-              <View style={styles.skillCopy}><Text style={styles.skillLabel}>{skillLabel(metric.skill)}</Text><Text style={[styles.skillValue, metric.status === "weak" && styles.skillWeak]}>{metric.accuracy === null ? "Chưa đủ dữ liệu" : `${metric.accuracy}% · ${metric.attempts} lượt`}</Text></View>
+              <View style={styles.skillCopy}><Text style={styles.skillLabel}>{skillLabel(metric.skill)}</Text><Text style={[styles.skillValue, metric.status === "weak" && styles.skillWeak]}>{metric.accuracy === null ? tr("Chưa đủ dữ liệu") : tr("{value1}% · {value2} lượt", { value1: metric.accuracy, value2: metric.attempts })}</Text></View>
               <View style={styles.skillTrack}><View style={[styles.skillFill, { width: `${metric.accuracy ?? 0}%`, backgroundColor: metric.status === "weak" ? theme.error : theme.success }]} /></View>
             </View>
           ))}
@@ -156,17 +158,17 @@ function ChineseStatsScreen() {
       </View> : null}
 
       {hasKnowledgeData ? <View style={themedCard(theme)}>
-        <Disclosure title="Chi tiết chỉ số kỹ năng">
-        <Text style={styles.note}>Chỉ tính nội dung có dữ liệu luyện. Điểm từ vựng là chỉ số theo dõi 0–100; ngữ pháp là tỷ lệ đúng.</Text>
+        <Disclosure title={tr("Chi tiết chỉ số kỹ năng")}>
+        <Text style={styles.note}>{tr("Chỉ tính nội dung có dữ liệu luyện. Điểm từ vựng là chỉ số theo dõi 0–100; ngữ pháp là tỷ lệ đúng.")}</Text>
         <View style={styles.skillList}>{knowledgeMap.filter((metric) => metric.score !== null).map((metric) => <View key={metric.skill} style={styles.skillRow}>
-          <Text style={styles.skillLabel}>{metric.label}</Text>
-          <Text style={styles.skillValue}>{metric.score === null ? 'Chưa có dữ liệu' : `${metric.score}${metric.skill === 'GRAMMAR' ? '%' : '/100'} · ${metric.wordCount} ${metric.skill === 'GRAMMAR' ? 'cấu trúc' : 'từ'}`}</Text>
+          <Text style={styles.skillLabel}>{tr(metric.label)}</Text>
+          <Text style={styles.skillValue}>{metric.score === null ? tr("Chưa có dữ liệu") : tr("{value1}{value2} · {value3} {value4}", { value1: metric.score, value2: metric.skill === 'GRAMMAR' ? '%' : '/100', value3: metric.wordCount, value4: metric.skill === 'GRAMMAR' ? tr("cấu trúc") : tr("từ") })}</Text>
         </View>)}</View>
         </Disclosure>
       </View> : null}
 
       {meaningfulHsk.length ? <View style={themedCard(theme)}>
-        <Text style={styles.section}>Tiến độ HSK</Text>
+        <Text style={styles.section}>{tr("Tiến độ HSK")}</Text>
         <View style={styles.hskList}>
           {meaningfulHsk.map((row) => {
             const progress = row.total ? row.learned / row.total : 0;
@@ -184,15 +186,15 @@ function ChineseStatsScreen() {
       </View> : null}
 
       {activeDays > 0 ? <View style={themedCard(theme)}>
-        <View style={styles.calendarTop}><View style={{ flex: 1, minWidth: 110 }}><Text style={styles.section}>Nhịp học gần đây</Text><Text style={styles.noteNoMargin}>{activeDays}/{heatmapDays} ngày có hoạt động</Text></View><View style={styles.periods}>{([7, 14, 28] as const).map((days) => <MotionPressable key={days} haptic accessibilityLabel={`Xem ${days} ngày`} onPress={() => setHeatmapDays(days)} style={[styles.period, heatmapDays === days && styles.periodActive]}><Text style={[styles.periodText, heatmapDays === days && styles.periodTextActive]}>{days}N</Text></MotionPressable>)}</View></View>
+        <View style={styles.calendarTop}><View style={{ flex: 1, minWidth: 110 }}><Text style={styles.section}>{tr("Nhịp học gần đây")}</Text><Text style={styles.noteNoMargin}>{tr("{value1}/{value2} ngày có hoạt động", { value1: activeDays, value2: heatmapDays })}</Text></View><View style={styles.periods}>{([7, 14, 28] as const).map((days) => <MotionPressable key={days} haptic accessibilityLabel={tr("Xem {value1} ngày", { value1: days })} onPress={() => setHeatmapDays(days)} style={[styles.period, heatmapDays === days && styles.periodActive]}><Text style={[styles.periodText, heatmapDays === days && styles.periodTextActive]}>{days}N</Text></MotionPressable>)}</View></View>
         <View style={styles.heatmap}>
-          {visibleHeatmap.map((day) => (<View key={day.date} accessible accessibilityLabel={`${day.date}: ${day.activity} lượt học`} style={[styles.cell, { opacity: [0.12, 0.32, 0.52, 0.74, 1][day.level] }]} />))}
+          {visibleHeatmap.map((day) => (<View key={day.date} accessible accessibilityLabel={tr("{value1}: {value2} lượt học", { value1: day.date, value2: day.activity })} style={[styles.cell, { opacity: [0.12, 0.32, 0.52, 0.74, 1][day.level] }]} />))}
         </View>
-        <Text style={styles.note}>Màu đậm hơn nghĩa là có nhiều lượt học và ôn được hoàn tất hơn.</Text>
+        <Text style={styles.note}>{tr("Màu đậm hơn nghĩa là có nhiều lượt học và ôn được hoàn tất hơn.")}</Text>
       </View> : null}
-      <View testID="stats-last-section"><Disclosure title="Các chỉ số được tính như thế nào?">
-        <Text style={styles.note}>Thời gian chỉ tính trên màn hình học và ôn. Độ chính xác dựa trên lượt ôn hôm nay. Nhớ sâu là cấp SRS 6, không phải tất cả từ đã học.</Text>
-        <Text style={styles.note}>Chuỗi tại đây đếm ngày học từ mới hoặc ôn từ. Thành tích tính cả luyện kỹ năng, đọc và học ít nhất một phút nên hai chuỗi có thể khác nhau. Đề cương HSK là danh sách tham chiếu, tách biệt kho đang học.</Text>
+      <View testID="stats-last-section"><Disclosure title={tr("Các chỉ số được tính như thế nào?")}>
+        <Text style={styles.note}>{tr("Thời gian chỉ tính trên màn hình học và ôn. Độ chính xác dựa trên lượt ôn hôm nay. Nhớ sâu là cấp SRS 6, không phải tất cả từ đã học.")}</Text>
+        <Text style={styles.note}>{tr("Chuỗi tại đây đếm ngày học từ mới hoặc ôn từ. Thành tích tính cả luyện kỹ năng, đọc và học ít nhất một phút nên hai chuỗi có thể khác nhau. Đề cương HSK là danh sách tham chiếu, tách biệt kho đang học.")}</Text>
       </Disclosure></View>
       </> : null}
     </Screen>

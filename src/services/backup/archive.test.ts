@@ -1,4 +1,4 @@
-import { strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { checksumBytes, createBackupArchive, parseBackupArchive } from './archive';
@@ -34,6 +34,23 @@ describe('Backup 2.0 ZIP archive', () => {
   it('refuses traversal paths and untrusted entries', () => {
     const zip = zipSync({ '../evil.txt': strToU8('bad'), 'data.json': strToU8('{}') });
     expect(() => parseBackupArchive(zip)).toThrow('đường dẫn không hợp lệ');
+  });
+
+  it.each(['metadata.json', 'version.json'])('reports missing metadata in %s as an invalid backup', (name) => {
+    const contents = unzipSync(createBackupArchive(backupWithImage(), [
+      { wordId: 'word-1', path: 'images/word-1.jpg', mimeType: 'image/jpeg', bytes: Uint8Array.of(1) },
+    ]));
+    contents[name] = strToU8('null');
+    expect(() => parseBackupArchive(zipSync(contents))).toThrow('INVALID_BACKUP_ARCHIVE: Metadata không hợp lệ.');
+  });
+
+  it('reports a missing image manifest entry as an invalid backup', () => {
+    const contents = unzipSync(createBackupArchive(backupWithImage(), [
+      { wordId: 'word-1', path: 'images/word-1.jpg', mimeType: 'image/jpeg', bytes: Uint8Array.of(1) },
+    ]));
+    const metadata = JSON.parse(strFromU8(contents['metadata.json']!));
+    contents['metadata.json'] = strToU8(JSON.stringify({ ...metadata, images: [null] }));
+    expect(() => parseBackupArchive(zipSync(contents))).toThrow('INVALID_BACKUP_ARCHIVE: Metadata ảnh không hợp lệ.');
   });
 
   it('refuses an image whose checksum does not match the manifest', () => {

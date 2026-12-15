@@ -11,6 +11,7 @@ import { LearningLandscape, type LandscapeMood } from "@/components/visual/Learn
 import type { SceneName } from "@/components/visual/scene-registry";
 import { radius, spacing } from "@/constants/design";
 import type { ToolGroup } from "@/services/app/tool-hubs";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 function toolIcon(id: string): keyof typeof Ionicons.glyphMap {
@@ -50,6 +51,7 @@ export function ToolHub({
   groups: readonly ToolGroup[];
   scene?: SceneName;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const mood: LandscapeMood = title === "Thư viện" ? "reading" : "progress";
   const styles = StyleSheet.create({
@@ -73,23 +75,23 @@ export function ToolHub({
     tileArrow: { position: "absolute", right: spacing.md, top: spacing.md },
   });
   return (
-    <Screen title={title} subtitle={subtitle} hideHeader>
+    <Screen title={tr(title)} subtitle={tr(subtitle)} hideHeader>
       <View style={styles.hero}>
-        <View style={styles.heroArt}>{scene === 'practice' ? <View style={{ height: 132 }}><PracticeArt scene="cafe" /></View> : <LearningLandscape mood={mood} scene={scene ?? (title === "Thư viện" ? "read" : "learn")} height={64} />}<Text style={styles.heroLabel}>{title === "Thư viện" ? "GÓC ĐỌC VÀ KHÁM PHÁ" : "CHẠM VÀO THẾ GIỚI TIẾNG TRUNG"}</Text></View>
+        <View style={styles.heroArt}>{scene === 'practice' ? <View style={{ height: 132 }}><PracticeArt scene="cafe" /></View> : <LearningLandscape mood={mood} scene={scene ?? (title === "Thư viện" ? "read" : "learn")} height={64} />}<Text style={styles.heroLabel}>{title === "Thư viện" ? tr("GÓC ĐỌC VÀ KHÁM PHÁ") : tr("CHẠM VÀO THẾ GIỚI TIẾNG TRUNG")}</Text></View>
         <View style={[styles.heroBody, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12 }]}>
-          <View style={{ flex: 1, minWidth: 140, gap: 4 }}><Text style={styles.heroKicker}>{title === "Thư viện" ? "KHÔNG GIAN KHÁM PHÁ" : "PHÒNG LUYỆN TẬP"}</Text><Text style={styles.heroTitle}>{title === "Thư viện" ? "Đọc sâu, nghe kỹ, lưu điều hay" : "Chọn đúng kỹ năng cho hôm nay"}</Text><Text style={styles.heroCopy}>{title === "Thư viện" ? "Từ truyện ngắn đến nội dung cá nhân, mọi thứ bạn đọc đều ở trong tầm tay." : "Mỗi công cụ là một cách khám phá. Cùng nghe, nói, đọc và viết nhé!"}</Text></View>
+          <View style={{ flex: 1, minWidth: 140, gap: 4 }}><Text style={styles.heroKicker}>{title === "Thư viện" ? tr("KHÔNG GIAN KHÁM PHÁ") : tr("PHÒNG LUYỆN TẬP")}</Text><Text style={styles.heroTitle}>{title === "Thư viện" ? tr("Đọc sâu, nghe kỹ, lưu điều hay") : tr("Chọn đúng kỹ năng cho hôm nay")}</Text><Text style={styles.heroCopy}>{title === "Thư viện" ? tr("Từ truyện ngắn đến nội dung cá nhân, mọi thứ bạn đọc đều ở trong tầm tay.") : tr("Mỗi công cụ là một cách khám phá. Cùng nghe, nói, đọc và viết nhé!")}</Text></View>
           {scene !== 'practice' ? <LearningGuide mood={title === 'Thư viện' ? 'reading' : 'curious'} size={104} active={false} /> : null}
         </View>
       </View>
       {groups.map((group, groupIndex) => (
         <StudyTransition key={group.title} turnKey={group.title} effect="reveal" animateOnMount={groupIndex < 3} delayMs={groupIndex * 60} style={styles.group}>
-          <View style={styles.groupHead}><Text accessibilityRole="header" style={styles.groupTitle}>{group.title}</Text><Text style={styles.groupCount}>{String(groupIndex + 1).padStart(2, "0")} / {String(groups.length).padStart(2, "0")}</Text></View>
+          <View style={styles.groupHead}><Text accessibilityRole="header" style={styles.groupTitle}>{tr(group.title)}</Text><Text style={styles.groupCount}>{String(groupIndex + 1).padStart(2, "0")} / {String(groups.length).padStart(2, "0")}</Text></View>
           <View style={styles.grid}>
             {group.tools.map((tool) => {
               const tone = toolTone(tool.id, theme);
-              return <MotionPressable key={tool.id} haptic pressedScale={0.96} accessibilityLabel={`${tool.title}. ${tool.description}`} onPress={() => router.push(tool.href as unknown as Href)} style={[styles.tile, { backgroundColor: tone.soft }]}>
+              return <MotionPressable key={tool.id} haptic pressedScale={0.96} accessibilityLabel={`${tr(tool.title)}. ${tr(tool.description)}`} onPress={() => router.push(tool.href as unknown as Href)} style={[styles.tile, { backgroundColor: tone.soft }]}>
                 <View style={[styles.tileIcon, { backgroundColor: theme.surface }]}><Ionicons name={toolIcon(tool.id)} size={21} color={tone.color} /></View>
-                <View style={styles.tileBottom}><Text style={styles.tileTitle}>{tool.title}</Text><Text style={styles.tileDescription}>{tool.description}</Text></View>
+                <View style={styles.tileBottom}><Text style={styles.tileTitle}>{tr(tool.title)}</Text><Text style={styles.tileDescription}>{tr(tool.description)}</Text></View>
                 <Ionicons name="arrow-forward" size={15} color={tone.color} style={styles.tileArrow} />
               </MotionPressable>;
             })}

@@ -12,6 +12,7 @@ import { readEnglishCard } from "@/db/english/card-editor";
 import { addEnglishDictionaryCard, listEnglishDecks, type EnglishCard } from "@/db/english/learner";
 import { englishMemoryLevel } from "@/db/english/personal-vocabulary";
 import { lookupSkypedia, rankEnglishDictionaryCandidates, type SkypediaMeaning } from "@/db/english/skypedia";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { englishLocalId } from "@/services/languages/ids";
 import { getSkypediaDictionary } from "@/services/languages/skypedia-runtime";
@@ -19,6 +20,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
 export default function EnglishWordDetail() {
+  const tr = useTranslate();
   const params = useLocalSearchParams<{ word?: string; cardId?: string }>();
   const db = useEnglishDatabase();
   const theme = useTheme();
@@ -100,45 +102,45 @@ export default function EnglishWordDetail() {
 
   return <Screen hideHeader compact avoidKeyboard>
     <EnglishWritingAIEntry />
-    {loading ? <View style={s.loading}><ActivityIndicator color={p.primary} /><Text style={{ color: p.textMuted }}>Đang mở từ…</Text></View> : null}
-    {error ? <View style={[s.alert, { backgroundColor: p.errorLight }]}><Text accessibilityRole="alert" style={{ color: p.error }}>{error}</Text><PrimaryButton variant="secondary" label="Thử tải lại" onPress={load} /></View> : null}
+    {loading ? <View style={s.loading}><ActivityIndicator color={p.primary} /><Text style={{ color: p.textMuted }}>{tr("Đang mở từ…")}</Text></View> : null}
+    {error ? <View style={[s.alert, { backgroundColor: p.errorLight }]}><Text accessibilityRole="alert" style={{ color: p.error }}>{error}</Text><PrimaryButton variant="secondary" label={tr("Thử tải lại")} onPress={load} /></View> : null}
     {!loading && word ? <>
       <View testID="english-word-detail-header" style={[s.card, box]}>
-        <View style={s.titleRow}><Text accessibilityRole="header" style={[s.headword, { color: p.textPrimary }]}>{word}</Text>{card ? <Pressable accessibilityRole="button" accessibilityLabel="Sửa từ đã lưu" onPress={() => router.push({ pathname: "/english/card-edit", params: { id: card.id } } as Href)} style={[s.editButton, { backgroundColor: p.surfaceSubtle }]}><Ionicons name="create-outline" size={21} color={p.primary} /><Text style={{ color: p.primary, fontWeight: "700" }}>Sửa</Text></Pressable> : null}</View>
+        <View style={s.titleRow}><Text accessibilityRole="header" style={[s.headword, { color: p.textPrimary }]}>{word}</Text>{card ? <Pressable accessibilityRole="button" accessibilityLabel={tr("Sửa từ đã lưu")} onPress={() => router.push({ pathname: "/english/card-edit", params: { id: card.id } } as Href)} style={[s.editButton, { backgroundColor: p.surfaceSubtle }]}><Ionicons name="create-outline" size={21} color={p.primary} /><Text style={{ color: p.primary, fontWeight: "700" }}>{tr("Sửa")}</Text></Pressable> : null}</View>
         {ipa || pos ? <Text style={[s.meta, { color: p.textMuted }]}>{[ipa, pos].filter(Boolean).join(" · ")}</Text> : null}
         <EnglishAudioButton text={word} compact />
         <View testID="english-word-detail-meaning" style={{ gap: 8 }}>
-          {displayMeaning ? <Text style={[s.meaning, { color: p.textPrimary }]}>{displayMeaning}</Text> : <Text style={{ color: p.textSecondary }}>Chọn nghĩa bạn muốn học.</Text>}
-          {card && !adding ? <View style={s.statusRow}><Ionicons name={card.suspended ? "pause-circle-outline" : card.status === "NEW" ? "sparkles-outline" : "time-outline"} size={18} color={p.primary} /><Text style={{ color: p.textSecondary }}>{card.suspended ? "Đã bỏ qua" : card.status === "NEW" ? "Chưa học" : JSON.parse(card.progress_json).isKnown ? "Đã biết" : `Mức nhớ ${englishMemoryLevel(card)}/6`}</Text></View> : null}
-          {card?.next_review_at && !card.suspended && !adding ? <Text style={{ color: due ? p.primary : p.textMuted, lineHeight: 22 }}>{due ? "Đã đến giờ ôn" : `Ôn tiếp: ${new Date(card.next_review_at).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}`}</Text> : null}
+          {displayMeaning ? <Text style={[s.meaning, { color: p.textPrimary }]}>{displayMeaning}</Text> : <Text style={{ color: p.textSecondary }}>{tr("Chọn nghĩa bạn muốn học.")}</Text>}
+          {card && !adding ? <View style={s.statusRow}><Ionicons name={card.suspended ? "pause-circle-outline" : card.status === "NEW" ? "sparkles-outline" : "time-outline"} size={18} color={p.primary} /><Text style={{ color: p.textSecondary }}>{card.suspended ? tr("Đã bỏ qua") : card.status === "NEW" ? tr("Chưa học") : JSON.parse(card.progress_json).isKnown ? tr("Đã biết") : tr("Mức nhớ {value1}/6", { value1: englishMemoryLevel(card) })}</Text></View> : null}
+          {card?.next_review_at && !card.suspended && !adding ? <Text style={{ color: due ? p.primary : p.textMuted, lineHeight: 22 }}>{due ? tr("Đã đến giờ ôn") : tr("Ôn tiếp: {value1}", { value1: new Date(card.next_review_at).toLocaleString(getIntlLocale(), { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) })}</Text> : null}
         </View>
-        {!adding && card ? <PrimaryButton label={canLearn ? "Học ngay" : canReview ? "Ôn bộ từ" : "Mở bộ từ"} onPress={canLearn ? goLearn : () => router.push({ pathname: canReview ? "/english/review" : "/english/decks/[id]", params: canReview ? { deckId: card.deck_id } : { id: card.deck_id } } as Href)} /> : null}
+        {!adding && card ? <PrimaryButton label={canLearn ? tr("Học ngay") : canReview ? tr("Ôn bộ từ") : tr("Mở bộ từ")} onPress={canLearn ? goLearn : () => router.push({ pathname: canReview ? "/english/review" : "/english/decks/[id]", params: canReview ? { deckId: card.deck_id } : { id: card.deck_id } } as Href)} /> : null}
       </View>
 
-      {candidates.length > 1 || !selected && candidates.length ? <Pressable testID="english-word-detail-meaning-heading" accessibilityRole="button" onPress={() => setPickerVisible(true)} style={[s.actionRow, box]}><Ionicons name="list-outline" size={23} color={p.primary} /><Text style={{ flex: 1, color: p.textPrimary, fontWeight: "700" }}>{card ? "Xem nghĩa khác" : selected ? "Đổi nghĩa" : `Chọn nghĩa (${candidates.length})`}</Text><Ionicons name="chevron-forward" size={20} color={p.textMuted} /></Pressable> : null}
+      {candidates.length > 1 || !selected && candidates.length ? <Pressable testID="english-word-detail-meaning-heading" accessibilityRole="button" onPress={() => setPickerVisible(true)} style={[s.actionRow, box]}><Ionicons name="list-outline" size={23} color={p.primary} /><Text style={{ flex: 1, color: p.textPrimary, fontWeight: "700" }}>{card ? tr("Xem nghĩa khác") : selected ? tr("Đổi nghĩa") : tr("Chọn nghĩa ({value1})", { value1: candidates.length })}</Text><Ionicons name="chevron-forward" size={20} color={p.textMuted} /></Pressable> : null}
 
       {adding && selected ? <View style={[s.card, box]}>
-        <View style={s.titleRow}><Text style={[s.section, { color: p.textPrimary }]}>Lưu vào bộ từ</Text><Pressable accessibilityRole="button" accessibilityLabel="Chỉnh nghĩa trước khi lưu" accessibilityState={{ expanded: editMeaning }} onPress={() => setEditMeaning(value => !value)} style={s.touch}><Ionicons name="pencil-outline" size={21} color={p.primary} /></Pressable></View>
-        {editMeaning ? <TextInput accessibilityLabel="Nghĩa tiếng Việt" value={meaning} onChangeText={setMeaning} multiline maxLength={2000} style={[s.input, { color: p.textPrimary, borderColor: p.border }]} /> : null}
-        {decks.length ? <View style={s.deckWrap}>{decks.map(deck => <Pressable key={deck.id} accessibilityRole="radio" accessibilityState={{ selected: deck.id === deckId }} onPress={() => setDeckId(deck.id)} style={[s.deckChip, { backgroundColor: deck.id === deckId ? p.primaryLight : p.surfaceSubtle, borderColor: deck.id === deckId ? p.primary : p.border }]}><Ionicons name="folder-outline" size={17} color={deck.id === deckId ? p.primary : p.textMuted} /><Text style={{ color: deck.id === deckId ? p.primary : p.textPrimary }}>{deck.name}</Text></Pressable>)}</View> : <PrimaryButton variant="secondary" label="Tạo bộ từ" onPress={() => router.push("/english/decks" as Href)} />}
-        {card ? <Text style={{ color: p.textMuted, lineHeight: 21 }}>Nghĩa này sẽ được lưu thành từ riêng trong bộ bạn chọn.</Text> : null}
-        <PrimaryButton label="Lưu & học ngay" loading={busy} disabled={!deckId || !meaning.trim()} onPress={() => void save(true)} />
-        <PrimaryButton variant="secondary" label="Lưu để học sau" disabled={busy || !deckId || !meaning.trim()} onPress={() => void save(false)} />
-        {addingAnother ? <PrimaryButton variant="ghost" label="Quay lại từ đã lưu" onPress={() => { setAddingAnother(false); setMeaning(card?.meaning_vi ?? ""); }} /> : null}
+        <View style={s.titleRow}><Text style={[s.section, { color: p.textPrimary }]}>{tr("Lưu vào bộ từ")}</Text><Pressable accessibilityRole="button" accessibilityLabel={tr("Chỉnh nghĩa trước khi lưu")} accessibilityState={{ expanded: editMeaning }} onPress={() => setEditMeaning(value => !value)} style={s.touch}><Ionicons name="pencil-outline" size={21} color={p.primary} /></Pressable></View>
+        {editMeaning ? <TextInput accessibilityLabel={tr("Nghĩa tiếng Việt")} value={meaning} onChangeText={setMeaning} multiline maxLength={2000} style={[s.input, { color: p.textPrimary, borderColor: p.border }]} /> : null}
+        {decks.length ? <View style={s.deckWrap}>{decks.map(deck => <Pressable key={deck.id} accessibilityRole="radio" accessibilityState={{ selected: deck.id === deckId }} onPress={() => setDeckId(deck.id)} style={[s.deckChip, { backgroundColor: deck.id === deckId ? p.primaryLight : p.surfaceSubtle, borderColor: deck.id === deckId ? p.primary : p.border }]}><Ionicons name="folder-outline" size={17} color={deck.id === deckId ? p.primary : p.textMuted} /><Text style={{ color: deck.id === deckId ? p.primary : p.textPrimary }}>{deck.name}</Text></Pressable>)}</View> : <PrimaryButton variant="secondary" label={tr("Tạo bộ từ")} onPress={() => router.push("/english/decks" as Href)} />}
+        {card ? <Text style={{ color: p.textMuted, lineHeight: 21 }}>{tr("Nghĩa này sẽ được lưu thành từ riêng trong bộ bạn chọn.")}</Text> : null}
+        <PrimaryButton label={tr("Lưu & học ngay")} loading={busy} disabled={!deckId || !meaning.trim()} onPress={() => void save(true)} />
+        <PrimaryButton variant="secondary" label={tr("Lưu để học sau")} disabled={busy || !deckId || !meaning.trim()} onPress={() => void save(false)} />
+        {addingAnother ? <PrimaryButton variant="ghost" label={tr("Quay lại từ đã lưu")} onPress={() => { setAddingAnother(false); setMeaning(card?.meaning_vi ?? ""); }} /> : null}
       </View> : null}
 
-      {selected?.example ? <View style={[s.example, { borderColor: p.border }]}><Ionicons name="chatbubble-ellipses-outline" size={21} color={p.primary} /><View style={{ flex: 1, gap: 5 }}><Text style={{ color: p.textMuted, fontWeight: "700" }}>Ví dụ</Text><Text style={{ color: p.textPrimary, fontSize: 17, lineHeight: 25 }}>{selected.example}</Text></View></View> : null}
+      {selected?.example ? <View style={[s.example, { borderColor: p.border }]}><Ionicons name="chatbubble-ellipses-outline" size={21} color={p.primary} /><View style={{ flex: 1, gap: 5 }}><Text style={{ color: p.textMuted, fontWeight: "700" }}>{tr("Ví dụ")}</Text><Text style={{ color: p.textPrimary, fontSize: 17, lineHeight: 25 }}>{selected.example}</Text></View></View> : null}
       {dictionaryError ? <Text style={{ color: p.textMuted, lineHeight: 21 }}>{dictionaryError}</Text> : null}
-      {!card && !candidates.length ? <PrimaryButton variant="secondary" label="Thêm từ với nghĩa riêng" onPress={() => router.push("/english/bulk" as Href)} /> : null}
+      {!card && !candidates.length ? <PrimaryButton variant="secondary" label={tr("Thêm từ với nghĩa riêng")} onPress={() => router.push("/english/bulk" as Href)} /> : null}
 
       <View style={[s.details, { borderColor: p.border }]}>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={s.disclosure}><Ionicons name="information-circle-outline" size={22} color={p.textMuted} /><Text style={{ flex: 1, color: p.textSecondary, fontWeight: "700" }}>Chi tiết & nguồn</Text><Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={p.textMuted} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={s.disclosure}><Ionicons name="information-circle-outline" size={22} color={p.textMuted} /><Text style={{ flex: 1, color: p.textSecondary, fontWeight: "700" }}>{tr("Chi tiết & nguồn")}</Text><Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={p.textMuted} /></Pressable>
         {expanded ? <View style={{ gap: 14, paddingBottom: 16 }}>
-          <Text style={{ color: p.textSecondary, lineHeight: 22 }}>Phát âm bằng giọng đọc máy trên thiết bị. Nút US dùng giọng Anh Mỹ, UK dùng giọng Anh Anh.</Text>
+          <Text style={{ color: p.textSecondary, lineHeight: 22 }}>{tr("Phát âm bằng giọng đọc máy trên thiết bị. Nút US dùng giọng Anh Mỹ, UK dùng giọng Anh Anh.")}</Text>
           {selected?.meaning ? <Text style={{ color: p.textSecondary, lineHeight: 24 }}>{selected.meaning}</Text> : null}
           {selected?.usageNote ? <Text style={{ color: p.textSecondary }}>{selected.usageNote}</Text> : null}
           {card?.notes ? <Text style={{ color: p.textSecondary, lineHeight: 23 }}>{card.notes.split("\n[4Chinese English context v1]\n")[0]}</Text> : null}
-          <Pressable accessibilityRole="button" onPress={() => router.push("/english/dictionary-source" as Href)} style={s.touch}><Text style={{ color: p.primary, fontWeight: "700" }}>Nguồn từ điển và giấy phép</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/english/dictionary-source" as Href)} style={s.touch}><Text style={{ color: p.primary, fontWeight: "700" }}>{tr("Nguồn từ điển và giấy phép")}</Text></Pressable>
         </View> : null}
       </View>
       {pickerVisible ? <EnglishSensePickerModal visible={pickerVisible} headword={word} meanings={candidates} selected={selected} initialMeaning={meaning} onClose={() => setPickerVisible(false)} onConfirm={(choice, text) => { setSelected(choice); setMeaning(text); setAddingAnother(!!card); setPickerVisible(false); setError(""); }} /> : null}

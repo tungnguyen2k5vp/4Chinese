@@ -1,11 +1,8 @@
+import { DEFAULT_REVIEW_SCHEDULE, type ReviewSchedule } from "./review-schedule";
+
 import type { ProgressRow, ReviewMode, ReviewRating, WordStatus } from "@/types/models";
 
 export const SRS_CONFIG = {
-  initialReviewMinutes: 30,
-  levelIntervalsDays: { 2: 1, 3: 2, 4: 3, 5: 5 } as Record<number, number>,
-  deepIntervalsDays: [8, 16, 30, 60, 120] as const,
-  wrongRetryMinutes: 30,
-  difficultRetryMinutes: 5,
   maxRequeuePerSession: 1,
   quickAnswerMultiplier: 1.15,
   easyAnswerMultiplier: 1.2,
@@ -101,19 +98,18 @@ export interface ReviewTransition extends SrsProgress {
 }
 
 const minute = 60_000;
-const day = 86_400_000;
 
-export function initialLearningSchedule(now = new Date()) {
+export function initialLearningSchedule(now = new Date(), schedule?: ReviewSchedule | null) {
   return {
     memoryLevel: 1,
     deepMemoryStage: 0,
-    nextReviewAt: addMs(now, SRS_CONFIG.initialReviewMinutes * minute),
+    nextReviewAt: addMs(now, normalIntervalMs(1, 0, schedule)),
   };
 }
 
 /** Schedule metadata for the separate KNOWN state. KNOWN is not deep memory. */
 export function knownWordSchedule(now = new Date()) {
-  const nextReviewAt = addMs(now, SRS_CONFIG.deepIntervalsDays[0] * day);
+  const nextReviewAt = addMs(now, normalIntervalMs(6, 0));
   return { memoryLevel: 0, deepMemoryStage: 0, nextReviewAt };
 }
 
@@ -145,6 +141,7 @@ export function applyReview(
   progress: SrsProgress,
   input: ReviewInput,
   now = new Date(),
+  schedule?: ReviewSchedule | null,
 ): ReviewTransition {
   const levelBefore = clampLevel(progress.memoryLevel);
   const deepStageBefore = clampStage(progress.deepMemoryStage);
@@ -154,39 +151,22 @@ export function applyReview(
   const hard = rating === "hard";
   let memoryLevel = levelBefore || 1;
   let deepMemoryStage = deepStageBefore;
-  let intervalMs: number;
 
   if (!correct) {
     memoryLevel = input.forceLevelOne ? 1 : wrongLevel(levelBefore);
     deepMemoryStage = 0;
-    const afterCounts = {
-      ...progress,
-      reviewCount: progress.reviewCount + 1,
-      wrongCount: progress.wrongCount + 1,
-      lapseCount: progress.lapseCount + 1,
-      consecutiveWrong: progress.consecutiveWrong + 1,
-    };
-    const difficult = isDifficult(afterCounts);
-    intervalMs =
-      (difficult
-        ? SRS_CONFIG.difficultRetryMinutes
-        : SRS_CONFIG.wrongRetryMinutes) * minute;
-  } else if (hinted || hard) {
-    intervalMs =
-      normalIntervalMs(memoryLevel, deepMemoryStage) *
-      (hinted ? SRS_CONFIG.hintMultiplier : 1);
-  } else if (memoryLevel < 5) {
-    memoryLevel += 1;
-    intervalMs = normalIntervalMs(memoryLevel, deepMemoryStage);
-  } else if (memoryLevel === 5) {
-    memoryLevel = 6;
-    deepMemoryStage = 0;
-    intervalMs = SRS_CONFIG.deepIntervalsDays[0] * day;
-  } else {
-    deepMemoryStage = Math.min(4, deepMemoryStage + 1);
-    intervalMs = (SRS_CONFIG.deepIntervalsDays[deepMemoryStage] ?? 180) * day;
+  } else if (!hinted && !hard) {
+    if (memoryLevel < 6) {
+      memoryLevel += 1;
+      if (memoryLevel === 6) deepMemoryStage = 0;
+    } else {
+      deepMemoryStage = Math.min(4, deepMemoryStage + 1);
+    }
   }
 
+  const minimumIntervalMs = normalIntervalMs(1, 0, schedule);
+  let intervalMs = correct ? normalIntervalMs(memoryLevel, deepMemoryStage, schedule) : minimumIntervalMs;
+  if (hinted) intervalMs *= SRS_CONFIG.hintMultiplier;
   if (
     correct &&
     !hinted &&
@@ -197,7 +177,7 @@ export function applyReview(
   }
   if (correct && rating === "easy" && !hinted)
     intervalMs *= SRS_CONFIG.easyAnswerMultiplier;
-  intervalMs = Math.max(SRS_CONFIG.initialReviewMinutes * minute, intervalMs);
+  intervalMs = Math.max(minimumIntervalMs, intervalMs);
 
   const reviewCount = progress.reviewCount + 1;
   const correctCount = progress.correctCount + (correct ? 1 : 0);
@@ -239,11 +219,12 @@ export function applyReview(
 export function normalIntervalMs(
   memoryLevel: number,
   deepStage: number,
+  schedule?: ReviewSchedule | null,
 ): number {
-  if (memoryLevel <= 1) return SRS_CONFIG.initialReviewMinutes * minute;
-  if (memoryLevel < 6)
-    return (SRS_CONFIG.levelIntervalsDays[memoryLevel] ?? 1) * day;
-  return (SRS_CONFIG.deepIntervalsDays[clampStage(deepStage)] ?? 180) * day;
+  const intervals = (schedule ?? DEFAULT_REVIEW_SCHEDULE).intervalMinutes;
+  if (memoryLevel <= 1) return intervals[0] * minute;
+  if (memoryLevel < 6) return (intervals[memoryLevel - 1] ?? intervals[1]) * minute;
+  return (intervals[5 + clampStage(deepStage)] ?? intervals[5]) * minute;
 }
 
 export function wrongLevel(level: number): number {
@@ -295,15 +276,17 @@ export function getReviewMode(
 export function formatDueInterval(
   nextReviewAt: string,
   now = new Date(),
+  locale = 'vi-VN',
 ): string {
   const difference = new Date(nextReviewAt).getTime() - now.getTime();
   if (!Number.isFinite(difference) || difference <= 0) return "Đến hạn ôn";
   const minutes = Math.max(1, Math.round(difference / minute));
-  const preciseMinutes = `${minutes.toLocaleString("vi-VN")} phút`;
+  const unit = (value: number, name: 'minute' | 'hour' | 'day' | 'month') => new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'long' }).format(value);
+  const preciseMinutes = unit(minutes, 'minute');
   if (minutes < 60) return preciseMinutes;
-  if (minutes < 1_440) return `${preciseMinutes} (≈ ${Math.round(minutes / 60)} giờ)`;
+  if (minutes < 1_440) return `${preciseMinutes} (≈ ${unit(Math.round(minutes / 60), 'hour')})`;
   const days = Math.round(minutes / 1_440);
-  return `${preciseMinutes} (≈ ${days < 30 ? `${days} ngày` : `${Math.round(days / 30)} tháng`})`;
+  return `${preciseMinutes} (≈ ${days < 30 ? unit(days, 'day') : unit(Math.round(days / 30), 'month')})`;
 }
 
 function addMs(now: Date, ms: number): string {

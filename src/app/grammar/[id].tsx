@@ -18,6 +18,7 @@ import { vietnameseContrasts } from '@/data/vietnamese-contrasts';
 import { grammarSeed, listGrammarExamples, listGrammarPoints, type GrammarExample, type GrammarPoint } from '@/db/grammar';
 import { recordLessonActivityEvidence } from '@/db/learning-path';
 import { useStudySession } from '@/hooks/use-study-session';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { buildGrammarExercises, type GrammarExerciseKind } from '@/services/learning/grammar-exercises';
 import { grammarGuides, type GrammarForm } from '@/services/learning/grammar-guides';
 import { buildSyllabusGrammarExercises, syllabusGrammar } from '@/services/learning/grammar-syllabus';
@@ -30,6 +31,7 @@ export default function GrammarDetail() {
   return <GrammarDetailContent key={id} />;
 }
 function GrammarDetailContent() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const { id, lessonActivityId, returnTo, targetGrammarId } = useLocalSearchParams<{ id: string; lessonActivityId?: string; returnTo?: string; targetGrammarId?: string }>();
@@ -82,41 +84,41 @@ function GrammarDetailContent() {
   const browse = () => router.push({ pathname: '/grammar', params: { lessonActivityId: lessonActivityId ?? '', returnTo: returnTo ?? '', targetGrammarId: targetGrammarId ?? '', band: official?.level ?? point?.hsk_level ?? 'all' } } as Href);
   const backToTarget = targetGrammarId || activityTarget;
   const available = !!official || !!point;
-  return <Screen title={official?.title ?? point?.title ?? 'Ngữ pháp'} subtitle={official ? `HSK ${official.level} · câu mẫu đề cương` : point ? `HSK ${point.hsk_level} · luyện có lưu tiến độ` : undefined} avoidKeyboard>
-    {loading ? <ActivityIndicator accessibilityLabel="Đang tải chủ điểm" color={theme.primary} /> : null}
-    {error ? <View style={styles.block}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><PrimaryButton label="Thử lại" variant="secondary" onPress={() => { load(); }} /></View> : null}
-    {!loading && !error && !available ? <Text style={styles.body}>Không tìm thấy cấu trúc này.</Text> : null}
+  return <Screen title={((official?.title) ?? (point?.title)) ?? (tr("Ngữ pháp"))} subtitle={official ? tr("HSK {value1} · câu mẫu đề cương", { value1: official.level }) : point ? tr("HSK {value1} · luyện có lưu tiến độ", { value1: point.hsk_level }) : undefined} avoidKeyboard>
+    {loading ? <ActivityIndicator accessibilityLabel={tr("Đang tải chủ điểm")} color={theme.primary} /> : null}
+    {error ? <View style={styles.block}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><PrimaryButton label={tr("Thử lại")} variant="secondary" onPress={() => { load(); }} /></View> : null}
+    {!loading && !error && !available ? <Text style={styles.body}>{tr("Không tìm thấy cấu trúc này.")}</Text> : null}
     {available && !loading && !error ? <>
       <ChineseAIEntry context={{ label: official?.title ?? point?.title ?? 'Ngữ pháp', task: 'grammar', context: { kind: 'grammar', title: (official?.title ?? point?.title ?? '').slice(0, 150), pattern: (official?.pattern ?? point?.pattern ?? '').slice(0, 300), explanation: (official?.detail ?? point?.explanation_vi ?? '').slice(0, 1000), example: (official?.examples[0]?.hanzi ?? examples[0]?.hanzi ?? '').slice(0, 300), hsk: String(official?.level ?? point?.hsk_level ?? '') } }} />
-      <View style={styles.options}>{(['guide', 'practice'] as const).map(value => <MotionPressable key={value} accessibilityRole="tab" accessibilityState={{ selected: view === value, disabled: busy }} disabled={busy} onPress={() => setView(value)} style={[styles.option, styles.pagerButton, view === value && styles.selected]}><Text style={styles.optionText}>{value === 'guide' ? 'Hướng dẫn' : 'Luyện tập'}</Text></MotionPressable>)}</View>
+      <View style={styles.options}>{(['guide', 'practice'] as const).map(value => <MotionPressable key={value} accessibilityRole="tab" accessibilityState={{ selected: view === value, disabled: busy }} disabled={busy} onPress={() => setView(value)} style={[styles.option, styles.pagerButton, view === value && styles.selected]}><Text style={styles.optionText}>{value === 'guide' ? tr("Hướng dẫn") : tr("Luyện tập")}</Text></MotionPressable>)}</View>
       {view === 'guide' ? <>
       <View style={styles.overview}>
-        <Text style={styles.label}>{official ? official.category : 'KHI NÀO DÙNG'}</Text>
+        <Text style={styles.label}>{official ? official.category : tr("KHI NÀO DÙNG")}</Text>
         {guide ? <Text style={styles.body}>{guide.use}</Text> : null}
         {(official?.pattern || point?.pattern) ? <SyntaxPattern value={official?.pattern || point?.pattern || ''} /> : null}
-        <Text style={styles.body}>{official ? official.detail || 'Đọc câu mẫu gốc và luyện khôi phục nguyên văn.' : point?.explanation_vi}</Text>
-        {official ? <Text style={styles.muted}>Nguồn câu mẫu tiếng Trung, chưa có bản dịch Việt. Đây là luyện nhớ trong phiên, không chấm năng lực ngữ pháp hay hoàn thành bài học.</Text> : null}
+        <Text style={styles.body}>{official ? official.detail || tr("Đọc câu mẫu gốc và luyện khôi phục nguyên văn.") : point?.explanation_vi}</Text>
+        {official ? <Text style={styles.muted}>{tr("Nguồn câu mẫu tiếng Trung, chưa có bản dịch Việt. Đây là luyện nhớ trong phiên, không chấm năng lực ngữ pháp hay hoàn thành bài học.")}</Text> : null}
       </View>
       {guide?.forms ? <GrammarForms forms={guide.forms} /> : null}
-      {guide ? <View style={styles.notice}><Text style={styles.label}>NHỚ NHANH</Text><Text style={styles.body}>{guide.tip}</Text></View> : null}
-      <Disclosure title={`Câu mẫu tham khảo (${official ? official.examples.length : examples.length})`}>
+      {guide ? <View style={styles.notice}><Text style={styles.label}>{tr("NHỚ NHANH")}</Text><Text style={styles.body}>{guide.tip}</Text></View> : null}
+      <Disclosure title={tr("Câu mẫu tham khảo ({value1})", { value1: official ? official.examples.length : examples.length })}>
         <View style={styles.block}>{official ? official.examples.map(example => <View key={example.id} style={styles.example}><View style={styles.row}><Text style={styles.hanzi}>{example.hanzi}</Text><AudioButton text={example.hanzi} /></View></View>)
           : examples.map(example => <ExampleSentence key={example.id} item={{ chinese: example.hanzi, pinyin: example.pinyin, vietnamese: example.translation_vi }} />)}</View>
       </Disclosure>
-      {contrast ? <Disclosure title="Lỗi dễ nhầm Việt–Trung"><View style={styles.block}><Text style={styles.body}>{contrast.vietnameseTrap}</Text><Text style={styles.body}>Câu cần sửa: {contrast.incorrect}</Text><Text style={styles.hanzi}>{contrast.corrected}</Text><Text style={styles.body}>{contrast.why}</Text></View></Disclosure> : null}
-      <PrimaryButton label={official ? 'Luyện nhớ câu mẫu' : 'Bắt đầu luyện cấu trúc'} onPress={() => setView('practice')} />
+      {contrast ? <Disclosure title={tr("Lỗi dễ nhầm Việt–Trung")}><View style={styles.block}><Text style={styles.body}>{contrast.vietnameseTrap}</Text><Text style={styles.body}>{tr("Câu cần sửa: {value1}", { value1: contrast.incorrect })}</Text><Text style={styles.hanzi}>{contrast.corrected}</Text><Text style={styles.body}>{contrast.why}</Text></View></Disclosure> : null}
+      <PrimaryButton label={official ? tr("Luyện nhớ câu mẫu") : tr("Bắt đầu luyện cấu trúc")} onPress={() => setView('practice')} />
       </> : null}
       {view === 'practice' && (exercise ? <View style={styles.practice}>
-        <Text accessibilityRole="header" style={styles.title}>{official ? 'Luyện nhớ câu mẫu' : 'Luyện tập theo cấu trúc'}</Text>
-        <Text accessibilityLiveRegion="polite" style={styles.muted}>{answered}/{exercises.length} câu đã làm · {correctCount} đúng · {kinds.length} dạng có sẵn</Text>
-        <ScrollView horizontal accessibilityLabel="Các dạng bài, vuốt ngang để xem thêm" showsHorizontalScrollIndicator contentContainerStyle={styles.kinds}>{kinds.map(value => {
+        <Text accessibilityRole="header" style={styles.title}>{official ? tr("Luyện nhớ câu mẫu") : tr("Luyện tập theo cấu trúc")}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.muted}>{tr("{value1}/{value2} câu đã làm · {value3} đúng · {value4} dạng có sẵn", { value1: answered, value2: exercises.length, value3: correctCount, value4: kinds.length })}</Text>
+        <ScrollView horizontal accessibilityLabel={tr("Các dạng bài, vuốt ngang để xem thêm")} showsHorizontalScrollIndicator contentContainerStyle={styles.kinds}>{kinds.map(value => {
           const items = exercises.filter(item => item.kind === value);
           return <Pressable key={value} accessibilityRole="button" disabled={busy} accessibilityState={{ selected: activeKind === value, disabled: busy }}
             onPress={() => { setKind(value); setQuestionIndex(0); }} style={[styles.option, styles.kindOption, activeKind === value && styles.selected, busy && styles.disabled]}>
-            <Text style={styles.optionText}>{items[0]?.label} · {items.length} câu</Text>
+            <Text style={styles.optionText}>{tr("{value1} · {value2} câu", { value1: items[0]?.label, value2: items.length })}</Text>
           </Pressable>;
         })}</ScrollView>
-        <Text style={styles.label}>BỘ {Math.floor(currentIndex / setSize) + 1}/{Math.ceil(questions.length / setSize)} · CÂU {currentIndex + 1}/{questions.length}</Text>
+        <Text style={styles.label}>{tr("BỘ {value1}/{value2} · CÂU {value3}/{value4}", { value1: Math.floor(currentIndex / setSize) + 1, value2: Math.ceil(questions.length / setSize), value3: currentIndex + 1, value4: questions.length })}</Text>
         <GrammarExerciseCard key={`${id}:${exercise.id}`} grammarId={official ? undefined : point?.id} exercise={exercise} initialResult={answers[exercise.id] ?? null} onBusyChange={setBusy}
           onRecorded={async correct => {
             // Route context alone cannot grant completion for another structure.
@@ -126,30 +128,31 @@ function GrammarDetailContent() {
             setAnswers(previous => ({ ...previous, [exercise.id]: correct }));
           }} />
         <View style={styles.options}>
-          <PrimaryButton style={styles.pagerButton} variant="secondary" label="Câu trước" disabled={busy || currentIndex <= setStart} onPress={() => setQuestionIndex(value => value - 1)} />
-          <PrimaryButton style={styles.pagerButton} variant="secondary" label="Câu tiếp" disabled={busy || currentIndex + 1 >= setEnd} onPress={() => setQuestionIndex(value => value + 1)} />
+          <PrimaryButton style={styles.pagerButton} variant="secondary" label={tr("Câu trước")} disabled={busy || currentIndex <= setStart} onPress={() => setQuestionIndex(value => value - 1)} />
+          <PrimaryButton style={styles.pagerButton} variant="secondary" label={tr("Câu tiếp")} disabled={busy || currentIndex + 1 >= setEnd} onPress={() => setQuestionIndex(value => value + 1)} />
         </View>
         <View style={styles.options}>
-          {setStart > 0 ? <PrimaryButton style={styles.pagerButton} variant="ghost" label="Bộ trước" disabled={busy} onPress={() => setQuestionIndex(setStart - setSize)} /> : null}
-          {setEnd < questions.length ? <PrimaryButton style={styles.pagerButton} label="Bộ câu mới" disabled={busy} onPress={() => setQuestionIndex(setEnd)} /> : <Text style={styles.muted}>Đã đến bộ cuối của dạng này. Chọn dạng hoặc cấu trúc khác để gặp câu mới.</Text>}
+          {setStart > 0 ? <PrimaryButton style={styles.pagerButton} variant="ghost" label={tr("Bộ trước")} disabled={busy} onPress={() => setQuestionIndex(setStart - setSize)} /> : null}
+          {setEnd < questions.length ? <PrimaryButton style={styles.pagerButton} label={tr("Bộ câu mới")} disabled={busy} onPress={() => setQuestionIndex(setEnd)} /> : <Text style={styles.muted}>{tr("Đã đến bộ cuối của dạng này. Chọn dạng hoặc cấu trúc khác để gặp câu mới.")}</Text>}
         </View>
-        {!official ? <Text style={styles.muted}>Chọn câu dịch phù hợp trong các đáp án; không chấm bản dịch tự do. Kết quả lưu vào ngữ pháp và sổ lỗi.</Text> : null}
-      </View> : <Text style={styles.body}>Chủ điểm này chưa có bài tập. Bạn có thể đọc và nghe câu mẫu.</Text>)}
+        {!official ? <Text style={styles.muted}>{tr("Chọn câu dịch phù hợp trong các đáp án; không chấm bản dịch tự do. Kết quả lưu vào ngữ pháp và sổ lỗi.")}</Text> : null}
+      </View> : <Text style={styles.body}>{tr("Chủ điểm này chưa có bài tập. Bạn có thể đọc và nghe câu mẫu.")}</Text>)}
     </> : null}
     <View style={styles.block}>
-      <PrimaryButton label="Khám phá cấu trúc khác · HSK 1–9" variant="secondary" disabled={busy} onPress={browse} />
-      {backToTarget && backToTarget !== id ? <PrimaryButton label="Về chủ điểm bài học" variant="ghost" disabled={busy} onPress={() => router.push({ pathname: '/grammar/[id]', params: { id: backToTarget, lessonActivityId: lessonActivityId ?? '', returnTo: returnTo ?? '', targetGrammarId: backToTarget } } as Href)} /> : null}
-      {returnTo?.startsWith('/path/lesson/') ? <PrimaryButton label="Trở về bài học" variant="ghost" disabled={busy} onPress={() => router.push(returnTo as Href)} /> : null}
+      <PrimaryButton label={tr("Khám phá cấu trúc khác · HSK 1–9")} variant="secondary" disabled={busy} onPress={browse} />
+      {backToTarget && backToTarget !== id ? <PrimaryButton label={tr("Về chủ điểm bài học")} variant="ghost" disabled={busy} onPress={() => router.push({ pathname: '/grammar/[id]', params: { id: backToTarget, lessonActivityId: lessonActivityId ?? '', returnTo: returnTo ?? '', targetGrammarId: backToTarget } } as Href)} /> : null}
+      {returnTo?.startsWith('/path/lesson/') ? <PrimaryButton label={tr("Trở về bài học")} variant="ghost" disabled={busy} onPress={() => router.push(returnTo as Href)} /> : null}
     </View>
   </Screen>;
 }
 function GrammarForms({ forms }: { forms: GrammarForm[] }) {
+  const tr = useTranslate();
   const styles = useThemeStyles(createStyles);
   const [index, setIndex] = useState(0);
   const form = forms[index] ?? forms[0];
   if (!form) return null;
   return <View style={styles.block}>
-    <Text accessibilityRole="header" style={styles.title}>Thử đổi cách nói</Text>
+    <Text accessibilityRole="header" style={styles.title}>{tr("Thử đổi cách nói")}</Text>
     <View style={styles.options}>{forms.map((item, i) => <MotionPressable key={item.label} accessibilityRole="tab" accessibilityState={{ selected: index === i }} onPress={() => setIndex(i)} style={[styles.option, index === i && styles.selected]}><Text style={styles.optionText}>{item.label}</Text></MotionPressable>)}</View>
     <StudyTransition turnKey={String(index)} effect="reveal" durationMs={180} style={styles.block}>
       <SyntaxPattern value={form.pattern} />

@@ -34,9 +34,11 @@ import {
   type ExamAttempt,
   type ExamSnapshot,
 } from "@/services/exam/session";
+import { translateNow, useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function ExamSession() {
+  const tr = useTranslate();
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const theme = useTheme();
@@ -152,11 +154,11 @@ export default function ExamSession() {
       return;
     }
     void ask({
-      title: "Rời bài luyện?",
+      title: tr("Rời bài luyện?"),
       message:
-      "Đáp án đã lưu trên máy. Nếu thời gian đã hết khi bạn quay lại, bài sẽ giữ nguyên để bạn chủ động nộp; không tự chuyển thành kết quả.",
-      acceptLabel: "Rời bài",
-      cancelLabel: "Làm tiếp",
+      tr("Đáp án đã lưu trên máy. Nếu thời gian đã hết khi bạn quay lại, bài sẽ giữ nguyên để bạn chủ động nộp; không tự chuyển thành kết quả."),
+      acceptLabel: tr("Rời bài"),
+      cancelLabel: tr("Làm tiếp"),
     }).then((accepted) => {
       if (accepted) {
         leave.current = true;
@@ -205,24 +207,24 @@ export default function ExamSession() {
   const counts = snapshot ? examAnswerCounts(snapshot.questions, snapshot.answers) : null;
   const canGo = (index: number) => !busy && remaining > 0 && index >= firstIndex && index <= lastIndex && (!noBack || index === currentIndex);
   useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [currentIndex]);
-  return <Screen title="Bài luyện" hideTitle scroll={false}>
+  return <Screen title={tr("Bài luyện")} hideTitle scroll={false}>
     {loading ? <ActivityIndicator color={theme.primary} /> : null}
     {error ? <View style={{ gap: 8 }}>
       <Text accessibilityRole="alert" style={{ color: theme.error }}>{error}</Text>
-      <PrimaryButton label="Tải lại bài đã lưu" disabled={busy} onPress={() => void load()} />
+      <PrimaryButton label={tr("Tải lại bài đã lưu")} disabled={busy} onPress={() => void load()} />
     </View> : null}
     {!loading && attempt?.status === 'IN_PROGRESS' && question && snapshot && counts ? <>
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <Text style={{ color: theme.primaryText, fontWeight: '800', fontSize: 15 }}>{examSkillLabels[question.skill]} · Câu {currentIndex + 1}/{counts.total}</Text>
-            <Text style={{ color: theme.textMuted, fontSize: 12 }}>{busy ? 'Đang lưu…' : `${counts.answered} đã làm · ${counts.unanswered} chưa làm`}</Text>
+            <Text style={{ color: theme.primaryText, fontWeight: '800', fontSize: 15 }}>{tr("{value1} · Câu {value2}/{value3}", { value1: examSkillLabels[question.skill], value2: currentIndex + 1, value3: counts.total })}</Text>
+            <Text style={{ color: theme.textMuted, fontSize: 12 }}>{busy ? tr("Đang lưu…") : tr("{value1} đã làm · {value2} chưa làm", { value1: counts.answered, value2: counts.unanswered })}</Text>
           </View>
           <View style={{ padding: 10, borderRadius: 16, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }}>
-            <Text accessibilityLabel={`Thời gian còn lại ${examTimeLabel(remaining)}`} accessibilityLiveRegion="none" style={{ color: remaining <= 60 ? theme.error : theme.textPrimary, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{examTimeLabel(remaining)}</Text>
+            <Text accessibilityLabel={tr("Thời gian còn lại {value1}", { value1: examTimeLabel(remaining) })} accessibilityLiveRegion="none" style={{ color: remaining <= 60 ? theme.error : theme.textPrimary, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{examTimeLabel(remaining)}</Text>
           </View>
         </View>
-        <AnimatedProgressBar progress={counts.answered / Math.max(1, counts.total)} color={theme.primary} trackColor={theme.border} accessibilityLabel="Số câu đã trả lời" />
+        <AnimatedProgressBar progress={counts.answered / Math.max(1, counts.total)} color={theme.primary} trackColor={theme.border} accessibilityLabel={tr("Số câu đã trả lời")} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
           {snapshot.profile.sections.map(section => {
             const start = snapshot.questions.findIndex(item => item.skill === section.skill);
@@ -236,8 +238,8 @@ export default function ExamSession() {
         </ScrollView>
       </View>
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 16 }}>
-        {remaining === 0 && expiredUnsubmitted ? <Text accessibilityRole="alert" style={{ color: theme.warning, lineHeight: 22 }}>Đã hết giờ. Đáp án vẫn được giữ nguyên; bấm “Nộp bài hết giờ” để xem kết quả.</Text> : null}
-        {window ? <Text style={{ color: theme.textMuted, fontSize: 13 }}>Phần {window.index + 1} · còn {examTimeLabel(window.remainingSeconds)} · các phần đã hết giờ được khóa.</Text> : null}
+        {remaining === 0 && expiredUnsubmitted ? <Text accessibilityRole="alert" style={{ color: theme.warning, lineHeight: 22 }}>{tr("Đã hết giờ. Đáp án vẫn được giữ nguyên; bấm “Nộp bài hết giờ” để xem kết quả.")}</Text> : null}
+        {window ? <Text style={{ color: theme.textMuted, fontSize: 13 }}>{tr("Phần {value1} · còn {value2} · các phần đã hết giờ được khóa.", { value1: window.index + 1, value2: examTimeLabel(window.remainingSeconds) })}</Text> : null}
         <StudyTransition active={attempt.status === 'IN_PROGRESS'} turnKey={question.id} durationMs={180}>
           <ExamQuestionCard question={question} answer={snapshot.answers[question.id]} disabled={busy || remaining === 0}
             onAnswer={answer => void update({ ...snapshot,
@@ -250,26 +252,26 @@ export default function ExamSession() {
             disabled={busy || remaining === 0} onPress={() => void update({ ...snapshot, currentIndex,
               flaggedIds: snapshot.flaggedIds.includes(question.id) ? snapshot.flaggedIds.filter(item => item !== question.id) : [...snapshot.flaggedIds, question.id],
             })} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 }}>
-            <Text style={{ color: theme.primaryText, fontWeight: '700' }}>{snapshot.flaggedIds.includes(question.id) ? '⚑ Đã đánh dấu' : '⚐ Đánh dấu xem lại'}</Text>
+            <Text style={{ color: theme.primaryText, fontWeight: '700' }}>{snapshot.flaggedIds.includes(question.id) ? tr("⚑ Đã đánh dấu") : tr("⚐ Đánh dấu xem lại")}</Text>
           </Pressable>
           {!noBack ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Tự chuyển câu</Text>
-            <Switch accessibilityLabel="Tự chuyển câu sau khi chọn đáp án" disabled={busy} value={autoNext} onValueChange={setAutoNext} />
+            <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{tr("Tự chuyển câu")}</Text>
+            <Switch accessibilityLabel={tr("Tự chuyển câu sau khi chọn đáp án")} disabled={busy} value={autoNext} onValueChange={setAutoNext} />
           </View> : null}
         </View>
-        <Text style={{ color: theme.textMuted, fontSize: 12, lineHeight: 19 }}>{noBack ? 'Câu đã rời sẽ bị khóa. Kiểm tra đáp án trước khi chuyển.' : 'Có thể sửa đáp án trong phần còn mở. Đúng/sai chỉ hiện sau khi nộp.'}</Text>
-        {window && currentIndex === lastIndex && window.index < snapshot.profile.sections.length - 1 ? <Text style={{ color: theme.textMuted }}>Phần tiếp theo mở khi đồng hồ phần này hết giờ; thời gian không tạm dừng.</Text> : null}
+        <Text style={{ color: theme.textMuted, fontSize: 12, lineHeight: 19 }}>{noBack ? tr("Câu đã rời sẽ bị khóa. Kiểm tra đáp án trước khi chuyển.") : tr("Có thể sửa đáp án trong phần còn mở. Đúng/sai chỉ hiện sau khi nộp.")}</Text>
+        {window && currentIndex === lastIndex && window.index < snapshot.profile.sections.length - 1 ? <Text style={{ color: theme.textMuted }}>{tr("Phần tiếp theo mở khi đồng hồ phần này hết giờ; thời gian không tạm dừng.")}</Text> : null}
       </ScrollView>
       <View style={{ gap: 8, borderTopWidth: 1, borderColor: theme.border, paddingTop: 10 }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <PrimaryButton label="Câu trước" style={{ flex: 1 }} variant="secondary" disabled={!canGo(currentIndex - 1)} onPress={() => void update({ ...snapshot, currentIndex: currentIndex - 1 })} />
-          <PrimaryButton label="Bảng câu" style={{ flex: 1 }} variant="secondary" disabled={busy} onPress={() => setNavigatorOpen(true)} />
-          <PrimaryButton label="Câu tiếp" style={{ flex: 1 }} variant="secondary" disabled={busy || remaining === 0 || currentIndex === lastIndex}
+          <PrimaryButton label={tr("Câu trước")} style={{ flex: 1 }} variant="secondary" disabled={!canGo(currentIndex - 1)} onPress={() => void update({ ...snapshot, currentIndex: currentIndex - 1 })} />
+          <PrimaryButton label={tr("Bảng câu")} style={{ flex: 1 }} variant="secondary" disabled={busy} onPress={() => setNavigatorOpen(true)} />
+          <PrimaryButton label={tr("Câu tiếp")} style={{ flex: 1 }} variant="secondary" disabled={busy || remaining === 0 || currentIndex === lastIndex}
             onPress={() => noBack ? void ask({ title: 'Chuyển câu và khóa câu hiện tại?', message: 'Sau khi chuyển, bạn không thể sửa lại đáp án hoặc cờ của câu này, kể cả khi mở lại bài.', acceptLabel: 'Chuyển câu', cancelLabel: 'Làm tiếp câu này' }).then(accepted => { if (accepted) void update({ ...snapshot, currentIndex: currentIndex + 1 }); }) : void update({ ...snapshot, currentIndex: currentIndex + 1 })} />
         </View>
-        <PrimaryButton label={remaining === 0 ? 'Nộp bài hết giờ' : `Nộp bài · ${counts.answered}/${counts.total}`} disabled={busy} loading={busy}
-          onPress={() => void ask({ title: counts.unanswered ? `Còn ${counts.unanswered} câu chưa làm` : 'Nộp bài?',
-            message: `Đã trả lời ${counts.answered}/${counts.total} câu · ${snapshot.flaggedIds.length} câu đánh dấu. ${counts.unanswered ? 'Câu bỏ trống được tính 0. ' : ''}Sau khi nộp, bạn có thể xem đáp án và giải thích nhưng không sửa bài này.`,
+        <PrimaryButton label={remaining === 0 ? tr("Nộp bài hết giờ") : tr("Nộp bài · {value1}/{value2}", { value1: counts.answered, value2: counts.total })} disabled={busy} loading={busy}
+          onPress={() => void ask({ title: counts.unanswered ? translateNow("Còn {value1} câu chưa làm", { value1: (counts.unanswered) }) : translateNow("Nộp bài?"),
+            message: translateNow("Đã trả lời {value1}/{value2} câu · {value3} câu đánh dấu. {value4}Sau khi nộp, bạn có thể xem đáp án và giải thích nhưng không sửa bài này.", { value1: (counts.answered), value2: (counts.total), value3: (snapshot.flaggedIds.length), value4: (counts.unanswered ? 'Câu bỏ trống được tính 0. ' : '') }),
             acceptLabel: 'Xác nhận nộp bài', cancelLabel: 'Kiểm tra lại',
           }).then(accepted => { if (accepted) void submit(); })} />
       </View>

@@ -9,6 +9,7 @@ import {
   acquireDocumentDatabaseLease,
   type DatabaseLeaseState,
 } from "@/services/app/database-lease";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
 let documentLease: Promise<DatabaseLeaseState> | undefined;
@@ -31,24 +32,21 @@ function waitForOldWorkerHandles(): Promise<DatabaseLeaseState> {
 }
 
 function OwnershipNotice({ state }: { state: DatabaseLeaseState }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const busy = state === "busy";
   return (
     <Screen
-      title={busy ? "Dữ liệu đang mở ở tab khác" : "Chưa mở được dữ liệu học"}
+      title={busy ? tr("Dữ liệu đang mở ở tab khác") : tr("Chưa mở được dữ liệu học")}
     >
       <Text
         accessibilityRole="alert"
         style={{ color: theme.textPrimary, fontSize: 17, lineHeight: 26 }}
       >
-        {busy
-          ? "Chỉ mở một tab 4Chinese cùng lúc. Đóng tab đang học, rồi tải lại tab này. Tiến độ đã lưu vẫn giữ nguyên."
-          : state === "unsupported"
-            ? "Trình duyệt này chưa hỗ trợ khóa dữ liệu cần thiết. Hãy dùng Edge hoặc Chrome mới trên localhost/HTTPS, hoặc học trên app điện thoại."
-            : "Trình duyệt chưa cho phép mở dữ liệu. Đóng các tab 4Chinese khác rồi tải lại; không xóa dữ liệu trình duyệt."}
+        {busy ? tr("Chỉ mở một tab 4Chinese cùng lúc. Đóng tab đang học, rồi tải lại tab này. Tiến độ đã lưu vẫn giữ nguyên.") : state === "unsupported" ? tr("Trình duyệt này chưa hỗ trợ khóa dữ liệu cần thiết. Hãy dùng Edge hoặc Chrome mới trên localhost/HTTPS, hoặc học trên app điện thoại.") : tr("Trình duyệt chưa cho phép mở dữ liệu. Đóng các tab 4Chinese khác rồi tải lại; không xóa dữ liệu trình duyệt.")}
       </Text>
       <PrimaryButton
-        label="Tải lại trang, giữ dữ liệu"
+        label={tr("Tải lại trang, giữ dữ liệu")}
         onPress={() => window.location.reload()}
       />
     </Screen>

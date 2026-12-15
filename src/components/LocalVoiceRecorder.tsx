@@ -8,6 +8,7 @@ import { PrimaryButton } from './PrimaryButton';
 
 import { spacing } from '@/constants/design';
 import { stopChineseSpeech } from '@/services/audio/chinese-speech';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { LocalRecording, type LocalRecordingState } from '@/services/speaking/local-recording';
 import { assertRecordingPath, getRecordingLibrary, type RecordingRetention } from '@/services/speaking/recording-library';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -34,14 +35,16 @@ export class RecorderCompletion {
 export function LocalVoiceRecorder({ onRecordingChange, onRecordingComplete, onReplay, onReplayComplete, playbackBlocked = false, recordingBlocked = false, maxDurationSeconds = 30 }: {
   onRecordingChange?: (busy: boolean) => void; onRecordingComplete?: (durationMs: number) => void; onReplay?: () => void; onReplayComplete?: () => void; playbackBlocked?: boolean; recordingBlocked?: boolean; maxDurationSeconds?: number;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
-  if (Platform.OS === 'web') return <Text style={{ color: theme.textMuted }}>Nghe mẫu trên web; ghi âm đối chiếu hiện hỗ trợ bản Android/iOS.</Text>;
+  if (Platform.OS === 'web') return <Text style={{ color: theme.textMuted }}>{tr("Nghe mẫu trên web; ghi âm đối chiếu hiện hỗ trợ bản Android/iOS.")}</Text>;
   return <NativeRecorder onRecordingChange={onRecordingChange} onRecordingComplete={onRecordingComplete} onReplay={onReplay} onReplayComplete={onReplayComplete} playbackBlocked={playbackBlocked} recordingBlocked={recordingBlocked} maxDurationSeconds={maxDurationSeconds} />;
 }
 
 function NativeRecorder({ onRecordingChange, onRecordingComplete, onReplay, onReplayComplete, playbackBlocked, recordingBlocked, maxDurationSeconds }: {
   onRecordingChange?: (busy: boolean) => void; onRecordingComplete?: (durationMs: number) => void; onReplay?: () => void; onReplayComplete?: () => void; playbackBlocked: boolean; recordingBlocked: boolean; maxDurationSeconds: number;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder);
@@ -137,10 +140,9 @@ function NativeRecorder({ onRecordingChange, onRecordingComplete, onReplay, onRe
   const saveRecording = () => {
     if (retention === 'SESSION' || !state.uri || !durationMs || busy || saved) return;
     const source = state.uri; const selected = retention; const recordingVersion = recordGeneration.current;
-    Alert.alert('Lưu âm thanh riêng tại máy?',
-      selected === 'MANUAL' ? 'Giữ đến khi bạn tự xóa. Không vào DB/sao lưu JSON của app và không gửi mạng. Loại trừ sao lưu hệ điều hành chưa được xác minh trên thiết bị. Xóa app có thể mất bản ghi.' :
-        `Giữ ${selected === '7_DAYS' ? 7 : 30} ngày từ lúc lưu; dọn khi mở thư viện. Không vào DB/sao lưu JSON của app và không gửi mạng. Loại trừ sao lưu hệ điều hành chưa được xác minh trên thiết bị.`,
-      [{ text: 'Hủy', style: 'cancel' }, { text: 'Lưu tại máy', onPress: () => {
+    Alert.alert(tr("Lưu âm thanh riêng tại máy?"),
+      selected === 'MANUAL' ? tr("Giữ đến khi bạn tự xóa. Không vào DB/sao lưu JSON của app và không gửi mạng. Loại trừ sao lưu hệ điều hành chưa được xác minh trên thiết bị. Xóa app có thể mất bản ghi.") : tr("Giữ {value1} ngày từ lúc lưu; dọn khi mở thư viện. Không vào DB/sao lưu JSON của app và không gửi mạng. Loại trừ sao lưu hệ điều hành chưa được xác minh trên thiết bị.", { value1: selected === '7_DAYS' ? 7 : 30 }),
+      [{ text: tr("Hủy"), style: 'cancel' }, { text: tr("Lưu tại máy"), onPress: () => {
         if (!focused.current || saveTask.current || recordGeneration.current !== recordingVersion || savedGeneration.current === recordingVersion) return;
         const controller = new AbortController(); saveController.current = controller;
         replayGeneration.current++; player.pause(); player.replace(null);
@@ -160,10 +162,10 @@ function NativeRecorder({ onRecordingChange, onRecordingComplete, onReplay, onRe
       } }]);
   };
   return <View style={{ gap: spacing.sm }}>
-    <Text style={{ color: theme.textMuted, fontSize: 12 }}>Micro chỉ dùng để nghe lại, tối đa {maxDurationSeconds} giây. Không gửi lên mạng. Mặc định chỉ trong phiên: xóa khi rời màn hình/vào nền hoặc ghi lại. Chỉ bản sao đã bấm Lưu mới giữ lâu hơn.</Text>
-    <PrimaryButton label={state.phase === 'recording' ? 'Dừng ghi âm' : 'Ghi âm đối chiếu'} disabled={recordingBlocked || saving} loading={state.phase === 'busy'} onPress={() => void record()} variant={state.phase === 'recording' ? 'danger' : 'secondary'} />
-    {state.phase === 'recording' ? <Text style={{ color: theme.primaryText }}>Còn tối đa {Math.max(0, Math.ceil(maxDurationSeconds - recorderState.durationMillis / 1000))} giây ghi âm</Text> : null}
-    <PrimaryButton label={playback.playing ? 'Dừng nghe bản ghi' : 'Nghe bản ghi của tôi'} disabled={!state.uri || busy || playbackBlocked}
+    <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Micro chỉ dùng để nghe lại, tối đa {value1} giây. Không gửi lên mạng. Mặc định chỉ trong phiên: xóa khi rời màn hình/vào nền hoặc ghi lại. Chỉ bản sao đã bấm Lưu mới giữ lâu hơn.", { value1: maxDurationSeconds })}</Text>
+    <PrimaryButton label={state.phase === 'recording' ? tr("Dừng ghi âm") : tr("Ghi âm đối chiếu")} disabled={recordingBlocked || saving} loading={state.phase === 'busy'} onPress={() => void record()} variant={state.phase === 'recording' ? 'danger' : 'secondary'} />
+    {state.phase === 'recording' ? <Text style={{ color: theme.primaryText }}>{tr("Còn tối đa {value1} giây ghi âm", { value1: Math.max(0, Math.ceil(maxDurationSeconds - recorderState.durationMillis / 1000)) })}</Text> : null}
+    <PrimaryButton label={playback.playing ? tr("Dừng nghe bản ghi") : tr("Nghe bản ghi của tôi")} disabled={!state.uri || busy || playbackBlocked}
       variant="ghost" onPress={() => {
         void (async () => {
           const request = ++replayGeneration.current;
@@ -177,13 +179,13 @@ function NativeRecorder({ onRecordingChange, onRecordingComplete, onReplay, onRe
           } catch { replayRequested.current = false; completionPending.current = false; setState((current) => ({ ...current, notice: 'Chưa phát được bản ghi. Hãy thử lại.' })); }
         })();
       }} />
-    <Text style={{ color: theme.textMuted }}>Thời hạn bản sao riêng (không tự lưu)</Text>
+    <Text style={{ color: theme.textMuted }}>{tr("Thời hạn bản sao riêng (không tự lưu)")}</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
       {([['SESSION', 'Chỉ phiên'], ['7_DAYS', '7 ngày'], ['30_DAYS', '30 ngày'], ['MANUAL', 'Tự xóa']] as const).map(([value, label]) =>
         <PrimaryButton key={value} label={`${retention === value ? '✓ ' : ''}${label}`} variant="secondary" disabled={busy || saved} onPress={() => setRetention(value)} />)}
     </View>
-    {retention !== 'SESSION' ? <PrimaryButton label={saved ? 'Đã lưu tại máy' : 'Lưu bản sao âm thanh tại máy'} disabled={busy || saved || !durationMs || !state.uri} onPress={saveRecording} /> : null}
-    <PrimaryButton label="Thư viện bản ghi tại máy" variant="ghost" disabled={busy} onPress={() => router.push('/speaking/recordings' as Href)} />
-    {state.notice || playback.error ? <Text accessibilityLiveRegion="polite" style={{ color: theme.error }}>{state.notice ?? 'Chưa phát được bản ghi.'}</Text> : null}
+    {retention !== 'SESSION' ? <PrimaryButton label={saved ? tr("Đã lưu tại máy") : tr("Lưu bản sao âm thanh tại máy")} disabled={busy || saved || !durationMs || !state.uri} onPress={saveRecording} /> : null}
+    <PrimaryButton label={tr("Thư viện bản ghi tại máy")} variant="ghost" disabled={busy} onPress={() => router.push('/speaking/recordings' as Href)} />
+    {state.notice || playback.error ? <Text accessibilityLiveRegion="polite" style={{ color: theme.error }}>{tr(state.notice ?? 'Chưa phát được bản ghi.')}</Text> : null}
   </View>;
 }

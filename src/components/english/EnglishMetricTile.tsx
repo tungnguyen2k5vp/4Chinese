@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
@@ -22,6 +23,7 @@ export function EnglishMetricTile({
   accentColor,
   badge,
 }: EnglishMetricTileProps) {
+  const tr = useTranslate();
   const theme = useTheme();
   const isDark = theme.mode === "dark";
   const palette = getEnglishPalette(isDark);
@@ -58,7 +60,7 @@ export function EnglishMetricTile({
       </Text>
 
       <Text style={[styles.label, { color: palette.textMuted }]}>
-        {label}
+        {tr(label)}
       </Text>
 
       {subValue ? (

@@ -46,6 +46,7 @@ import {
   type EnglishMemorySummary,
 } from "@/db/english/personal-vocabulary";
 import { useModalAnimationType } from "@/hooks/use-reduced-motion";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { englishLocalId } from "@/services/languages/ids";
 import { useLanguageProtection } from "@/services/languages/use-language-protection";
@@ -53,6 +54,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
 export default function EnglishWorkspace() {
+  const tr = useTranslate();
   const modalAnimation = useModalAnimationType();
   const params = useLocalSearchParams<{ deck?: string }>();
   const db = useEnglishDatabase();
@@ -263,16 +265,16 @@ export default function EnglishWorkspace() {
 
   return (
     <Screen
-      title="Kho từ tiếng Anh"
-      subtitle="Bộ từ cá nhân · tiến độ học tập"
+      title={tr("Kho từ tiếng Anh")}
+      subtitle={tr("Bộ từ cá nhân · tiến độ học tập")}
       hideTitle
       compact
       avoidKeyboard
     >
       <EnglishWritingAIEntry />
-      <Pressable accessibilityRole="button" accessibilityLabel="Tra từ tiếng Anh hoặc nghĩa tiếng Việt" onPress={() => setDictionaryVisible(true)} style={[styles.searchInput, { backgroundColor: palette.surface, borderColor: palette.border, flexDirection: "row", alignItems: "center", gap: 10 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("Tra từ tiếng Anh hoặc nghĩa tiếng Việt")} onPress={() => setDictionaryVisible(true)} style={[styles.searchInput, { backgroundColor: palette.surface, borderColor: palette.border, flexDirection: "row", alignItems: "center", gap: 10 }]}>
         <Ionicons name="search" size={19} color={palette.primary} />
-        <Text style={{ color: palette.textMuted, flex: 1 }}>Tra từ tiếng Anh hoặc nghĩa tiếng Việt</Text>
+        <Text style={{ color: palette.textMuted, flex: 1 }}>{tr("Tra từ tiếng Anh hoặc nghĩa tiếng Việt")}</Text>
         <Ionicons name="book-outline" size={18} color={palette.textMuted} />
       </Pressable>
       {dictionaryVisible ? <EnglishQuickDictionary onClose={() => setDictionaryVisible(false)} /> : null}
@@ -281,7 +283,7 @@ export default function EnglishWorkspace() {
         <View style={styles.demoBar}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bật chế độ thử nghiệm dữ liệu đầy đủ"
+            accessibilityLabel={tr("Bật chế độ thử nghiệm dữ liệu đầy đủ")}
             onPress={() => setShowDemoPreview((v) => !v)}
             style={[
               styles.demoButton,
@@ -304,9 +306,7 @@ export default function EnglishWorkspace() {
                 { color: showDemoPreview ? "#FFFFFF" : palette.primary },
               ]}
             >
-              {showDemoPreview
-                ? "Đang bật: PREVIEW DATA (120 từ · 4 bộ)"
-                : "Bật Preview Data để kiểm tra Hub"}
+              {showDemoPreview ? tr("Đang bật: PREVIEW DATA (120 từ · 4 bộ)") : tr("Bật Preview Data để kiểm tra Hub")}
             </Text>
           </Pressable>
         </View>
@@ -316,9 +316,7 @@ export default function EnglishWorkspace() {
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={palette.primary} />
-          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>
-            Đang tải dữ liệu bộ từ…
-          </Text>
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>{tr("Đang tải dữ liệu bộ từ…")}</Text>
         </View>
       ) : null}
 
@@ -338,7 +336,7 @@ export default function EnglishWorkspace() {
             onPress={() => void load()}
             style={[styles.smallButton, { backgroundColor: palette.error }]}
           >
-            <Text style={styles.smallButtonText}>Tải lại</Text>
+            <Text style={styles.smallButtonText}>{tr("Tải lại")}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -366,8 +364,8 @@ export default function EnglishWorkspace() {
             <View testID="english-vocabulary-overview" style={[styles.overviewCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
               <View style={styles.overviewHeading}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.overviewTitle, { color: palette.textPrimary }]}>Tiến độ từ vựng</Text>
-                  <Text style={{ color: palette.textSecondary }}>{memory.studied} / {Math.max(0, memory.total - memory.suspended)} từ đã bắt đầu học</Text>
+                  <Text style={[styles.overviewTitle, { color: palette.textPrimary }]}>{tr("Tiến độ từ vựng")}</Text>
+                  <Text style={{ color: palette.textSecondary }}>{tr("{value1} / {value2} từ đã bắt đầu học", { value1: memory.studied, value2: Math.max(0, memory.total - memory.suspended) })}</Text>
                 </View>
                 <Ionicons name="sparkles-outline" size={22} color={palette.primary} />
               </View>
@@ -375,18 +373,18 @@ export default function EnglishWorkspace() {
                 <View style={[styles.progressFill, { backgroundColor: palette.primary, width: `${Math.min(100, Math.round((memory.studied / Math.max(1, memory.total - memory.suspended)) * 100))}%` }]} />
               </View>
               <View style={styles.overviewNumbers}>
-                <Text style={{ color: palette.textSecondary }}>Chưa học <Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{memory.newCount}</Text></Text>
-                <Text style={{ color: palette.textSecondary }}>Đến hạn <Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{activeStats.due}</Text></Text>
-                <Text style={{ color: palette.textSecondary }}>Đã bỏ qua <Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{memory.suspended}</Text></Text>
+                <Text style={{ color: palette.textSecondary }}>{tr("Chưa học")}<Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{memory.newCount}</Text></Text>
+                <Text style={{ color: palette.textSecondary }}>{tr("Đến hạn")}<Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{activeStats.due}</Text></Text>
+                <Text style={{ color: palette.textSecondary }}>{tr("Đã bỏ qua")}<Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{memory.suspended}</Text></Text>
               </View>
               <View style={styles.overviewActions}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Mở từ mới để bắt đầu học" disabled={!selected || memory.newCount === 0} onPress={() => void openNextNewCard()} style={[styles.overviewButton, { backgroundColor: palette.primary, opacity: !selected || memory.newCount === 0 ? 0.55 : 1 }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr("Mở từ mới để bắt đầu học")} disabled={!selected || memory.newCount === 0} onPress={() => void openNextNewCard()} style={[styles.overviewButton, { backgroundColor: palette.primary, opacity: !selected || memory.newCount === 0 ? 0.55 : 1 }]}>
                   <Ionicons name="book-outline" size={18} color="#FFFFFF" />
-                  <Text style={styles.overviewButtonText}>Học từ mới</Text>
+                  <Text style={styles.overviewButtonText}>{tr("Học từ mới")}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Ôn tập ${activeStats.due} từ đến hạn`} disabled={!activeStats.due} onPress={() => router.push("/english/review" as Href)} style={[styles.overviewButtonSecondary, { borderColor: palette.primary, opacity: activeStats.due ? 1 : 0.55 }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr("Ôn tập {value1} từ đến hạn", { value1: activeStats.due })} disabled={!activeStats.due} onPress={() => router.push("/english/review" as Href)} style={[styles.overviewButtonSecondary, { borderColor: palette.primary, opacity: activeStats.due ? 1 : 0.55 }]}>
                   <Ionicons name="time-outline" size={18} color={palette.primary} />
-                  <Text style={[styles.overviewButtonTextSecondary, { color: palette.primary }]}>Ôn đến hạn · {activeStats.due}</Text>
+                  <Text style={[styles.overviewButtonTextSecondary, { color: palette.primary }]}>{tr("Ôn đến hạn · {value1}", { value1: activeStats.due })}</Text>
                 </Pressable>
               </View>
             </View>
@@ -405,9 +403,7 @@ export default function EnglishWorkspace() {
               <View style={styles.formHeader}>
                 <Text
                   style={[styles.formTitle, { color: palette.textPrimary }]}
-                >
-                  Thêm một từ vào bộ đang chọn
-                </Text>
+                >{tr("Thêm một từ vào bộ đang chọn")}</Text>
                 <Pressable onPress={() => setShowAddWord(false)}>
                   <Ionicons name="close" size={20} color={palette.textMuted} />
                 </Pressable>
@@ -415,12 +411,10 @@ export default function EnglishWorkspace() {
 
               <Text
                 style={[styles.inputLabel, { color: palette.textSecondary }]}
-              >
-                Từ hoặc cụm tiếng Anh:
-              </Text>
+              >{tr("Từ hoặc cụm tiếng Anh:")}</Text>
               <TextInput
-                accessibilityLabel="Từ hoặc cụm tiếng Anh"
-                placeholder="Ví dụ: break the ice"
+                accessibilityLabel={tr("Từ hoặc cụm tiếng Anh")}
+                placeholder={tr("Ví dụ: break the ice")}
                 placeholderTextColor={palette.textMuted}
                 style={[
                   styles.textInput,
@@ -439,12 +433,10 @@ export default function EnglishWorkspace() {
 
               <Text
                 style={[styles.inputLabel, { color: palette.textSecondary }]}
-              >
-                Nghĩa tiếng Việt do bạn chọn:
-              </Text>
+              >{tr("Nghĩa tiếng Việt do bạn chọn:")}</Text>
               <TextInput
-                accessibilityLabel="Nghĩa tiếng Việt do bạn chọn"
-                placeholder="Ví dụ: bắt đầu trò chuyện để phá vỡ sự ngượng ngùng"
+                accessibilityLabel={tr("Nghĩa tiếng Việt do bạn chọn")}
+                placeholder={tr("Ví dụ: bắt đầu trò chuyện để phá vỡ sự ngượng ngùng")}
                 placeholderTextColor={palette.textMuted}
                 style={[
                   styles.textInput,
@@ -472,7 +464,7 @@ export default function EnglishWorkspace() {
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Lưu và học ngay từ vừa nhập"
+                accessibilityLabel={tr("Lưu và học ngay từ vừa nhập")}
                 disabled={
                   busy ||
                   loading ||
@@ -532,33 +524,27 @@ export default function EnglishWorkspace() {
                           : "#FFFFFF",
                     },
                   ]}
-                >
-                  Lưu & học ngay
-                </Text>
+                >{tr("Lưu & học ngay")}</Text>
               </Pressable>
             </View>
           ) : null}
 
           {/* Personal decks stay a simple list; creation choices live in a small sheet. */}
           <View style={styles.deckSectionHeader}>
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-              Bộ từ của bạn
-            </Text>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>{tr("Bộ từ của bạn")}</Text>
             <View style={styles.deckHeaderActions}>
               {activeDecks.length > 0 ? (
                 <Pressable accessibilityRole="button" onPress={() => router.push("/english/decks" as Href)} style={styles.deckHeaderAction}>
-                <Text style={[styles.sectionLink, { color: palette.primary }]}>
-                    Quản lý
-                </Text>
+                <Text style={[styles.sectionLink, { color: palette.primary }]}>{tr("Quản lý")}</Text>
                 </Pressable>
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Thêm mới bộ từ tiếng Anh"
+                accessibilityLabel={tr("Thêm mới bộ từ tiếng Anh")}
                 onPress={() => setDeckMenuVisible(true)}
                 style={styles.deckHeaderAction}
               >
-                <Text style={[styles.sectionLink, styles.addDeckText, { color: palette.primary }]}>Thêm mới  +</Text>
+                <Text style={[styles.sectionLink, styles.addDeckText, { color: palette.primary }]}>{tr("Thêm mới +")}</Text>
               </Pressable>
             </View>
           </View>
@@ -566,8 +552,8 @@ export default function EnglishWorkspace() {
           {activeDecks.length === 0 ? (
             <EnglishEmptyState
               illustration={<EmptyDecksIllustration width={150} height={120} />}
-              title="Bạn chưa lưu từ nào"
-              description="Hãy lưu từ mới để ôn tập hoặc tải bộ từ biên tập sẵn ở đây."
+              title={tr("Bạn chưa lưu từ nào")}
+              description={tr("Hãy lưu từ mới để ôn tập hoặc tải bộ từ biên tập sẵn ở đây.")}
               primaryActionLabel="Bộ từ vựng"
               onPrimaryAction={() => router.push("/english/library" as Href)}
               secondaryActionLabel="Dán văn bản đọc"
@@ -597,17 +583,15 @@ export default function EnglishWorkspace() {
               <View style={styles.sectionHeader}>
                 <Text
                   style={[styles.sectionTitle, { color: palette.textPrimary }]}
-                >
-                  Từ trong bộ đang chọn
-                </Text>
+                >{tr("Từ trong bộ đang chọn")}</Text>
               </View>
 
               <TextInput
                 testID="english-vocabulary-search"
-                accessibilityLabel="Tìm từ trong bộ đang chọn"
+                accessibilityLabel={tr("Tìm từ trong bộ đang chọn")}
                 value={searchDraft}
                 onChangeText={setSearchDraft}
-                placeholder="Tìm từ hoặc nghĩa tiếng Việt"
+                placeholder={tr("Tìm từ hoặc nghĩa tiếng Việt")}
                 placeholderTextColor={palette.textMuted}
                 style={[styles.searchInput, { color: palette.textPrimary, borderColor: palette.border, backgroundColor: palette.surface }]}
                 returnKeyType="search"
@@ -626,7 +610,7 @@ export default function EnglishWorkspace() {
                     onPress={() => { setCardFilter(filter); setCursors([null]); }}
                     style={[styles.filterChip, { backgroundColor: cardFilter === filter ? palette.primary : palette.surfaceSubtle, borderColor: palette.border }]}
                   >
-                    <Text style={{ color: cardFilter === filter ? "#FFFFFF" : palette.textPrimary }}>{label}</Text>
+                    <Text style={{ color: cardFilter === filter ? "#FFFFFF" : palette.textPrimary }}>{tr(label)}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -648,7 +632,7 @@ export default function EnglishWorkspace() {
 
               {displayedCards.length === 0 ? (
                 <View style={[styles.emptySearch, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-                  <Text style={{ color: palette.textSecondary }}>{search || cardFilter !== "all" ? "Không tìm thấy từ phù hợp với bộ lọc này." : "Bộ từ này chưa có thẻ nào."}</Text>
+                  <Text style={{ color: palette.textSecondary }}>{search || cardFilter !== "all" ? tr("Không tìm thấy từ phù hợp với bộ lọc này.") : tr("Bộ từ này chưa có thẻ nào.")}</Text>
                 </View>
               ) : null}
 
@@ -664,9 +648,7 @@ export default function EnglishWorkspace() {
                 >
                   <Text
                     style={[styles.loadMoreText, { color: palette.primary }]}
-                  >
-                    Tải thêm thẻ…
-                  </Text>
+                  >{tr("Tải thêm thẻ…")}</Text>
                 </Pressable>
               ) : null}
             </>
@@ -676,7 +658,7 @@ export default function EnglishWorkspace() {
           <View style={styles.quickNavRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Thêm một từ thủ công"
+              accessibilityLabel={tr("Thêm một từ thủ công")}
               onPress={() => setShowAddWord((v) => !v)}
               style={[
                 styles.quickNavTile,
@@ -693,14 +675,12 @@ export default function EnglishWorkspace() {
               />
               <Text
                 style={[styles.quickNavText, { color: palette.textPrimary }]}
-              >
-                Thêm từ đơn
-              </Text>
+              >{tr("Thêm từ đơn")}</Text>
             </Pressable>
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Mở màn hình ôn tập"
+              accessibilityLabel={tr("Mở màn hình ôn tập")}
               disabled={activeStats.due === 0}
               onPress={() => router.push("/english/review" as Href)}
               style={[
@@ -719,14 +699,12 @@ export default function EnglishWorkspace() {
               />
               <Text
                 style={[styles.quickNavText, { color: palette.textPrimary }]}
-              >
-                Ôn thẻ đến hạn
-              </Text>
+              >{tr("Ôn thẻ đến hạn")}</Text>
             </Pressable>
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Quản lý và khôi phục bộ từ trong thùng rác"
+              accessibilityLabel={tr("Quản lý và khôi phục bộ từ trong thùng rác")}
               onPress={() => router.push("/english/decks" as Href)}
               style={[
                 styles.quickNavTile,
@@ -743,9 +721,7 @@ export default function EnglishWorkspace() {
               />
               <Text
                 style={[styles.quickNavText, { color: palette.textPrimary }]}
-              >
-                Quản lý & Rác
-              </Text>
+              >{tr("Quản lý & Rác")}</Text>
             </Pressable>
           </View>
 
@@ -756,8 +732,8 @@ export default function EnglishWorkspace() {
             style={[styles.statsToggle, { borderColor: palette.border, backgroundColor: palette.surface }]}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: palette.textPrimary, fontWeight: "800" }}>Thống kê chi tiết</Text>
-              <Text style={{ color: palette.textMuted, fontSize: 12 }}>Biểu đồ tiến độ và cấp độ ghi nhớ</Text>
+              <Text style={{ color: palette.textPrimary, fontWeight: "800" }}>{tr("Thống kê chi tiết")}</Text>
+              <Text style={{ color: palette.textMuted, fontSize: 12 }}>{tr("Biểu đồ tiến độ và cấp độ ghi nhớ")}</Text>
             </View>
             <Ionicons name={showStats ? "chevron-up" : "chevron-down"} size={20} color={palette.primary} />
           </Pressable>
@@ -780,11 +756,7 @@ export default function EnglishWorkspace() {
             />
             <Text
               style={[styles.infoNoticeText, { color: palette.textSecondary }]}
-            >
-              Nhập danh sách từ để tra nghĩa từ từ điển Skypedia, kiểm tra từng
-              mục rồi lưu vào bộ cá nhân. Từ điển tải riêng một lần và được lưu
-              để tra offline.
-            </Text>
+            >{tr("Nhập danh sách từ để tra nghĩa từ từ điển Skypedia, kiểm tra từng mục rồi lưu vào bộ cá nhân. Từ điển tải riêng một lần và được lưu để tra offline.")}</Text>
           </View>
 
           <View style={{ height: 40 }} />
@@ -799,7 +771,7 @@ export default function EnglishWorkspace() {
       >
         <View style={[styles.deckMenuOverlay, { backgroundColor: theme.overlay }]}>
           <Pressable
-            accessibilityLabel="Đóng mục thêm bộ từ"
+            accessibilityLabel={tr("Đóng mục thêm bộ từ")}
             onPress={() => setDeckMenuVisible(false)}
             style={StyleSheet.absoluteFill}
           />
@@ -807,20 +779,20 @@ export default function EnglishWorkspace() {
             <View style={[styles.deckMenuHandle, { backgroundColor: palette.border }]} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Tạo bộ từ cá nhân"
+              accessibilityLabel={tr("Tạo bộ từ cá nhân")}
               onPress={() => { setDeckMenuVisible(false); router.push("/english/bulk" as Href); }}
               style={styles.deckMenuAction}
             >
-              <Text style={[styles.deckMenuText, { color: palette.textPrimary }]}>Tạo bộ từ cá nhân</Text>
+              <Text style={[styles.deckMenuText, { color: palette.textPrimary }]}>{tr("Tạo bộ từ cá nhân")}</Text>
               <Ionicons name="chevron-forward" size={22} color={palette.textSecondary} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Thêm bộ từ của bạn bè"
+              accessibilityLabel={tr("Thêm bộ từ của bạn bè")}
               onPress={() => { setDeckMenuVisible(false); router.push("/english/decks" as Href); }}
               style={styles.deckMenuAction}
             >
-              <Text style={[styles.deckMenuText, { color: palette.textPrimary }]}>Thêm bộ từ của bạn bè</Text>
+              <Text style={[styles.deckMenuText, { color: palette.textPrimary }]}>{tr("Thêm bộ từ của bạn bè")}</Text>
               <Ionicons name="chevron-forward" size={22} color={palette.textSecondary} />
             </Pressable>
           </View>

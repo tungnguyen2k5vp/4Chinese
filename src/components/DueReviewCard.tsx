@@ -2,15 +2,17 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { spacing, typography } from "@/constants/design";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export function DueReviewCard({ count, onPress }: { count: number; onPress: () => void }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = createStyles(theme);
   return <View style={styles.card}><View style={styles.copy}>
-    <Text style={styles.eyebrow}>{count > 0 ? "ĐÃ ĐẾN LÚC ÔN TẬP" : "CHƯA CÓ TỪ ĐẾN HẠN"}</Text>
-    {count > 0 ? <><Text style={styles.count}>{count} từ đến hạn</Text><Text style={styles.caption}>Tổng tất cả cấp HSK và bộ từ đang dùng · mỗi lượt tối đa 10 từ.</Text></> : <Text style={styles.complete}>Hiện không có từ đến hạn trong các cấp HSK và bộ từ đang dùng.</Text>}
-  </View>{count > 0 ? <PrimaryButton label={`Ôn ${Math.min(10, count)} từ ngay`} onPress={onPress} style={styles.button} /> : null}</View>;
+    <Text style={styles.eyebrow}>{count > 0 ? tr("ĐÃ ĐẾN LÚC ÔN TẬP") : tr("CHƯA CÓ TỪ ĐẾN HẠN")}</Text>
+    {count > 0 ? <><Text style={styles.count}>{tr("{value1} từ đến hạn", { value1: count })}</Text><Text style={styles.caption}>{tr("Tổng tất cả cấp HSK và bộ từ đang dùng · mỗi lượt tối đa 10 từ.")}</Text></> : <Text style={styles.complete}>{tr("Hiện không có từ đến hạn trong các cấp HSK và bộ từ đang dùng.")}</Text>}
+  </View>{count > 0 ? <PrimaryButton label={tr("Ôn {value1} từ ngay", { value1: Math.min(10, count) })} onPress={onPress} style={styles.button} /> : null}</View>;
 }
 
 function createStyles(theme: ReturnType<typeof useTheme>) {

@@ -25,6 +25,7 @@ import { getVocabulary, listVocabulary } from "@/db/repository";
 import { listVocabularyContexts } from "@/db/vocabulary-context";
 import { stopChineseSpeech } from "@/services/audio/chinese-speech";
 import { getStrokePaths } from "@/services/handwriting/stroke-data";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { characterContrastGroups } from "@/services/memory/character-content";
 import {
   assessRecallInk,
@@ -70,6 +71,7 @@ export default function MemorySession() {
 }
 
 function Session({ params }: { params: Params }) {
+  const tr = useTranslate();
   const db = useSQLiteContext(),
     theme = useTheme();
   const size = [5, 10, 15, 20].includes(Number(params.size))
@@ -174,18 +176,16 @@ function Session({ params }: { params: Params }) {
     batchEnd = Math.min(batchStart + size, total);
   if (resource.loading || resource.error)
     return (
-      <Screen title="Củng cố trí nhớ">
+      <Screen title={tr("Củng cố trí nhớ")}>
         <MemoryLoadState {...resource} />
       </Screen>
     );
   if (!total)
     return (
-      <Screen title="Chưa có từ phù hợp">
-        <Text style={{ color: theme.textSecondary }}>
-          Hãy học từ trước hoặc chọn một nhóm chữ để đối chiếu.
-        </Text>
+      <Screen title={tr("Chưa có từ phù hợp")}>
+        <Text style={{ color: theme.textSecondary }}>{tr("Hãy học từ trước hoặc chọn một nhóm chữ để đối chiếu.")}</Text>
         <MemoryLink
-          label="Về củng cố trí nhớ"
+          label={tr("Về củng cố trí nhớ")}
           onPress={() => router.replace("/memory" as Href)}
         />
       </Screen>
@@ -194,8 +194,8 @@ function Session({ params }: { params: Params }) {
     const results = completed.slice(batchStart, batchEnd);
     return (
       <Screen
-        title="Đã hoàn thành phiên bổ trợ"
-        subtitle="Lịch ôn SRS, cấp nhớ và XP của bạn không đổi."
+        title={tr("Đã hoàn thành phiên bổ trợ")}
+        subtitle={tr("Lịch ôn SRS, cấp nhớ và XP của bạn không đổi.")}
       >
         <View style={[themedCard(theme), { gap: 10 }]}>
           <Text
@@ -204,28 +204,13 @@ function Session({ params }: { params: Params }) {
               fontSize: 22,
               fontWeight: "800",
             }}
-          >
-            Đã luyện {results.length} từ
-          </Text>
-          <Text style={{ color: theme.textSecondary }}>
-            Đúng không gợi ý (đã kiểm tra):{" "}
-            {
-              results.filter(
+          >{tr("Đã luyện {value1} từ", { value1: results.length })}</Text>
+          <Text style={{ color: theme.textSecondary }}>{tr("Đúng không gợi ý (đã kiểm tra):  {value1}", { value1: results.filter(
                 (r) => !r.selfReported && r.outcome === "UNASSISTED",
-              ).length
-            }
-          </Text>
-          <Text style={{ color: theme.textSecondary }}>
-            Đúng sau gợi ý (đã kiểm tra):{" "}
-            {
-              results.filter((r) => !r.selfReported && r.outcome === "ASSISTED")
-                .length
-            }
-          </Text>
-          <Text style={{ color: theme.textMuted }}>
-            Tự đánh giá bài viết: {results.filter((r) => r.selfReported).length}{" "}
-            · chưa được chấm độ chính xác từng nét.
-          </Text>
+              ).length })}</Text>
+          <Text style={{ color: theme.textSecondary }}>{tr("Đúng sau gợi ý (đã kiểm tra):  {value1}", { value1: results.filter((r) => !r.selfReported && r.outcome === "ASSISTED")
+                .length })}</Text>
+          <Text style={{ color: theme.textMuted }}>{tr("Tự đánh giá bài viết: {value1}  · chưa được chấm độ chính xác từng nét.", { value1: results.filter((r) => r.selfReported).length })}</Text>
           {results.map((result) => (
             <View
               key={result.word.id}
@@ -237,19 +222,19 @@ function Session({ params }: { params: Params }) {
             >
               <Text style={{ color: theme.textPrimary, fontWeight: "700" }}>
                 {result.word.simplified} · {outcomeLabels[result.outcome]}
-                {result.selfReported ? " (tự đánh giá)" : ""}
+                {result.selfReported ? tr(" (tự đánh giá)") : ""}
               </Text>
             </View>
           ))}
         </View>
         {index < total ? (
           <PrimaryButton
-            label={`Luyện ${Math.min(size, total - index)} từ tiếp theo`}
+            label={tr("Luyện {value1} từ tiếp theo", { value1: Math.min(size, total - index) })}
             onPress={() => setBatchStart(index)}
           />
         ) : null}
         <MemoryLink
-          label="Về củng cố trí nhớ"
+          label={tr("Về củng cố trí nhớ")}
           onPress={() => router.replace("/memory" as Href)}
         />
       </Screen>
@@ -259,13 +244,9 @@ function Session({ params }: { params: Params }) {
     <Screen
       key={index}
       title={
-        params.mode === "old"
-          ? "Bạn còn nhớ không?"
-          : question?.type === "writing"
-            ? "Nhớ chữ rồi viết"
-            : "Luyện nhớ xen kẽ"
+        params.mode === "old" ? tr("Bạn còn nhớ không?") : question?.type === "writing" ? tr("Nhớ chữ rồi viết") : tr("Luyện nhớ xen kẽ")
       }
-      subtitle={`Từ ${index - batchStart + 1}/${batchEnd - batchStart} · Phiên bổ trợ không đổi lịch ôn.`}
+      subtitle={tr("Từ {value1}/{value2} · Phiên bổ trợ không đổi lịch ôn.", { value1: index - batchStart + 1, value2: batchEnd - batchStart })}
       avoidKeyboard
     >
       {question ? (
@@ -296,6 +277,7 @@ function Question({
   initialHinted: boolean;
   onComplete: (outcome: MemoryOutcome, selfReported: boolean) => void;
 }) {
+  const tr = useTranslate();
   const db = useSQLiteContext(),
     theme = useTheme();
   const [answer, setAnswer] = useState(""),
@@ -370,17 +352,7 @@ function Question({
         <Text
           style={{ color: theme.textMuted, fontSize: 13, fontWeight: "800" }}
         >
-          {q.type === "hanzi_to_meaning"
-            ? "NHỚ NGHĨA"
-            : q.type === "hanzi_to_pinyin"
-              ? "NHỚ PINYIN"
-              : q.type === "cloze"
-                ? "ĐIỀN TỪ TRONG CÂU"
-                : q.type === "pinyin_to_hanzi"
-                  ? "PINYIN → HÁN TỰ"
-                  : q.type === "audio_to_hanzi"
-                    ? "NGHE → HÁN TỰ"
-                    : "TỰ NHỚ HÁN TỰ"}
+          {q.type === "hanzi_to_meaning" ? tr("NHỚ NGHĨA") : q.type === "hanzi_to_pinyin" ? tr("NHỚ PINYIN") : q.type === "cloze" ? tr("ĐIỀN TỪ TRONG CÂU") : q.type === "pinyin_to_hanzi" ? tr("PINYIN → HÁN TỰ") : q.type === "audio_to_hanzi" ? tr("NGHE → HÁN TỰ") : tr("TỰ NHỚ HÁN TỰ")}
         </Text>
         <Text
           style={{ color: theme.textPrimary, fontSize: 26, fontWeight: "800" }}
@@ -389,20 +361,18 @@ function Question({
         </Text>
         {q.contextSource ? (
           <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-            {q.contextSource === "PERSONAL_CONTEXT"
-              ? "Câu ngữ cảnh bạn đã lưu"
-              : "Ví dụ có sẵn trong mục từ"}
+            {q.contextSource === "PERSONAL_CONTEXT" ? tr("Câu ngữ cảnh bạn đã lưu") : tr("Ví dụ có sẵn trong mục từ")}
           </Text>
         ) : null}
         {q.type === "audio_to_hanzi" ? (
           <>
             <AudioButton
               text={q.word.simplified}
-              accessibilityLabel="Nghe từ cần nhớ"
+              accessibilityLabel={tr("Nghe từ cần nhớ")}
               allowWhenSoundDisabled
             />
             <MemoryLink
-              label="Không thể nghe lúc này – luyện từ nghĩa"
+              label={tr("Không thể nghe lúc này – luyện từ nghĩa")}
               onPress={() => {
                 setHinted(true);
                 setShowHint(true);
@@ -411,7 +381,7 @@ function Question({
           </>
         ) : null}
         {!feedback && q.choices.length ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel="Chọn đáp án">
+          <View accessibilityRole="radiogroup" accessibilityLabel={tr("Chọn đáp án")}>
             {q.choices.map((choice) => (
               <Pressable
                 key={choice}
@@ -454,12 +424,12 @@ function Question({
         ) : null}
         {!feedback && !writing && !q.choices.length ? (
           <TextInput
-            accessibilityLabel="Hán tự bạn nhớ"
+            accessibilityLabel={tr("Hán tự bạn nhớ")}
             value={answer}
             onChangeText={setAnswer}
             autoCorrect={false}
             editable={!saving}
-            placeholder="Nhập Hán tự"
+            placeholder={tr("Nhập Hán tự")}
             placeholderTextColor={theme.textMuted}
             style={{
               minHeight: 54,
@@ -474,17 +444,13 @@ function Question({
         ) : null}
         {showHint && !feedback ? (
           <Text style={{ color: theme.textSecondary }}>
-            {q.type === "audio_to_hanzi"
-              ? q.word.primaryMeaningVi
-              : q.choices.length
-                ? `Gợi ý: ${Array.from(q.expected)[0] ?? ""}…`
-                : `Từ gồm ${Array.from(q.word.simplified).length} Hán tự. Hãy thử nhớ từng chữ; trong bài viết bạn có thể xin từng nét.`}
+            {q.type === "audio_to_hanzi" ? q.word.primaryMeaningVi : q.choices.length ? tr("Gợi ý: {value1}…", { value1: Array.from(q.expected)[0] ?? "" }) : tr("Từ gồm {value1} Hán tự. Hãy thử nhớ từng chữ; trong bài viết bạn có thể xin từng nét.", { value1: Array.from(q.word.simplified).length })}
           </Text>
         ) : null}
         {!feedback ? (
           <>
             <MemoryLink
-              label="Gợi ý"
+              label={tr("Gợi ý")}
               onPress={() => {
                 setHinted(true);
                 setShowHint(true);
@@ -492,17 +458,13 @@ function Question({
             />
             <PrimaryButton
               label={
-                saving
-                  ? "Đang lưu…"
-                  : writing
-                    ? "Đối chiếu bài viết"
-                    : "Kiểm tra"
+                saving ? tr("Đang lưu…") : writing ? tr("Đối chiếu bài viết") : tr("Kiểm tra")
               }
               disabled={saving || (writing ? !attempted : !answer.trim())}
               onPress={() => void submit()}
             />
             <MemoryLink
-              label="Không nhớ – xem đáp án"
+              label={tr("Không nhớ – xem đáp án")}
               onPress={() => void submit(true)}
             />
           </>
@@ -527,13 +489,7 @@ function Question({
               fontWeight: "800",
             }}
           >
-            {writing
-              ? "Tự đối chiếu bài viết"
-              : feedback.correct
-                ? hinted
-                  ? "Đúng sau gợi ý"
-                  : "Đúng không gợi ý"
-                : "Chưa đúng"}
+            {writing ? tr("Tự đối chiếu bài viết") : feedback.correct ? hinted ? tr("Đúng sau gợi ý") : tr("Đúng không gợi ý") : tr("Chưa đúng")}
           </Text>
           <Text
             style={{
@@ -556,14 +512,11 @@ function Question({
           ) : null}
           {assessment ? (
             <>
-              <Text style={{ color: theme.textSecondary }}>
-                {assessment.face === "MATCH"
-                  ? "Nhận diện khớp mặt chữ."
+              <Text style={{ color: theme.textSecondary }}>{tr("{value1}  Chưa chấm được hình dạng và thứ tự từng nét.", { value1: assessment.face === "MATCH"
+                  ? tr("Nhận diện khớp mặt chữ.")
                   : assessment.face === "DIFFERENT"
-                    ? "Nhận diện ra chữ khác; hãy so sánh lại mẫu."
-                    : "Chưa xác minh được mặt chữ từ nét viết."}{" "}
-                Chưa chấm được hình dạng và thứ tự từng nét.
-              </Text>
+                    ? tr("Nhận diện ra chữ khác; hãy so sánh lại mẫu.")
+                    : tr("Chưa xác minh được mặt chữ từ nét viết.") })}</Text>
               {assessment.issues.map((issue) => (
                 <Text key={issue} style={{ color: theme.warning }}>
                   {issue}
@@ -574,7 +527,7 @@ function Question({
           {writing ? (
             <>
               <MemoryLink
-                label={sample ? "Ẩn mẫu nét" : "Xem mẫu từng nét"}
+                label={sample ? tr("Ẩn mẫu nét") : tr("Xem mẫu từng nét")}
                 onPress={() => {
                   setSample((value) => !value);
                   setHinted(true);
@@ -586,7 +539,7 @@ function Question({
                   ))
                 : null}
               <MemoryLink
-                label="Che mẫu và viết lại"
+                label={tr("Che mẫu và viết lại")}
                 onPress={() => {
                   setRound((v) => v + 1);
                   setHinted(true);
@@ -599,33 +552,30 @@ function Question({
                   setStarted(Date.now());
                 }}
               />
-              <Text style={{ color: theme.textMuted }}>
-                Đánh giá dưới đây là do bạn tự đối chiếu; không được ghi thành
-                điểm chấm nét.
-              </Text>
+              <Text style={{ color: theme.textMuted }}>{tr("Đánh giá dưới đây là do bạn tự đối chiếu; không được ghi thành điểm chấm nét.")}</Text>
               <PrimaryButton
-                label="Tự đánh giá: tôi đã nhớ"
+                label={tr("Tự đánh giá: tôi đã nhớ")}
                 disabled={feedback.forgotten || !attempted}
                 onPress={() =>
                   onComplete(recallOutcome(true, feedback.hintUsed), true)
                 }
               />
               <MemoryLink
-                label="Tự đánh giá: chưa nhớ"
+                label={tr("Tự đánh giá: chưa nhớ")}
                 onPress={() => onComplete("NOT_RECALLED", true)}
               />
             </>
           ) : (
             <>
               <PrimaryButton
-                label="Từ tiếp theo"
+                label={tr("Từ tiếp theo")}
                 onPress={() =>
                   onComplete(recallOutcome(feedback.correct, hinted), false)
                 }
               />
               {!feedback.correct ? (
                 <MemoryLink
-                  label="Nhớ và viết lại từ này"
+                  label={tr("Nhớ và viết lại từ này")}
                   onPress={() =>
                     router.push({
                       pathname: "/memory/session",

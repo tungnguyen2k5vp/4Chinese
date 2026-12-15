@@ -24,6 +24,7 @@ import {
   saveCustomVocabulary,
   updateVocabularyContent,
 } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { pickAndPersistWordImage } from "@/services/media/word-image";
 import { primaryEnglishMeaning } from "@/services/vocabulary/bilingual-meanings";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
@@ -37,6 +38,7 @@ const emptyExample = (): ExampleDraft => ({
 });
 const bands: HskBand[] = [1, 2, 3, 4, 5, 6, "7-9"];
 export default function WordEditor() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const card = themedCard(theme);
@@ -201,8 +203,8 @@ export default function WordEditor() {
       .filter(Boolean);
     if (!hanzi.trim() || !pinyin.trim() || !meaningsVi.length || !meaningsEn.length) {
       Alert.alert(
-        "Thiếu thông tin",
-        "Hanzi, Pinyin, nghĩa tiếng Việt và nghĩa tiếng Anh tương ứng là bắt buộc.",
+        tr("Thiếu thông tin"),
+        tr("Hanzi, Pinyin, nghĩa tiếng Việt và nghĩa tiếng Anh tương ứng là bắt buộc."),
       );
       return;
     }
@@ -254,31 +256,25 @@ export default function WordEditor() {
     );
   return (
     <Screen
-      title={original ? "Chỉnh sửa từ" : "Thêm từ vào bộ"}
-      subtitle="Dữ liệu bạn sửa được lưu riêng trên thiết bị và dùng ngay trong các phiên ôn."
+      title={original ? tr("Chỉnh sửa từ") : tr("Thêm từ vào bộ")}
+      subtitle={tr("Dữ liệu bạn sửa được lưu riêng trên thiết bị và dùng ngay trong các phiên ôn.")}
     >
       {!original ? (
         <>
           <View style={[card, styles.section, styles.lookupCard]}>
-            <Text style={styles.title}>Không nhớ chữ Hán?</Text>
-            <Text style={styles.lookupHint}>
-              Nhập nghĩa tiếng Việt để tìm từ trong kho. Chọn một kết quả để
-              tự điền chữ Hán, phồn thể, pinyin, nghĩa Việt–Anh tương ứng, HSK và ví dụ; bạn vẫn có thể
-              chỉnh lại nghĩa trước khi lưu.
-            </Text>
+            <Text style={styles.title}>{tr("Không nhớ chữ Hán?")}</Text>
+            <Text style={styles.lookupHint}>{tr("Nhập nghĩa tiếng Việt để tìm từ trong kho. Chọn một kết quả để tự điền chữ Hán, phồn thể, pinyin, nghĩa Việt–Anh tương ứng, HSK và ví dụ; bạn vẫn có thể chỉnh lại nghĩa trước khi lưu.")}</Text>
             <Field
-              label="TÌM TỪ THEO NGHĨA"
+              label={tr("TÌM TỪ THEO NGHĨA")}
               value={meaningQuery}
               onChangeText={updateMeaningQuery}
-              placeholder="Ví dụ: giáo viên, cảm ơn, rất"
+              placeholder={tr("Ví dụ: giáo viên, cảm ơn, rất")}
             />
             {meaningQuery.trim() ? (
               <View>
-                <Text style={styles.smallLabel}>CHỌN TỪ MUỐN HỌC</Text>
+                <Text style={styles.smallLabel}>{tr("CHỌN TỪ MUỐN HỌC")}</Text>
                 {meaningLoading ? (
-                  <Text style={styles.helperText}>
-                    Đang tìm trong kho từ…
-                  </Text>
+                  <Text style={styles.helperText}>{tr("Đang tìm trong kho từ…")}</Text>
                 ) : meaningCandidates.length ? (
                   <View style={styles.suggestions}>
                     {meaningCandidates.map((item) => (
@@ -315,20 +311,15 @@ export default function WordEditor() {
                     ))}
                   </View>
                 ) : (
-                  <Text style={styles.warningText}>
-                    Chưa thấy từ phù hợp. Thử một nghĩa ngắn hơn hoặc viết chữ
-                    Hán ở bên dưới.
-                  </Text>
+                  <Text style={styles.warningText}>{tr("Chưa thấy từ phù hợp. Thử một nghĩa ngắn hơn hoặc viết chữ Hán ở bên dưới.")}</Text>
                 )}
               </View>
             ) : null}
           </View>
           <View style={[card, styles.section]}>
-            <Text style={styles.title}>1. Viết chữ Hán</Text>
-            <Text style={styles.helperText}>
-              Bạn cũng có thể viết tay để app nhận diện và gợi ý pinyin.
-            </Text>
-            <Text style={styles.smallLabel}>SỐ CHỮ MUỐN VIẾT</Text>
+            <Text style={styles.title}>{tr("1. Viết chữ Hán")}</Text>
+            <Text style={styles.helperText}>{tr("Bạn cũng có thể viết tay để app nhận diện và gợi ý pinyin.")}</Text>
+            <Text style={styles.smallLabel}>{tr("SỐ CHỮ MUỐN VIẾT")}</Text>
             <View style={styles.bands}>
               {[1, 2, 3, 4].map((count) => (
                 <Pressable
@@ -336,9 +327,7 @@ export default function WordEditor() {
                   onPress={() => setHandwritingCount(count)}
                   style={[styles.band, handwritingCount === count && styles.bandActive]}
                 >
-                  <Text style={[styles.bandText, handwritingCount === count && styles.bandTextActive]}>
-                    {count} chữ
-                  </Text>
+                  <Text style={[styles.bandText, handwritingCount === count && styles.bandTextActive]}>{tr("{value1} chữ", { value1: count })}</Text>
                 </Pressable>
               ))}
             </View>
@@ -353,18 +342,18 @@ export default function WordEditor() {
       ) : null}
       <View style={[card, styles.section]}>
         <Text style={styles.title}>
-          {original ? "Nội dung từ vựng" : "2. Chọn nội dung"}
+          {original ? tr("Nội dung từ vựng") : tr("2. Chọn nội dung")}
         </Text>
         {original ? (
           <>
             <Field
-              label="CHỮ HÁN *"
+              label={tr("CHỮ HÁN *")}
               value={hanzi}
               onChangeText={setHanzi}
               placeholder="例如: 学习"
             />
             <Field
-              label="PHỒN THỂ"
+              label={tr("PHỒN THỂ")}
               value={traditional}
               onChangeText={setTraditional}
               placeholder="学习"
@@ -373,34 +362,28 @@ export default function WordEditor() {
               label="PINYIN *"
               value={pinyin}
               onChangeText={setPinyin}
-              placeholder="xué xí"
+              placeholder={tr("xué xí")}
             />
           </>
         ) : (
           <View style={styles.recognizedCard}>
-            <Text style={styles.smallLabel}>CHỮ ĐÃ NHẬN DIỆN</Text>
+            <Text style={styles.smallLabel}>{tr("CHỮ ĐÃ NHẬN DIỆN")}</Text>
             <Text style={styles.recognizedHanzi}>{hanzi || "—"}</Text>
             {pinyin ? (
               <>
                 <Text style={styles.selectedPinyin}>{pinyin}</Text>
-                <Text style={styles.selectedTraditional}>
-                  Phồn thể: {traditional || hanzi}
-                </Text>
+                <Text style={styles.selectedTraditional}>{tr("Phồn thể: {value1}", { value1: traditional || hanzi })}</Text>
               </>
             ) : (
-              <Text style={styles.helperText}>
-                Viết, nhấn nhận diện và chọn chữ đúng ở phía trên.
-              </Text>
+              <Text style={styles.helperText}>{tr("Viết, nhấn nhận diện và chọn chữ đúng ở phía trên.")}</Text>
             )}
           </View>
         )}
         {!original && hanzi ? (
           <View>
-            <Text style={styles.smallLabel}>
-              CHỌN TỪ VÀ PINYIN ĐÚNG
-            </Text>
+            <Text style={styles.smallLabel}>{tr("CHỌN TỪ VÀ PINYIN ĐÚNG")}</Text>
             {candidatesLoading ? (
-              <Text style={styles.helperText}>Đang tìm cách đọc phù hợp…</Text>
+              <Text style={styles.helperText}>{tr("Đang tìm cách đọc phù hợp…")}</Text>
             ) : candidates.length ? (
               <View style={styles.suggestions}>
                 {candidates.map((item) => (
@@ -430,21 +413,18 @@ export default function WordEditor() {
               </View>
             ) : (
               <View style={styles.manualEntry}>
-                <Text style={styles.warningText}>
-                  Chưa có mục ghép này trong kho. Hán tự đã được giữ lại; nhập
-                  pinyin và nghĩa bên dưới để thêm từ thủ công.
-                </Text>
+                <Text style={styles.warningText}>{tr("Chưa có mục ghép này trong kho. Hán tự đã được giữ lại; nhập pinyin và nghĩa bên dưới để thêm từ thủ công.")}</Text>
                 <Field
                   label="PINYIN *"
                   value={pinyin}
                   onChangeText={setPinyin}
-                  placeholder="Ví dụ: bié bái xī"
+                  placeholder={tr("Ví dụ: bié bái xī")}
                 />
                 <Field
-                  label="PHỒN THỂ (nếu khác)"
+                  label={tr("PHỒN THỂ (nếu khác)")}
                   value={traditional}
                   onChangeText={setTraditional}
-                  placeholder={hanzi || "Giống Hán tự nếu không có biến thể"}
+                  placeholder={(hanzi) || (tr("Giống Hán tự nếu không có biến thể"))}
                 />
               </View>
             )}
@@ -453,10 +433,10 @@ export default function WordEditor() {
         <View style={styles.meaningColumns}>
           <View style={styles.meaningColumn}>
             <Field
-              label="NGHĨA TIẾNG VIỆT *"
+              label={tr("NGHĨA TIẾNG VIỆT *")}
               value={meanings}
               onChangeText={setMeanings}
-              placeholder={"học tập\nhọc"}
+              placeholder={tr("học tập\nhọc")}
               multiline
             />
           </View>
@@ -478,12 +458,12 @@ export default function WordEditor() {
           />
         ) : null}
         <Field
-          label="TỪ LOẠI (phân cách bằng dấu phẩy)"
+          label={tr("TỪ LOẠI (phân cách bằng dấu phẩy)")}
           value={pos}
           onChangeText={setPos}
-          placeholder="động từ, danh từ"
+          placeholder={tr("động từ, danh từ")}
         />
-        <Text style={styles.smallLabel}>CẤP ĐỘ</Text>
+        <Text style={styles.smallLabel}>{tr("CẤP ĐỘ")}</Text>
         <View style={styles.bands}>
           {bands.map((item) => (
             <Pressable
@@ -504,13 +484,13 @@ export default function WordEditor() {
         </View>
       </View>
       <View style={[card, styles.section]}>
-        <Text style={styles.title}>Hình ảnh minh họa</Text>
+        <Text style={styles.title}>{tr("Hình ảnh minh họa")}</Text>
         {imageUri ? (
           <Image source={imageUri} style={styles.image} contentFit="cover" />
         ) : null}
         <PrimaryButton
           variant="secondary"
-          label={imageUri ? "Đổi ảnh" : "Chọn ảnh từ điện thoại"}
+          label={imageUri ? tr("Đổi ảnh") : tr("Chọn ảnh từ điện thoại")}
           onPress={() =>
             void pickAndPersistWordImage().then(
               (uri) => uri && setImageUri(uri),
@@ -520,22 +500,19 @@ export default function WordEditor() {
         {imageUri ? (
           <PrimaryButton
             variant="ghost"
-            label="Bỏ ảnh"
+            label={tr("Bỏ ảnh")}
             onPress={() => setImageUri(null)}
           />
         ) : null}
       </View>
       <View style={[card, styles.section]}>
-        <Text style={styles.title}>Ví dụ sử dụng</Text>
-        <Text style={styles.helperText}>
-          App dùng đúng một ví dụ theo ngữ cảnh. Khi kho từ chưa có ví dụ, hệ
-          thống sẽ tự tạo một ngữ cảnh học an toàn để bạn có thể chỉnh lại.
-        </Text>
+        <Text style={styles.title}>{tr("Ví dụ sử dụng")}</Text>
+        <Text style={styles.helperText}>{tr("App dùng đúng một ví dụ theo ngữ cảnh. Khi kho từ chưa có ví dụ, hệ thống sẽ tự tạo một ngữ cảnh học an toàn để bạn có thể chỉnh lại.")}</Text>
         {examples.map((example, index) => (
           <View key={index} style={styles.example}>
-            <Text style={styles.exampleTitle}>Ví dụ {index + 1}</Text>
+            <Text style={styles.exampleTitle}>{tr("Ví dụ {value1}", { value1: index + 1 })}</Text>
             <Field
-              label="CÂU TIẾNG TRUNG"
+              label={tr("CÂU TIẾNG TRUNG")}
               value={example.chinese}
               onChangeText={(v) => updateExample(index, "chinese", v)}
               placeholder="我每天学习汉语。"
@@ -544,19 +521,19 @@ export default function WordEditor() {
               label="PINYIN"
               value={example.pinyin}
               onChangeText={(v) => updateExample(index, "pinyin", v)}
-              placeholder="Wǒ měitiān xuéxí Hànyǔ."
+              placeholder={tr("Wǒ měitiān xuéxí Hànyǔ.")}
             />
             <Field
-              label="NGHĨA"
+              label={tr("NGHĨA")}
               value={example.vietnamese}
               onChangeText={(v) => updateExample(index, "vietnamese", v)}
-              placeholder="Tôi học tiếng Trung mỗi ngày."
+              placeholder={tr("Tôi học tiếng Trung mỗi ngày.")}
             />
           </View>
         ))}
       </View>
       <PrimaryButton
-        label="Lưu từ vựng"
+        label={tr("Lưu từ vựng")}
         loading={saving}
         onPress={() => void save()}
       />
@@ -573,11 +550,12 @@ function Field({
   placeholder: string;
   multiline?: boolean;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   return (
     <View style={styles.field}>
-      <Text style={styles.smallLabel}>{label}</Text>
+      <Text style={styles.smallLabel}>{tr(label)}</Text>
       <TextInput
         {...props}
         placeholderTextColor={theme.textMuted}

@@ -10,6 +10,7 @@ import { spacing, themedCard } from '@/constants/design';
 import type { ShadowingSentence } from '@/db/speaking';
 import { useModalAnimationType } from '@/hooks/use-reduced-motion';
 import { speakChinese, stopChineseSpeech } from '@/services/audio/chinese-speech';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { nextShadowingIndex } from '@/services/speaking/tones';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 
@@ -17,6 +18,7 @@ import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 export function ShadowingPlayer({ sentences, onPracticed }: {
   sentences: ShadowingSentence[]; onPracticed: (sentenceId: string, attemptId: string) => Promise<void>;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const focused = useIsFocused();
   const styles = useThemeStyles(createStyles);
@@ -96,24 +98,24 @@ export function ShadowingPlayer({ sentences, onPracticed }: {
     }
   };
   const sentence = sentences[index];
-  if (!sentence) return <Text>Chưa có câu để luyện.</Text>;
+  if (!sentence) return <Text>{tr("Chưa có câu để luyện.")}</Text>;
   const select = (next: number) => { stop(); setIndex(next); setHeard(null); setReplayed(false); attempt.current = null; setNotice(null); };
   const completed = heard === sentence.id && replayed;
   return <View style={[themedCard(theme), styles.content]}>
-    <View style={styles.topRow}><Text style={styles.title}>Câu {index + 1}/{sentences.length}</Text><Pressable accessibilityRole="button" accessibilityLabel="Cài đặt luyện nghe nhắc lại" onPress={() => setSettingsOpen(true)} style={styles.settingsButton}><Text style={styles.settingsText}>⚙ Cài đặt</Text></Pressable></View>
-    <Text style={styles.copy}>Dùng giọng đọc máy trên thiết bị, không phải bản thu người bản ngữ.</Text>
+    <View style={styles.topRow}><Text style={styles.title}>{tr("Câu {value1}/{value2}", { value1: index + 1, value2: sentences.length })}</Text><Pressable accessibilityRole="button" accessibilityLabel={tr("Cài đặt luyện nghe nhắc lại")} onPress={() => setSettingsOpen(true)} style={styles.settingsButton}><Text style={styles.settingsText}>{tr("⚙ Cài đặt")}</Text></Pressable></View>
+    <Text style={styles.copy}>{tr("Dùng giọng đọc máy trên thiết bị, không phải bản thu người bản ngữ.")}</Text>
     <StudyTransition active={focused} turnKey={sentence.id} effect="reveal" testID="shadowing-current-sentence" style={{ gap: spacing.sm }}>
       {showHanzi ? <Text selectable style={styles.hanzi}>{sentence.hanzi}</Text> : null}
       <View style={[styles.row, { flexWrap: 'wrap' }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={showPinyin ? 'Ẩn pinyin câu hiện tại' : 'Hiện pinyin câu hiện tại'} accessibilityState={{ expanded: showPinyin }} aria-expanded={showPinyin} onPress={() => setShowPinyin(value => !value)} style={styles.settingsButton}><Text style={styles.settingsText}>{showPinyin ? 'Ẩn pinyin' : 'Hiện pinyin'}</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={showTranslation ? 'Ẩn nghĩa câu hiện tại' : 'Hiện nghĩa câu hiện tại'} accessibilityState={{ expanded: showTranslation }} aria-expanded={showTranslation} onPress={() => setShowTranslation(value => !value)} style={styles.settingsButton}><Text style={styles.settingsText}>{showTranslation ? 'Ẩn nghĩa' : 'Hiện nghĩa'}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={showPinyin ? tr("Ẩn pinyin câu hiện tại") : tr("Hiện pinyin câu hiện tại")} accessibilityState={{ expanded: showPinyin }} aria-expanded={showPinyin} onPress={() => setShowPinyin(value => !value)} style={styles.settingsButton}><Text style={styles.settingsText}>{showPinyin ? tr("Ẩn pinyin") : tr("Hiện pinyin")}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={showTranslation ? tr("Ẩn nghĩa câu hiện tại") : tr("Hiện nghĩa câu hiện tại")} accessibilityState={{ expanded: showTranslation }} aria-expanded={showTranslation} onPress={() => setShowTranslation(value => !value)} style={styles.settingsButton}><Text style={styles.settingsText}>{showTranslation ? tr("Ẩn nghĩa") : tr("Hiện nghĩa")}</Text></Pressable>
       </View>
       {showPinyin ? <StudyTransition active={focused} turnKey={`${sentence.id}:pinyin`} effect="reveal" animateOnMount><Text selectable style={styles.pinyin}>{sentence.pinyin}</Text></StudyTransition> : null}
       {showTranslation ? <StudyTransition active={focused} turnKey={`${sentence.id}:meaning`} effect="reveal" animateOnMount><Text selectable style={styles.copy}>{sentence.translation_vi}</Text></StudyTransition> : null}
     </StudyTransition>
-    <PrimaryButton label={playing ? 'Dừng mẫu / vòng lặp' : 'Nghe mẫu'} disabled={micBusy || saving} onPress={() => playing ? stop() : void play(index)} />
+    <PrimaryButton label={playing ? tr("Dừng mẫu / vòng lặp") : tr("Nghe mẫu")} disabled={micBusy || saving} onPress={() => playing ? stop() : void play(index)} />
     <LocalVoiceRecorder key={sentence.id} playbackBlocked={playing} onRecordingChange={recordingChanged} onReplay={() => setReplayed(true)} />
-    <PrimaryButton label="Lưu lượt đã luyện" disabled={!completed || saving || micBusy} loading={saving} variant="secondary" onPress={() => {
+    <PrimaryButton label={tr("Lưu lượt đã luyện")} disabled={!completed || saving || micBusy} loading={saving} variant="secondary" onPress={() => {
       if (!completed || saving) return;
       const id = attempt.current ?? `shadow-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       attempt.current = id;
@@ -126,25 +128,25 @@ export function ShadowingPlayer({ sentences, onPracticed }: {
         .finally(() => { setSaving(false); });
     }} />
     <View style={styles.row}>
-      <PrimaryButton style={styles.flex} label="Câu trước" variant="ghost" disabled={!index || micBusy || saving} onPress={() => select(index - 1)} />
-      <PrimaryButton style={styles.flex} label="Câu tiếp" variant="ghost" disabled={index === sentences.length - 1 || micBusy || saving} onPress={() => select(index + 1)} />
+      <PrimaryButton style={styles.flex} label={tr("Câu trước")} variant="ghost" disabled={!index || micBusy || saving} onPress={() => select(index - 1)} />
+      <PrimaryButton style={styles.flex} label={tr("Câu tiếp")} variant="ghost" disabled={index === sentences.length - 1 || micBusy || saving} onPress={() => select(index + 1)} />
     </View>
     {notice ? <Text accessibilityLiveRegion="polite" style={styles.copy}>{notice}</Text> : null}
     <Modal visible={settingsOpen} transparent animationType={modalAnimation} onRequestClose={() => setSettingsOpen(false)} statusBarTranslucent>
       <View style={styles.modalRoot}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Đóng cài đặt" style={styles.modalScrim} onPress={() => setSettingsOpen(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng cài đặt")} style={styles.modalScrim} onPress={() => setSettingsOpen(false)} />
         <View style={styles.settingsSheet}>
           <View style={styles.sheetHandle} />
           <ScrollView style={styles.settingsScroll} contentContainerStyle={styles.settingsContent} showsVerticalScrollIndicator={false}>
-            <View style={styles.settingsHeader}><View style={{ flex: 1, gap: 3 }}><Text style={styles.settingsTitle}>Cài đặt luyện nghe nhắc lại</Text><Text style={styles.copy}>Điều chỉnh cách nghe và nhịp luyện.</Text></View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Đóng cài đặt" onPress={() => setSettingsOpen(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable></View>
+            <View style={styles.settingsHeader}><View style={{ flex: 1, gap: 3 }}><Text style={styles.settingsTitle}>{tr("Cài đặt luyện nghe nhắc lại")}</Text><Text style={styles.copy}>{tr("Điều chỉnh cách nghe và nhịp luyện.")}</Text></View>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng cài đặt")} onPress={() => setSettingsOpen(false)} style={styles.closeButton}><Text style={styles.closeText}>{tr("×")}</Text></Pressable></View>
             {([['Hiện Hán tự', showHanzi, setShowHanzi], ['Hiện Pinyin', showPinyin, setShowPinyin], ['Hiện nghĩa', showTranslation, setShowTranslation],
               ['Lặp câu', loop, setLoop], ['Tự sang câu tiếp', autoNext, setAutoNext]] as const).map(([label, value, change]) =>
-              <View style={styles.row} key={label}><Text style={styles.copy}>{label}</Text><Switch accessibilityLabel={label} value={value} onValueChange={change} /></View>)}
-            <Text style={styles.copy}>Tốc độ đọc mẫu</Text>
-            <View style={styles.row}>{[0.6, 0.82, 1].map((value) => <PrimaryButton key={value} style={styles.flex} label={`${value}×`} variant={rate === value ? 'secondary' : 'ghost'} onPress={() => { stop(); setRate(value); }} />)}</View>
-            <Text style={styles.copy}>Khoảng nghỉ để đọc theo</Text>
-            <View style={styles.row}>{[1, 3, 5].map((value) => <PrimaryButton key={value} style={styles.flex} label={`${value} giây`} variant={pause === value ? 'secondary' : 'ghost'} onPress={() => setPause(value)} />)}</View>
+              <View style={styles.row} key={label}><Text style={styles.copy}>{tr(label)}</Text><Switch accessibilityLabel={label} value={value} onValueChange={change} /></View>)}
+            <Text style={styles.copy}>{tr("Tốc độ đọc mẫu")}</Text>
+            <View style={styles.row}>{[0.6, 0.82, 1].map((value) => <PrimaryButton key={value} style={styles.flex} label={tr("{value1}×", { value1: value })} variant={rate === value ? 'secondary' : 'ghost'} onPress={() => { stop(); setRate(value); }} />)}</View>
+            <Text style={styles.copy}>{tr("Khoảng nghỉ để đọc theo")}</Text>
+            <View style={styles.row}>{[1, 3, 5].map((value) => <PrimaryButton key={value} style={styles.flex} label={tr("{value1} giây", { value1: value })} variant={pause === value ? 'secondary' : 'ghost'} onPress={() => setPause(value)} />)}</View>
             <PrimaryButton label="Xong" onPress={() => setSettingsOpen(false)} />
           </ScrollView>
         </View>

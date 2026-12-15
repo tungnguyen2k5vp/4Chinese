@@ -61,12 +61,12 @@ export function recordReviewAttempt(
 }
 
 export function hasPassedWord(state: WordReviewState): boolean {
-  return state.attempts >= 3 && state.successfulPasses === 3 && !state.failed;
+  return state.successfulPasses >= 3;
 }
 
-/** Assistance is not an incorrect answer. All-correct assisted rounds keep the level. */
+/** Relearning completes after three successes; earlier failures still count for SRS. */
 export function interleavedReviewInput(state: WordReviewState, rating: ReviewRating): ReviewInput {
-  const correct = hasPassedWord(state);
+  const correct = hasPassedWord(state) && !state.failed;
   const hintUsed = state.assistedPasses > 0;
   return {
     correct,

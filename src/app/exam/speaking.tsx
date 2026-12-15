@@ -10,10 +10,12 @@ import { PrimaryButton } from "@/components/PrimaryButton";
 import { themedCard } from "@/constants/design";
 import { timedSpeakingPrompts } from "@/data/speaking-practice";
 import { deleteSpeakingAttempt, listSpeakingAttempts, saveSpeakingAttempt, SpeakingRecordingEvidence, SPEAKING_HISTORY_LIMIT, type SpeakingAttempt } from "@/db/speaking-attempts";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import type { HskBand } from "@/types/models";
 
 export default function TimedSpeaking() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const [index, setIndex] = useState(0);
@@ -187,18 +189,11 @@ export default function TimedSpeaking() {
   }, [remaining]);
   return (
     <Screen
-      title="Luyện nói có thời gian"
-      subtitle="Bài gốc · tự đánh giá · không phải mô phỏng HSK/HSKK chính thức."
+      title={tr("Luyện nói có thời gian")}
+      subtitle={tr("Bài gốc · tự đánh giá · không phải mô phỏng HSK/HSKK chính thức.")}
     >
-      <Text style={{ color: theme.textMuted }}>
-        Micro chỉ ghi trên thiết bị, không nhận diện/chấm phát âm hay gửi lên
-        AI. Hãy nghe hết bản ghi trước khi tự đối chiếu. Bản ghi tạm không được
-        lưu vào sao lưu.
-      </Text>
-      <Text style={{ color: theme.textMuted }}>
-        Lưu âm thanh: chỉ trong phiên (mặc định). Giữ âm thanh 7/30 ngày hoặc đến khi xóa thủ công chưa hỗ trợ.
-        Lịch sử chỉ giữ thông tin của {SPEAKING_HISTORY_LIMIT} lượt gần nhất; không có âm thanh để nghe lại sau khi rời phiên.
-      </Text>
+      <Text style={{ color: theme.textMuted }}>{tr("Micro chỉ ghi trên thiết bị, không nhận diện/chấm phát âm hay gửi lên AI. Hãy nghe hết bản ghi trước khi tự đối chiếu. Bản ghi tạm không được lưu vào sao lưu.")}</Text>
+      <Text style={{ color: theme.textMuted }}>{tr("Lưu âm thanh: chỉ trong phiên (mặc định). Giữ âm thanh 7/30 ngày hoặc đến khi xóa thủ công chưa hỗ trợ. Lịch sử chỉ giữ thông tin của {value1} lượt gần nhất; không có âm thanh để nghe lại sau khi rời phiên.", { value1: SPEAKING_HISTORY_LIMIT })}</Text>
       <HskBandSelect value={level} allowAll={false} disabled={micBusy || saving} onChange={(value) => {
         if (value === "all") return;
         const nextIndex = timedSpeakingPrompts.findIndex((item) => item.level === String(value));
@@ -208,7 +203,7 @@ export default function TimedSpeaking() {
         setLevel(value);
         setIndex(nextIndex);
       }} />
-      <Text style={{ color: theme.textPrimary, fontWeight: "800", fontSize: 18 }}>Chọn đề luyện nói</Text>
+      <Text style={{ color: theme.textPrimary, fontWeight: "800", fontSize: 18 }}>{tr("Chọn đề luyện nói")}</Text>
       <View style={{ gap: 8 }}>
         {timedSpeakingPrompts.map((item, i) => item.level === levelKey ? (
           <Pressable
@@ -257,22 +252,15 @@ export default function TimedSpeaking() {
         >
           {prompt.prompt}
         </Text>
-        <Text style={{ color: theme.textMuted }}>
-          Chuẩn bị {prompt.preparationSeconds} giây · ghi tối đa{" "}
-          {prompt.recordingSeconds} giây. Cấp độ ước lượng, nội dung chưa được
-          kiểm chứng độc lập.
-        </Text>
+        <Text style={{ color: theme.textMuted }}>{tr("Chuẩn bị {value1} giây · ghi tối đa  {value2} giây. Cấp độ ước lượng, nội dung chưa được kiểm chứng độc lập.", { value1: prompt.preparationSeconds, value2: prompt.recordingSeconds })}</Text>
       </View>
       {Platform.OS === "web" ? (
-        <Text style={{ color: theme.textMuted }}>
-          Bạn có thể tập nói và tự đối chiếu đề trên web. Ghi âm hiện chỉ hỗ trợ
-          Android/iOS.
-        </Text>
+        <Text style={{ color: theme.textMuted }}>{tr("Bạn có thể tập nói và tự đối chiếu đề trên web. Ghi âm hiện chỉ hỗ trợ Android/iOS.")}</Text>
       ) : (
         <>
           {!ready && remaining === null ? (
             <PrimaryButton
-              label="Bắt đầu thời gian chuẩn bị"
+              label={tr("Bắt đầu thời gian chuẩn bị")}
               onPress={() => {
                 deadline.current =
                   Date.now() + prompt.preparationSeconds * 1000;
@@ -282,9 +270,7 @@ export default function TimedSpeaking() {
             />
           ) : null}
           {remaining !== null ? (
-            <Text style={{ color: theme.primaryText, fontSize: 24 }}>
-              Chuẩn bị: {remaining} giây
-            </Text>
+            <Text style={{ color: theme.primaryText, fontSize: 24 }}>{tr("Chuẩn bị: {value1} giây", { value1: remaining })}</Text>
           ) : null}
           {ready ? (
             <LocalVoiceRecorder
@@ -302,9 +288,7 @@ export default function TimedSpeaking() {
       )}
       {replayed || Platform.OS === "web" ? (
         <View style={[themedCard(theme), { gap: 10 }]}>
-          <Text style={{ color: theme.textPrimary, fontWeight: "800" }}>
-            Tự đối chiếu — không suy ra điểm thi
-          </Text>
+          <Text style={{ color: theme.textPrimary, fontWeight: "800" }}>{tr("Tự đối chiếu — không suy ra điểm thi")}</Text>
           {prompt.checklist.map((item) => (
             <Pressable
               key={item}
@@ -326,30 +310,27 @@ export default function TimedSpeaking() {
               </Text>
             </Pressable>
           ))}
-          <Text style={{ color: theme.textMuted }}>
-            Bạn tự xác nhận {checked.length}/{prompt.checklist.length} tiêu chí.
-            Không có điểm phát âm tự động; lượt này chỉ dùng để tự luyện.
-          </Text>
+          <Text style={{ color: theme.textMuted }}>{tr("Bạn tự xác nhận {value1}/{value2} tiêu chí. Không có điểm phát âm tự động; lượt này chỉ dùng để tự luyện.", { value1: checked.length, value2: prompt.checklist.length })}</Text>
           {Platform.OS !== "web" ? <>
-            <Text style={{ color: theme.textPrimary }}>Ghi chú tự đánh giá (không bắt buộc)</Text>
-            <TextInput accessibilityLabel="Ghi chú tự đánh giá" value={selfReview} onChangeText={setSelfReview}
-              editable={!saving && !saved} multiline maxLength={2000} placeholder="Điều muốn cải thiện ở lượt sau"
+            <Text style={{ color: theme.textPrimary }}>{tr("Ghi chú tự đánh giá (không bắt buộc)")}</Text>
+            <TextInput accessibilityLabel={tr("Ghi chú tự đánh giá")} value={selfReview} onChangeText={setSelfReview}
+              editable={!saving && !saved} multiline maxLength={2000} placeholder={tr("Điều muốn cải thiện ở lượt sau")}
               placeholderTextColor={theme.textMuted} style={{ minHeight: 88, padding: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 12, color: theme.textPrimary }} />
-            <Pressable accessibilityRole="switch" accessibilityLabel="Lưu bản chép lời do tôi tự nhập" accessibilityState={{ checked: transcriptOptIn, disabled: saving || saved }}
+            <Pressable accessibilityRole="switch" accessibilityLabel={tr("Lưu bản chép lời do tôi tự nhập")} accessibilityState={{ checked: transcriptOptIn, disabled: saving || saved }}
               disabled={saving || saved} onPress={() => { setTranscriptOptIn(!transcriptOptIn); setTranscript(""); }} style={{ minHeight: 48, paddingVertical: 12 }}>
-              <Text style={{ color: theme.textPrimary }}>Lưu bản chép lời tự nhập: {transcriptOptIn ? "Bật" : "Tắt (mặc định)"}</Text>
+              <Text style={{ color: theme.textPrimary }}>{tr("Lưu bản chép lời tự nhập: {value1}", { value1: transcriptOptIn ? tr("Bật") : tr("Tắt (mặc định)") })}</Text>
             </Pressable>
-            <Text style={{ color: theme.textMuted }}>Không nhận diện giọng nói. Nếu bật, nội dung bạn nhập sẽ lưu trên máy và có thể có trong bản sao lưu thông tin.</Text>
-            {transcriptOptIn ? <TextInput accessibilityLabel="Bản chép lời tự nhập" value={transcript} onChangeText={setTranscript}
-              editable={!saving && !saved} multiline maxLength={4000} placeholder="Tự nhập lời đã nói (không bắt buộc)"
+            <Text style={{ color: theme.textMuted }}>{tr("Không nhận diện giọng nói. Nếu bật, nội dung bạn nhập sẽ lưu trên máy và có thể có trong bản sao lưu thông tin.")}</Text>
+            {transcriptOptIn ? <TextInput accessibilityLabel={tr("Bản chép lời tự nhập")} value={transcript} onChangeText={setTranscript}
+              editable={!saving && !saved} multiline maxLength={4000} placeholder={tr("Tự nhập lời đã nói (không bắt buộc)")}
               placeholderTextColor={theme.textMuted} style={{ minHeight: 88, padding: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 12, color: theme.textPrimary }} /> : null}
-            <PrimaryButton label={saved ? "Đã lưu thông tin lượt nói" : "Lưu thông tin lượt nói (không âm thanh)"}
+            <PrimaryButton label={saved ? tr("Đã lưu thông tin lượt nói") : tr("Lưu thông tin lượt nói (không âm thanh)")}
               loading={saving} disabled={saved || micBusy || deleting !== null} onPress={() => void save()} />
           </> : null}
         </View>
       ) : null}
       <PrimaryButton
-        label="Làm lại lượt này"
+        label={tr("Làm lại lượt này")}
         variant="ghost"
         disabled={micBusy || saving}
         onPress={reset}
@@ -362,28 +343,28 @@ export default function TimedSpeaking() {
           {notice}
         </Text>
       ) : null}
-      <Text style={{ color: theme.textPrimary, fontSize: 20, fontWeight: "700" }}>Lịch sử thông tin lượt nói</Text>
-      {historyLoading ? <ActivityIndicator accessibilityLabel="Đang đọc lịch sử lượt nói" color={theme.primary} /> : null}
+      <Text style={{ color: theme.textPrimary, fontSize: 20, fontWeight: "700" }}>{tr("Lịch sử thông tin lượt nói")}</Text>
+      {historyLoading ? <ActivityIndicator accessibilityLabel={tr("Đang đọc lịch sử lượt nói")} color={theme.primary} /> : null}
       {historyError ? <>
         <Text accessibilityRole="alert" style={{ color: theme.error }}>{historyError}</Text>
-        <PrimaryButton label="Thử đọc lại lịch sử lượt nói" variant="ghost" onPress={() => void loadHistory()} />
+        <PrimaryButton label={tr("Thử đọc lại lịch sử lượt nói")} variant="ghost" onPress={() => void loadHistory()} />
       </> : null}
-      {!historyLoading && !historyError && history.length === 0 ? <Text style={{ color: theme.textMuted }}>Chưa có lượt nói đã lưu. Ghi âm và nghe hết bản ghi rồi chọn lưu thông tin.</Text> : null}
+      {!historyLoading && !historyError && history.length === 0 ? <Text style={{ color: theme.textMuted }}>{tr("Chưa có lượt nói đã lưu. Ghi âm và nghe hết bản ghi rồi chọn lưu thông tin.")}</Text> : null}
       {history.slice(0, visibleHistory).map((attempt) => <View key={attempt.id} style={[themedCard(theme), { gap: 10 }]}>
-        <Text style={{ color: theme.textPrimary, fontWeight: "700" }}>{attempt.prompt.title} · mức {attempt.prompt.level}</Text>
-        <Text style={{ color: theme.textMuted }}>{new Date(attempt.recordedAt).toLocaleString("vi-VN")} · {(attempt.durationMs / 1000).toFixed(1)} giây</Text>
+        <Text style={{ color: theme.textPrimary, fontWeight: "700" }}>{tr("{value1} · mức {value2}", { value1: attempt.prompt.title, value2: attempt.prompt.level })}</Text>
+        <Text style={{ color: theme.textMuted }}>{tr("{value1} · {value2} giây", { value1: new Date(attempt.recordedAt).toLocaleString(getIntlLocale()), value2: (attempt.durationMs / 1000).toFixed(1) })}</Text>
         <Text selectable style={{ color: theme.textPrimary }}>{attempt.prompt.prompt}</Text>
         {attempt.prompt.checklist.map((item) => <Text key={item} style={{ color: theme.textPrimary }}>{attempt.checklist.includes(item) ? "✓" : "○"} {item}</Text>)}
-        {attempt.selfReview ? <Text selectable style={{ color: theme.textPrimary }}>Tự đánh giá: {attempt.selfReview}</Text> : null}
-        {attempt.transcriptOptIn && attempt.transcript ? <Text selectable style={{ color: theme.textPrimary }}>Bản chép lời tự nhập: {attempt.transcript}</Text> : null}
-        <Text style={{ color: theme.textMuted }}>Chỉ thông tin · không âm thanh · không có điểm phát âm.</Text>
+        {attempt.selfReview ? <Text selectable style={{ color: theme.textPrimary }}>{tr("Tự đánh giá: {value1}", { value1: attempt.selfReview })}</Text> : null}
+        {attempt.transcriptOptIn && attempt.transcript ? <Text selectable style={{ color: theme.textPrimary }}>{tr("Bản chép lời tự nhập: {value1}", { value1: attempt.transcript })}</Text> : null}
+        <Text style={{ color: theme.textMuted }}>{tr("Chỉ thông tin · không âm thanh · không có điểm phát âm.")}</Text>
         {deleteConfirmation === attempt.id ? <>
-          <Text accessibilityRole="alert" style={{ color: theme.error }}>Xóa thông tin lượt này? Không thể hoàn tác trong app; bản sao lưu cũ không bị xóa.</Text>
-          <PrimaryButton label="Xác nhận xóa thông tin lượt nói" variant="danger" loading={deleting === attempt.id} disabled={saving || deleting !== null} onPress={() => void remove(attempt.id)} />
-          <PrimaryButton label="Giữ lượt nói" variant="ghost" disabled={deleting !== null} onPress={() => setDeleteConfirmation(null)} />
-        </> : <PrimaryButton label={`Xóa thông tin: ${attempt.prompt.title}`} variant="ghost" disabled={saving || deleting !== null} onPress={() => setDeleteConfirmation(attempt.id)} />}
+          <Text accessibilityRole="alert" style={{ color: theme.error }}>{tr("Xóa thông tin lượt này? Không thể hoàn tác trong app; bản sao lưu cũ không bị xóa.")}</Text>
+          <PrimaryButton label={tr("Xác nhận xóa thông tin lượt nói")} variant="danger" loading={deleting === attempt.id} disabled={saving || deleting !== null} onPress={() => void remove(attempt.id)} />
+          <PrimaryButton label={tr("Giữ lượt nói")} variant="ghost" disabled={deleting !== null} onPress={() => setDeleteConfirmation(null)} />
+        </> : <PrimaryButton label={tr("Xóa thông tin: {value1}", { value1: attempt.prompt.title })} variant="ghost" disabled={saving || deleting !== null} onPress={() => setDeleteConfirmation(attempt.id)} />}
       </View>)}
-      {history.length > visibleHistory ? <PrimaryButton label="Xem thêm lịch sử lượt nói" variant="ghost" onPress={() => setVisibleHistory((value) => Math.min(value + 20, SPEAKING_HISTORY_LIMIT))} /> : null}
+      {history.length > visibleHistory ? <PrimaryButton label={tr("Xem thêm lịch sử lượt nói")} variant="ghost" onPress={() => setVisibleHistory((value) => Math.min(value + 20, SPEAKING_HISTORY_LIMIT))} /> : null}
     </Screen>
   );
 }

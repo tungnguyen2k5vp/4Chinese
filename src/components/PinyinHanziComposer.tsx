@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 
 import { SpeechPinyinButton } from "@/components/SpeechPinyinButton";
 import { radius, spacing } from "@/constants/design";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { searchHanziCandidates, type PinyinHanziCandidate } from "@/services/pinyin-ime/candidateSearch";
 import { buildChineseSpeechContext, type SpeechVocabularyHint } from "@/services/speech/chinese-speech-input";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -43,6 +44,7 @@ export function PinyinHanziComposer({
   scriptMode = "simplified",
   onHint,
 }: PinyinHanziComposerProps) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [selectedCandidates, setSelectedCandidates] = useState<PinyinHanziCandidate[]>([]);
@@ -116,16 +118,16 @@ export function PinyinHanziComposer({
     <View testID="pinyin-hanzi-composer" style={styles.container}>
       <View style={styles.answerHeader}>
         <View style={styles.answerCopy}>
-          <Text style={styles.sectionLabel}>Hán tự đã ghép</Text>
-          <Text testID="pinyin-composed-answer" style={selectedHanzi ? styles.answerValue : styles.answerPlaceholder}>{selectedHanzi || "Chọn chữ ở bên dưới"}</Text>
+          <Text style={styles.sectionLabel}>{tr("Hán tự đã ghép")}</Text>
+          <Text testID="pinyin-composed-answer" style={selectedHanzi ? styles.answerValue : styles.answerPlaceholder}>{selectedHanzi || tr("Chọn chữ ở bên dưới")}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Xóa chữ Hán cuối cùng" accessibilityState={{ disabled: disabled || !selectedHanzi }} disabled={disabled || !selectedHanzi} onPress={onDeleteLast} style={styles.iconButton}><Ionicons name="backspace-outline" size={23} color={disabled || !selectedHanzi ? theme.textMuted : theme.primaryText} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Xóa toàn bộ câu trả lời" accessibilityState={{ disabled: disabled || !selectedHanzi }} disabled={disabled || !selectedHanzi} onPress={onClear} style={styles.iconButton}><Ionicons name="close-circle-outline" size={23} color={disabled || !selectedHanzi ? theme.textMuted : theme.primaryText} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Xóa chữ Hán cuối cùng")} accessibilityState={{ disabled: disabled || !selectedHanzi }} disabled={disabled || !selectedHanzi} onPress={onDeleteLast} style={styles.iconButton}><Ionicons name="backspace-outline" size={23} color={disabled || !selectedHanzi ? theme.textMuted : theme.primaryText} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Xóa toàn bộ câu trả lời")} accessibilityState={{ disabled: disabled || !selectedHanzi }} disabled={disabled || !selectedHanzi} onPress={onClear} style={styles.iconButton}><Ionicons name="close-circle-outline" size={23} color={disabled || !selectedHanzi ? theme.textMuted : theme.primaryText} /></Pressable>
       </View>
-      <Text style={styles.sectionLabel}>Nhập pinyin</Text>
+      <Text style={styles.sectionLabel}>{tr("Nhập pinyin")}</Text>
       <View style={styles.inputRow}>
         <TextInput
-          accessibilityLabel="Nhập pinyin"
+          accessibilityLabel={tr("Nhập pinyin")}
           autoCapitalize="none"
           autoCorrect={false}
           editable={!disabled}
@@ -155,16 +157,16 @@ export function PinyinHanziComposer({
         keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
       >
-        {searching ? <ActivityIndicator accessibilityLabel="Đang tìm chữ Hán phù hợp" color={theme.primary} style={styles.loader} /> : null}
+        {searching ? <ActivityIndicator accessibilityLabel={tr("Đang tìm chữ Hán phù hợp")} color={theme.primary} style={styles.loader} /> : null}
         {!searching && currentCandidates.length === 0 ? (
-          <Text accessibilityLiveRegion="polite" style={styles.empty}>{lookupError ? "Chưa tra được chữ. Hãy nhập lại để thử." : "Chưa có kết quả. Thử nhập thêm âm tiết."}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.empty}>{lookupError ? tr("Chưa tra được chữ. Hãy nhập lại để thử.") : tr("Chưa có kết quả. Thử nhập thêm âm tiết.")}</Text>
         ) : null}
         {currentCandidates.map((candidate) => {
           const hanzi = visibleHanzi(candidate);
           const selected = selectedHanzi === hanzi || selectedHanzi.endsWith(hanzi);
           return (
             <Pressable
-              accessibilityLabel={`Chọn ${hanzi}`}
+              accessibilityLabel={tr("Chọn {value1}", { value1: hanzi })}
               accessibilityRole="button"
               accessibilityState={{ selected, disabled }}
               disabled={disabled}
@@ -176,10 +178,10 @@ export function PinyinHanziComposer({
             </Pressable>
           );
         })}
-      </ScrollView> : <Text style={styles.empty}>Gõ pinyin, rồi chạm chữ Hán để ghép.</Text>}
+      </ScrollView> : <Text style={styles.empty}>{tr("Gõ pinyin, rồi chạm chữ Hán để ghép.")}</Text>}
       {onHint ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Xem gợi ý" accessibilityState={{ disabled }} disabled={disabled} onPress={onHint} style={styles.hintButton}>
-          <Ionicons name="bulb-outline" size={18} color={theme.primaryText} /><Text style={styles.hintText}>Gợi ý</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Xem gợi ý")} accessibilityState={{ disabled }} disabled={disabled} onPress={onHint} style={styles.hintButton}>
+          <Ionicons name="bulb-outline" size={18} color={theme.primaryText} /><Text style={styles.hintText}>{tr("Gợi ý")}</Text>
         </Pressable>
       ) : null}
     </View>

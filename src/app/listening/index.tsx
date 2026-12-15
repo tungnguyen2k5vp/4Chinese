@@ -25,9 +25,11 @@ import {
   speakChinese,
   stopChineseSpeech,
 } from "@/services/audio/chinese-speech";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function ListeningLibrary() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const request = useRef(0);
@@ -127,15 +129,15 @@ export default function ListeningLibrary() {
     }
   };
   return (
-    <Screen hideTitle title="Luyện nghe">
+    <Screen hideTitle title={tr("Luyện nghe")}>
       <View style={[themedCard(theme), { overflow: 'hidden', padding: 0, gap: 0 }]}>
         <LearningLandscape scene="listen" height={96} />
         <View style={{ gap: 5, padding: 16 }}>
-          <Text accessibilityRole="header" style={{ color: theme.textPrimary, fontSize: 18, fontWeight: '800' }}>Nghe trước, mở lời thoại sau</Text>
-          <Text style={{ color: theme.textSecondary, lineHeight: 20 }}>Chọn cấp độ và câu muốn luyện. Âm thanh dùng giọng đọc máy trên thiết bị, không phải bản thu người bản ngữ.</Text>
+          <Text accessibilityRole="header" style={{ color: theme.textPrimary, fontSize: 18, fontWeight: '800' }}>{tr("Nghe trước, mở lời thoại sau")}</Text>
+          <Text style={{ color: theme.textSecondary, lineHeight: 20 }}>{tr("Chọn cấp độ và câu muốn luyện. Âm thanh dùng giọng đọc máy trên thiết bị, không phải bản thu người bản ngữ.")}</Text>
         </View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingRight: 16 }} accessibilityLabel="Chọn cấp độ HSK">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingRight: 16 }} accessibilityLabel={tr("Chọn cấp độ HSK")}>
         {["1", "2", "3", "4", "5", "6", "7-9"].map((band) => (
           <Pressable
             key={band}
@@ -169,18 +171,18 @@ export default function ListeningLibrary() {
       {error ? (
         <>
           <Text style={{ color: theme.error }}>{error}</Text>
-          <PrimaryButton label="Thử lại" onPress={() => void load()} />
+          <PrimaryButton label={tr("Thử lại")} onPress={() => void load()} />
         </>
       ) : null}
       {!loading && !error && !items.length ? (
-        <EmptyState variant="listening" scene="recordings" title="Chưa có câu nghe ở cấp độ này" message="Chọn một cấp độ khác hoặc quay lại sau. Những câu chưa sẵn sàng sẽ không được thêm vào bài luyện." />
+        <EmptyState variant="listening" scene="recordings" title={tr("Chưa có câu nghe ở cấp độ này")} message="Chọn một cấp độ khác hoặc quay lại sau. Những câu chưa sẵn sàng sẽ không được thêm vào bài luyện." />
       ) : null}
       {!loading && !error
         ? items.map((item, index) => (
             <View key={item.id} style={{ gap: 12 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Chọn câu nghe ${offset + index + 1}`}
+                accessibilityLabel={tr("Chọn câu nghe {value1}", { value1: offset + index + 1 })}
                 onPress={() => {
                   stop();
                   setSelected(item);
@@ -206,12 +208,8 @@ export default function ListeningLibrary() {
                     fontSize: 18,
                     fontWeight: "700",
                   }}
-                >
-                  Câu {offset + index + 1} · HSK {item.level}
-                </Text>
-                <Text style={{ color: theme.textMuted }}>
-                  Phát bằng giọng đọc máy · câu dùng để tự luyện
-                </Text>
+                >{tr("Câu {value1} · HSK {value2}", { value1: offset + index + 1, value2: item.level })}</Text>
+                <Text style={{ color: theme.textMuted }}>{tr("Phát bằng giọng đọc máy · câu dùng để tự luyện")}</Text>
               </Pressable>
               {selected?.id === item.id ? (
                 <View style={[themedCard(theme), { gap: 12 }]}>
@@ -222,16 +220,14 @@ export default function ListeningLibrary() {
                       fontSize: 20,
                       fontWeight: "700",
                     }}
-                  >
-                    Nghe trước, tự đối chiếu sau
-                  </Text>
+                  >{tr("Nghe trước, tự đối chiếu sau")}</Text>
                   <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ minHeight: 94, borderRadius: 20, backgroundColor: theme.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
                     <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.border }}>
                       <Ionicons name={speaking ? 'volume-high' : 'headset'} size={27} color={theme.skillColors.listening} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                      <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800' }}>Giọng đọc tiếng Trung trên thiết bị</Text>
-                      <Text accessibilityLiveRegion="polite" style={{ color: theme.skillColors.listening, fontSize: 11, fontWeight: '900' }}>{speaking ? 'ĐANG PHÁT' : 'SẴN SÀNG PHÁT'}</Text>
+                      <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800' }}>{tr("Giọng đọc tiếng Trung trên thiết bị")}</Text>
+                      <Text accessibilityLiveRegion="polite" style={{ color: theme.skillColors.listening, fontSize: 11, fontWeight: '900' }}>{speaking ? tr("ĐANG PHÁT") : tr("SẴN SÀNG PHÁT")}</Text>
                     </View>
                   </View>
                   <View
@@ -242,7 +238,7 @@ export default function ListeningLibrary() {
                         key={value}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: rate === value }}
-                        accessibilityLabel={`Tốc độ đọc ${value} lần`}
+                        accessibilityLabel={tr("Tốc độ đọc {value1} lần", { value1: value })}
                         onPress={() => {
                           stop();
                           setRate(value);
@@ -255,13 +251,13 @@ export default function ListeningLibrary() {
                         }}
                       >
                         <Text style={{ color: theme.primaryText }}>
-                          {value === 0.75 ? "Tốc độ 0.75×" : `Tốc độ ${value}×`}
+                          {value === 0.75 ? tr("Tốc độ 0.75×") : tr("Tốc độ {value1}×", { value1: value })}
                         </Text>
                       </Pressable>
                     ))}
                   </View>
                   <PrimaryButton
-                    label={speaking ? "Dừng nghe" : "Phát câu / nghe lại"}
+                    label={speaking ? tr("Dừng nghe") : tr("Phát câu / nghe lại")}
                     onPress={() => (speaking ? stop() : void play())}
                   />
                   {audioError ? (
@@ -274,9 +270,7 @@ export default function ListeningLibrary() {
                   ) : null}
                   {comprehension ? (
                     <View style={{ gap: 10 }}>
-                      <Text style={{ color: theme.textMuted }}>
-                        Câu hỏi gợi ý để tự kiểm tra. Hãy đối chiếu với bản chép lời; kết quả không tính điểm thi.
-                      </Text>
+                      <Text style={{ color: theme.textMuted }}>{tr("Câu hỏi gợi ý để tự kiểm tra. Hãy đối chiếu với bản chép lời; kết quả không tính điểm thi.")}</Text>
                       <Text style={{ color: theme.textPrimary, fontSize: 18 }}>
                         {comprehension.promptVi}
                       </Text>
@@ -307,7 +301,7 @@ export default function ListeningLibrary() {
                         </Pressable>
                       ))}
                       <PrimaryButton
-                        label="Đối chiếu câu trả lời"
+                        label={tr("Đối chiếu câu trả lời")}
                         variant="secondary"
                         disabled={answer === null || checked}
                         onPress={() => setChecked(true)}
@@ -318,20 +312,12 @@ export default function ListeningLibrary() {
                             accessibilityLiveRegion="polite"
                             style={{ color: theme.textPrimary }}
                           >
-                            {answer === comprehension.correctIndex
-                              ? "Khớp đáp án tham khảo"
-                              : "Chưa khớp đáp án tham khảo"}
-                            {usedSupport
-                              ? " · Đã xem bản chép lời hoặc đáp án trước đó; chỉ tự đối chiếu"
-                              : " · Tự luyện, không phải điểm thi"}
+                            {answer === comprehension.correctIndex ? tr("Khớp đáp án tham khảo") : tr("Chưa khớp đáp án tham khảo")}
+                            {usedSupport ? tr(" · Đã xem bản chép lời hoặc đáp án trước đó; chỉ tự đối chiếu") : tr(" · Tự luyện, không phải điểm thi")}
                           </Text>
-                          <Text style={{ color: theme.textPrimary }}>
-                            Đáp án tham khảo:{" "}
-                            {comprehension.choices[comprehension.correctIndex]}{" "}
-                            · {comprehension.explanationVi}
-                          </Text>
+                          <Text style={{ color: theme.textPrimary }}>{tr("Đáp án tham khảo:  {value1}  · {value2}", { value1: comprehension.choices[comprehension.correctIndex], value2: comprehension.explanationVi })}</Text>
                           <PrimaryButton
-                            label="Thử lại (đã biết đáp án)"
+                            label={tr("Thử lại (đã biết đáp án)")}
                             variant="ghost"
                             onPress={() => {
                               setChecked(false);
@@ -344,14 +330,11 @@ export default function ListeningLibrary() {
                       ) : null}
                     </View>
                   ) : (
-                    <Text style={{ color: theme.textMuted }}>
-                      Câu này chưa có câu hỏi đồng hành phù hợp; bạn có thể nghe
-                      và tự đối chiếu bản chép lời.
-                    </Text>
+                    <Text style={{ color: theme.textMuted }}>{tr("Câu này chưa có câu hỏi đồng hành phù hợp; bạn có thể nghe và tự đối chiếu bản chép lời.")}</Text>
                   )}
                   <PrimaryButton
                     label={
-                      revealed ? "Ẩn bản chép lời" : "Mở bản chép lời và nghĩa"
+                      revealed ? tr("Ẩn bản chép lời") : tr("Mở bản chép lời và nghĩa")
                     }
                     variant="secondary"
                     onPress={() => {
@@ -380,9 +363,7 @@ export default function ListeningLibrary() {
                       </Text>
                     </>
                   ) : null}
-                  <Text style={{ color: theme.textMuted }}>
-                    Đây là bài tự luyện, không phải bài thi có chấm điểm. Phát âm thanh cần có giọng tiếng Trung được cài trên thiết bị.
-                  </Text>
+                  <Text style={{ color: theme.textMuted }}>{tr("Đây là bài tự luyện, không phải bài thi có chấm điểm. Phát âm thanh cần có giọng tiếng Trung được cài trên thiết bị.")}</Text>
                 </View>
               ) : null}
             </View>
@@ -391,7 +372,7 @@ export default function ListeningLibrary() {
       <View style={{ gap: 8 }}>
         {offset > 0 ? (
           <PrimaryButton
-            label="Trang trước"
+            label={tr("Trang trước")}
             variant="secondary"
             disabled={loading}
             onPress={() => {
@@ -403,7 +384,7 @@ export default function ListeningLibrary() {
         ) : null}
         {items.length === 20 ? (
           <PrimaryButton
-            label="Trang tiếp"
+            label={tr("Trang tiếp")}
             variant="secondary"
             disabled={loading}
             onPress={() => {

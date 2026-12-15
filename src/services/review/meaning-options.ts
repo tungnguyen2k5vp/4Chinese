@@ -5,7 +5,7 @@ export type ReviewMeaningCandidate = Pick<
   "id" | "primaryMeaningVi" | "hskBand"
 >;
 export type ReviewPinyinCandidate = Pick<Vocabulary, "id" | "pinyin" | "hskBand">;
-export type ReviewChoiceCandidate = ReviewMeaningCandidate & ReviewPinyinCandidate;
+export type ReviewChoiceCandidate = ReviewMeaningCandidate & ReviewPinyinCandidate & Partial<Pick<Vocabulary, 'simplified' | 'traditional'>>;
 
 function normalize(value: string) {
   return value.normalize("NFC").trim().toLocaleLowerCase("vi").replace(/\s+/gu, " ");

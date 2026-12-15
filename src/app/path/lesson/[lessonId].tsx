@@ -25,6 +25,7 @@ import {
 import { usePathAccess } from "@/hooks/use-path-access";
 import { AnalyticsEvent, track } from "@/services/analytics/analytics-service";
 import { playFeedback } from "@/services/feedback/feedback-service";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useAppStore } from "@/stores/app-store";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -39,6 +40,7 @@ const routes: Record<LearningActivity["activity_type"], (target: string | null) 
 };
 
 export default function LessonScreen() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = createStyles(theme);
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
@@ -87,27 +89,27 @@ export default function LessonScreen() {
     return () => { active = false; };
   }, [db, lessonId, pathAccess.ready, pathAccess.allOpen]);
 
-  return <Screen title={lesson?.title ?? "Bài học"} hideTitle>
-    {errorMessage ? <View accessibilityRole="alert" style={styles.errorCard}><View style={styles.errorSeal}><Ionicons name="alert-circle-outline" size={22} color={theme.error} /></View><Text style={styles.errorTitle}>Chưa thể tiếp tục</Text><Text style={styles.errorCopy}>{errorMessage}</Text><PrimaryButton label="Quay lại lộ trình" onPress={() => router.back()} /></View> : null}
-    {lesson ? <View style={styles.lessonHero}><LearningLandscape mood="journey" scene="learn" height={64} /><View style={styles.lessonHeroBody}><Text style={styles.heroKicker}>BÀI HỌC · {lesson.unit_title}</Text><Text style={styles.lessonHeroTitle}>{lesson.title}</Text><View style={styles.lessonFacts}><Text style={styles.lessonFact}>{lesson.estimated_minutes} phút</Text><Text style={styles.factDot}>·</Text><Text style={styles.lessonFact}>{lesson.xp_reward} XP khi hoàn tất</Text></View></View></View> : null}
-    <View style={[themedCard(theme), styles.progressCard]} accessible accessibilityLabel={`Đã hoàn thành ${completed} trên ${activities.length} hoạt động`}>
+  return <Screen title={(lesson?.title) ?? (tr("Bài học"))} hideTitle>
+    {errorMessage ? <View accessibilityRole="alert" style={styles.errorCard}><View style={styles.errorSeal}><Ionicons name="alert-circle-outline" size={22} color={theme.error} /></View><Text style={styles.errorTitle}>{tr("Chưa thể tiếp tục")}</Text><Text style={styles.errorCopy}>{tr(errorMessage)}</Text><PrimaryButton label={tr("Quay lại lộ trình")} onPress={() => router.back()} /></View> : null}
+    {lesson ? <View style={styles.lessonHero}><LearningLandscape mood="journey" scene="learn" height={64} /><View style={styles.lessonHeroBody}><Text style={styles.heroKicker}>{tr("BÀI HỌC · {value1}", { value1: lesson.unit_title })}</Text><Text style={styles.lessonHeroTitle}>{lesson.title}</Text><View style={styles.lessonFacts}><Text style={styles.lessonFact}>{tr("{value1} phút", { value1: lesson.estimated_minutes })}</Text><Text style={styles.factDot}>·</Text><Text style={styles.lessonFact}>{tr("{value1} XP khi hoàn tất", { value1: lesson.xp_reward })}</Text></View></View></View> : null}
+    <View style={[themedCard(theme), styles.progressCard]} accessible accessibilityLabel={tr("Đã hoàn thành {value1} trên {value2} hoạt động", { value1: completed, value2: activities.length })}>
       <View style={styles.progressHead}>
-        <View><Text style={styles.eyebrow}>TIẾN ĐỘ BÀI HỌC</Text><Text style={styles.progressTitle}>{completed}/{activities.length || "–"} hoạt động</Text></View>
+        <View><Text style={styles.eyebrow}>{tr("TIẾN ĐỘ BÀI HỌC")}</Text><Text style={styles.progressTitle}>{tr("{value1}/{value2} hoạt động", { value1: completed, value2: activities.length || "–" })}</Text></View>
         <View style={[styles.progressBadge, completed === activities.length && activities.length > 0 && styles.progressBadgeComplete]}>
           <Ionicons name={completed === activities.length && activities.length > 0 ? "checkmark" : "flash-outline"} size={18} color={completed === activities.length && activities.length > 0 ? theme.success : theme.primaryText} />
         </View>
       </View>
-      <AnimatedProgressBar progress={progress} color={completed === activities.length && activities.length > 0 ? theme.success : theme.primary} trackColor={theme.border} accessibilityLabel="Tiến độ bài học" />
-      <Text style={styles.progressHint}>{completed === activities.length && activities.length > 0 ? "Sẵn sàng đánh dấu hoàn thành." : "Các mục có dấu tích sẽ được lưu tự động khi bạn học."}</Text>
+      <AnimatedProgressBar progress={progress} color={completed === activities.length && activities.length > 0 ? theme.success : theme.primary} trackColor={theme.border} accessibilityLabel={tr("Tiến độ bài học")} />
+      <Text style={styles.progressHint}>{completed === activities.length && activities.length > 0 ? tr("Sẵn sàng đánh dấu hoàn thành.") : tr("Các mục có dấu tích sẽ được lưu tự động khi bạn học.")}</Text>
     </View>
-    <View style={styles.activitySection}><View style={styles.activitySectionHead}><Text style={styles.activityKicker}>CÁC BƯỚC TRONG BÀI</Text><Text style={styles.activityCount}>{completed}/{activities.length}</Text></View><Text style={styles.activityIntro}>Hoàn thành các hoạt động theo thứ tự để ghi nhận bài này.</Text></View>
+    <View style={styles.activitySection}><View style={styles.activitySectionHead}><Text style={styles.activityKicker}>{tr("CÁC BƯỚC TRONG BÀI")}</Text><Text style={styles.activityCount}>{completed}/{activities.length}</Text></View><Text style={styles.activityIntro}>{tr("Hoàn thành các hoạt động theo thứ tự để ghi nhận bài này.")}</Text></View>
     <View style={styles.list}>
       {activities.map((activity, index) => {
         const route = routes[activity.activity_type](activity.target);
         const done = visited.includes(activity.id);
         const current = !done && index === completed;
         return <MotionPressable key={activity.id} haptic={Boolean(route)} disabled={!route}
-          accessibilityLabel={`${index + 1}. ${activity.title}. ${done ? "Đã hoàn thành" : route ? "Chưa hoàn thành" : "Chưa khả dụng"}`}
+          accessibilityLabel={tr("{value1}. {value2}. {value3}", { value1: index + 1, value2: activity.title, value3: done ? tr("Đã hoàn thành") : route ? tr("Chưa hoàn thành") : tr("Chưa khả dụng") })}
           onPress={() => {
             if (!route) return;
             const params = { lessonActivityId: activity.id, returnTo: "/path/lesson/" + lessonId };
@@ -123,17 +125,17 @@ export default function LessonScreen() {
             } else router.push({ pathname: route as Href, params } as Href);
           }} style={[themedCard(theme), styles.activityCard, done && styles.activityDone, current && styles.activityCurrent, !route && styles.activityUnavailable]}>
           <View style={[styles.activityIcon, done && styles.activityIconDone, current && styles.activityIconCurrent]}><Text style={[styles.activityIndex, done && styles.activityIndexDone, current && styles.activityIndexCurrent]}>{done ? "✓" : String(index + 1).padStart(2, '0')}</Text></View>
-          <View style={styles.activityCopy}><Text style={styles.activityType}>{activity.activity_type}</Text><Text style={styles.activity}>{activity.title}</Text><Text style={done ? styles.doneText : current ? styles.currentText : styles.todoText}>{done ? "Đã ghi nhận" : route ? current ? "BƯỚC ĐANG MỞ · CHẠM ĐỂ BẮT ĐẦU" : "Chạm để xem hoạt động" : "Chưa khả dụng trong phiên bản này"}</Text></View>
+          <View style={styles.activityCopy}><Text style={styles.activityType}>{activity.activity_type}</Text><Text style={styles.activity}>{activity.title}</Text><Text style={done ? styles.doneText : current ? styles.currentText : styles.todoText}>{done ? tr("Đã ghi nhận") : route ? current ? tr("BƯỚC ĐANG MỞ · CHẠM ĐỂ BẮT ĐẦU") : tr("Chạm để xem hoạt động") : tr("Chưa khả dụng trong phiên bản này")}</Text></View>
           {route ? <Ionicons name="chevron-forward" size={20} color={theme.textMuted} /> : null}
         </MotionPressable>;
       })}
     </View>
     {lessonFinished ? <View style={styles.finishCard} accessibilityRole="alert">
       <LearningGuide mood="celebrate" size={172} />
-      <Text style={styles.finishTitle}>Hoàn thành bài học!</Text>
-      <Text style={styles.finishCopy}>Bạn đã hoàn thành {activities.length} hoạt động và nhận {lesson?.xp_reward ?? 0} XP cho chặng này.</Text>
-      <PrimaryButton label="Quay lại lộ trình" onPress={() => router.back()} />
-    </View> : <PrimaryButton label={completed === activities.length && activities.length > 0 ? "Hoàn thành bài học" : `Hoàn thành ${Math.max(0, activities.length - completed)} hoạt động còn lại`}
+      <Text style={styles.finishTitle}>{tr("Hoàn thành bài học!")}</Text>
+      <Text style={styles.finishCopy}>{tr("Bạn đã hoàn thành {value1} hoạt động và nhận {value2} XP cho chặng này.", { value1: activities.length, value2: lesson?.xp_reward ?? 0 })}</Text>
+      <PrimaryButton label={tr("Quay lại lộ trình")} onPress={() => router.back()} />
+    </View> : <PrimaryButton label={completed === activities.length && activities.length > 0 ? tr("Hoàn thành bài học") : tr("Hoàn thành {value1} hoạt động còn lại", { value1: Math.max(0, activities.length - completed) })}
       disabled={!lesson || activities.length === 0 || completed < activities.length}
       onPress={() => void completeLesson(db, lessonId).then(() => { void playFeedback('complete', { hapticEnabled, soundEnabled }); track(AnalyticsEvent.LESSON_COMPLETED, { activity: "learning", activities: activities.length }); setLessonFinished(true); }).catch((error) => setErrorMessage(error instanceof Error ? error.message : "Chưa lưu được. Tiến độ cũ vẫn còn."))} />}
   </Screen>;

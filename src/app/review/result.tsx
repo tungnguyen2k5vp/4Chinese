@@ -13,12 +13,14 @@ import { LearningGuide } from "@/components/visual/LearningGuide";
 import { designColors, spacing, themedCard } from "@/constants/design";
 import { getDashboardStats } from "@/db/repository";
 import { AnalyticsEvent, track } from "@/services/analytics/analytics-service";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { normalizeQuickSessionMinutes } from "@/services/learning/next-best-action";
 import { parseReviewLevelChanges, type ReviewChangeDirection, type ReviewLevelChange } from "@/services/review/result-summary";
 import { formatDueInterval } from "@/services/srs/scheduler";
 import { useAppStore } from "@/stores/app-store";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 export default function Result() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const db = useSQLiteContext();
@@ -56,38 +58,36 @@ export default function Result() {
     <Screen>
       <View style={[themedCard(theme), styles.card]}>
         <LearningGuide mood={quickMinutes != null && reviewed === 0 ? 'encourage' : 'celebrate'} size={196} interactive autoPlay={false} />
-        <Text style={styles.eyebrow}>{quickMinutes == null ? 'MỘT BƯỚC TIẾN MỚI' : `PHIÊN ${quickMinutes} PHÚT`}</Text>
+        <Text style={styles.eyebrow}>{quickMinutes == null ? tr("MỘT BƯỚC TIẾN MỚI") : tr("PHIÊN {value1} PHÚT", { value1: quickMinutes })}</Text>
         <Text accessibilityRole="header" style={styles.title}>
-          {quickMinutes != null ? quickEnd === 'time' ? 'Đã hết thời gian phiên học' : quickEnd === 'stopped' ? 'Đã kết thúc phiên học' : 'Đã xong bộ từ!' : learning ? "Hoàn thành buổi học!" : "Đã ôn xong!"}
+          {quickMinutes != null ? quickEnd === 'time' ? tr("Đã hết thời gian phiên học") : quickEnd === 'stopped' ? tr("Đã kết thúc phiên học") : tr("Đã xong bộ từ!") : learning ? tr("Hoàn thành buổi học!") : tr("Đã ôn xong!")}
         </Text>
         <Text style={styles.copy}>
-          {learning
-            ? `${p.correct ?? 0}/${p.total ?? 0} từ hoàn tất 3 lượt. Chỉ những từ này vào Cấp 1 và được ôn khi đến hạn (sau 30 phút).`
-            : `${reviewed}/${p.total ?? reviewed} từ đã xử lý · ${p.correct ?? 0} đạt`}
+          {learning ? tr("{value1}/{value2} từ hoàn tất 3 lượt. Chỉ những từ này vào Cấp 1 và được ôn theo lịch đã chọn.", { value1: String(p.correct ?? 0), value2: String(p.total ?? 0) }) : tr("{value1}/{value2} từ hoàn tất · {value3} từ không có lượt sai", { value1: reviewed, value2: String(p.total ?? reviewed), value3: String(p.correct ?? 0) })}
         </Text>
         {quickMinutes != null ? <View testID="quick-session-summary" style={{ alignSelf: 'stretch', gap: 8, padding: 14, borderRadius: 14, backgroundColor: theme.primarySoft }}>
-          <Text style={{ color: theme.primaryText, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{elapsedLabel ?? '0 phút 0 giây'} / {quickMinutes} phút</Text>
-          <Text style={styles.copy}>{quickEnd === 'queue' ? 'Bạn hoàn tất bộ từ trước khi hết giờ.' : 'Các lượt chưa hoàn tất không được tính thành từ đã học hoặc đã ôn.'} Thời gian ở nền không tính vào đồng hồ.</Text>
+          <Text style={{ color: theme.primaryText, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{tr("{value1} / {value2} phút", { value1: elapsedLabel ?? tr("0 phút 0 giây"), value2: quickMinutes })}</Text>
+          <Text style={styles.copy}>{tr("{value1} Thời gian ở nền không tính vào đồng hồ.", { value1: quickEnd === 'queue' ? tr("Bạn hoàn tất bộ từ trước khi hết giờ.") : tr("Các lượt chưa hoàn tất không được tính thành từ đã học hoặc đã ôn.") })}</Text>
         </View> : null}
         {!learning ? <View style={styles.metrics}>
-          <Stat label="Độ chính xác" value={`${accuracy}%`} skill="reading" />
-          {elapsedLabel ? <Stat label="Thời gian" value={elapsedLabel} skill="listening" /> : null}
-          {streak !== null ? <Stat label="Chuỗi học hiện tại" value={`${streak} ngày`} skill="review" /> : null}
+          <Stat label={tr("Độ chính xác")} value={`${accuracy}%`} skill="reading" />
+          {elapsedLabel ? <Stat label={tr("Thời gian")} value={elapsedLabel} skill="listening" /> : null}
+          {streak !== null ? <Stat label={tr("Chuỗi học hiện tại")} value={`${streak} ngày`} skill="review" /> : null}
         </View> : null}
         {learning ? (
           <View style={styles.metrics}>
-            <Stat label="Từ đã học" value={String(p.correct ?? 0)} skill="reading" />
-            <Stat label="Đã biết" value={String(p.known ?? 0)} skill="listening" />
-            <Stat label="Bỏ qua" value={String(p.skipped ?? 0)} skill="review" />
+            <Stat label={tr("Từ đã học")} value={String(p.correct ?? 0)} skill="reading" />
+            <Stat label={tr("Đã biết")} value={String(p.known ?? 0)} skill="listening" />
+            <Stat label={tr("Bỏ qua")} value={String(p.skipped ?? 0)} skill="review" />
           </View>
         ) : null}
         {!learning ? (
           <View style={styles.changeBlock}>
-            <Text style={styles.changeTitle}>Thay đổi cấp nhớ</Text>
-            <Text style={styles.changeHint}>Chạm vào từng nhóm để xem từ, cấp nhớ mới và thời điểm ôn tiếp theo.</Text>
+            <Text style={styles.changeTitle}>{tr("Thay đổi cấp nhớ")}</Text>
+            <Text style={styles.changeHint}>{tr("Chạm vào từng nhóm để xem từ, cấp nhớ mới và thời điểm ôn tiếp theo.")}</Text>
             <ChangeBar
               testID="review-level-change-up"
-              label="Tăng cấp"
+              label={tr("Tăng cấp")}
               value={Number(p.up ?? 0)}
               total={reviewed}
               color={theme.success}
@@ -97,7 +97,7 @@ export default function Result() {
             />
             <ChangeBar
               testID="review-level-change-same"
-              label="Giữ cấp"
+              label={tr("Giữ cấp")}
               value={Number(p.same ?? 0)}
               total={reviewed}
               color={theme.primary}
@@ -107,7 +107,7 @@ export default function Result() {
             />
             <ChangeBar
               testID="review-level-change-down"
-              label="Giảm cấp"
+              label={tr("Giảm cấp")}
               value={Number(p.down ?? 0)}
               total={reviewed}
               color={theme.error}
@@ -115,8 +115,8 @@ export default function Result() {
               expanded={expandedGroup === "down"}
               onPress={() => setExpandedGroup(value => value === "down" ? null : "down")}
             />
-            {expandedGroup && levelChanges.length === 0 ? <Text style={styles.changeHint}>Danh sách chi tiết chưa có trong kết quả của lượt ôn này.</Text> : null}
-            <Text style={styles.copy}>Đạt trí nhớ sâu (cấp 6): {p.deep ?? 0} từ · tính trong nhóm đã xử lý.</Text>
+            {expandedGroup && levelChanges.length === 0 ? <Text style={styles.changeHint}>{tr("Danh sách chi tiết chưa có trong kết quả của lượt ôn này.")}</Text> : null}
+            <Text style={styles.copy}>{tr("Đạt trí nhớ sâu (cấp 6): {value1} từ · tính trong nhóm đã xử lý.", { value1: String(p.deep ?? 0) })}</Text>
           </View>
         ) : null}
       </View>
@@ -128,25 +128,26 @@ export default function Result() {
         </View>
       ) : null}
       <PrimaryButton
-        label="Về trang chủ"
+        label={tr("Về trang chủ")}
         onPress={() => router.replace("/(tabs)")}
       />
       <PrimaryButton
         variant="secondary"
-        label="Xem thống kê"
+        label={tr("Xem thống kê")}
         onPress={() => router.replace("/(tabs)/stats")}
       />
     </Screen>
   );
 }
 function Stat({ label, value, skill }: { label: string; value?: string; skill: keyof ReturnType<typeof useTheme>['skillColors'] }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const focused = useIsFocused();
   return (
     <StudyTransition active={focused} turnKey={`${label}:${value}`} effect="reveal" animateOnMount style={[styles.stat, { backgroundColor: theme.skillSurfaces[skill] }]}>
       <Text style={[styles.statValue, { color: theme.skillColors[skill] }]}>{value ?? 0}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statLabel}>{tr(label)}</Text>
     </StudyTransition>
   );
 }
@@ -169,6 +170,7 @@ function ChangeBar({
   expanded: boolean;
   onPress: () => void;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const bounded = Math.max(0, Math.min(total, Number.isFinite(value) ? value : 0));
@@ -177,19 +179,19 @@ function ChangeBar({
       testID={testID}
       accessibilityRole="button"
       accessibilityState={{ expanded }}
-      accessibilityLabel={`${label}, ${bounded} từ. ${expanded ? "Ẩn danh sách" : "Xem danh sách từ"}`}
+      accessibilityLabel={tr("{value1}, {value2} từ. {value3}", { value1: label, value2: bounded, value3: expanded ? tr("Ẩn danh sách") : tr("Xem danh sách từ") })}
       onPress={onPress}
       style={styles.changeBarButton}
     >
       <View style={styles.changeBarHeading}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: theme.textSecondary, fontSize: 14, fontWeight: '800' }}>{label}</Text>
-          <Text style={styles.changeHint}>{expanded ? "Chạm để thu gọn" : "Chạm để xem từ và lịch ôn"}</Text>
+          <Text style={{ color: theme.textSecondary, fontSize: 14, fontWeight: '800' }}>{tr(label)}</Text>
+          <Text style={styles.changeHint}>{expanded ? tr("Chạm để thu gọn") : tr("Chạm để xem từ và lịch ôn")}</Text>
         </View>
         <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '900' }}>{bounded}</Text>
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={18} color={theme.textMuted} />
       </View>
-      <AnimatedProgressBar progress={total ? bounded / total : 0} color={color} trackColor={theme.border} height={7} accessibilityLabel={`${label}: ${bounded} trên ${total} từ`} />
+      <AnimatedProgressBar progress={total ? bounded / total : 0} color={color} trackColor={theme.border} height={7} accessibilityLabel={tr("{value1}: {value2} trên {value3} từ", { value1: label, value2: bounded, value3: total })} />
     </Pressable>
     {expanded ? (
       <View testID={`${testID}-list`} style={styles.changeRows}>
@@ -197,13 +199,13 @@ function ChangeBar({
           <View key={row.id} style={styles.changeWordRow}>
             <View style={styles.changeWordHeading}>
               <Text style={styles.changeHanzi}>{row.hanzi}</Text>
-              <Text style={styles.changeLevel}>Cấp {row.levelBefore} → {row.levelAfter}</Text>
+              <Text style={styles.changeLevel}>{tr("Cấp {value1} → {value2}", { value1: row.levelBefore, value2: row.levelAfter })}</Text>
             </View>
             <PinyinText value={row.pinyin} visible style={styles.changePinyin} />
             <Text style={styles.changeMeaning}>{row.meaning}</Text>
-            <Text style={styles.changeDue}>Ôn tiếp theo: {formatDueInterval(row.nextReviewAt)}</Text>
+            <Text style={styles.changeDue}>{tr("Ôn tiếp theo: {value1}", { value1: tr(formatDueInterval(row.nextReviewAt, undefined, getIntlLocale())) })}</Text>
           </View>
-        )) : <Text style={styles.changeHint}>Không có từ trong nhóm này.</Text>}
+        )) : <Text style={styles.changeHint}>{tr("Không có từ trong nhóm này.")}</Text>}
       </View>
     ) : null}
   </View>;

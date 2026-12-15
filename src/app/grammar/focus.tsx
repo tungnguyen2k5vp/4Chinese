@@ -9,9 +9,11 @@ import { Disclosure } from "@/components/chinese/Disclosure";
 import { themedCard } from "@/constants/design";
 import { vietnameseContrasts } from "@/data/vietnamese-contrasts";
 import { listGrammarMicroLessons } from "@/db/grammar-focus";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function GrammarFocus() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const live = useRef(false);
@@ -43,26 +45,19 @@ export default function GrammarFocus() {
   );
   return (
     <Screen
-      title="Ôn ngắn theo lỗi lặp lại"
+      title={tr("Ôn ngắn theo lỗi lặp lại")}
       hideTitle
     >
-      <Disclosure title="Cách chọn lỗi cần ôn"><Text style={{ color: theme.textMuted }}>
-        Xét tối đa 2.000 lượt gần nhất trong 30 ngày. Cần ít nhất 5 lượt khác
-        nhau, 3 lượt sai, 2 dạng bài; ba lượt đúng gần nhất sẽ ngừng gợi ý cấu
-        trúc đó. Không thay lịch SRS từ vựng.
-      </Text></Disclosure>
+      <Disclosure title={tr("Cách chọn lỗi cần ôn")}><Text style={{ color: theme.textMuted }}>{tr("Xét tối đa 2.000 lượt gần nhất trong 30 ngày. Cần ít nhất 5 lượt khác nhau, 3 lượt sai, 2 dạng bài; ba lượt đúng gần nhất sẽ ngừng gợi ý cấu trúc đó. Không thay lịch SRS từ vựng.")}</Text></Disclosure>
       {loading ? <ActivityIndicator color={theme.primary} /> : null}
       {error ? (
         <>
           <Text style={{ color: theme.error }}>{error}</Text>
-          <PrimaryButton label="Thử lại" onPress={() => void load()} />
+          <PrimaryButton label={tr("Thử lại")} onPress={() => void load()} />
         </>
       ) : null}
       {!loading && !error && !items.length ? (
-        <Text style={{ color: theme.textSecondary }}>
-          Chưa có lỗi lặp lại đủ dữ liệu để gợi ý. Bạn vẫn có thể chọn một bài
-          đối chiếu dưới đây.
-        </Text>
+        <Text style={{ color: theme.textSecondary }}>{tr("Chưa có lỗi lặp lại đủ dữ liệu để gợi ý. Bạn vẫn có thể chọn một bài đối chiếu dưới đây.")}</Text>
       ) : null}
       {items.map((item) => (
         <View key={item.grammarId} style={[themedCard(theme), { gap: 12 }]}>
@@ -75,15 +70,12 @@ export default function GrammarFocus() {
           >
             {item.seed.title}
           </Text>
-          <Text style={{ color: theme.textMuted }}>
-            {item.wrong}/{item.samples} lượt cần sửa · {item.exerciseTypes} dạng
-            bài trong mẫu gần đây.
-          </Text>
+          <Text style={{ color: theme.textMuted }}>{tr("{value1}/{value2} lượt cần sửa · {value3} dạng bài trong mẫu gần đây.", { value1: item.wrong, value2: item.samples, value3: item.exerciseTypes })}</Text>
           <Text style={{ color: theme.textSecondary }}>
             {item.seed.explanation}
           </Text>
           <PrimaryButton
-            label="Ôn cấu trúc này"
+            label={tr("Ôn cấu trúc này")}
             onPress={() =>
               router.push({
                 pathname: "/grammar/[id]",
@@ -95,9 +87,7 @@ export default function GrammarFocus() {
       ))}
       <Text
         style={{ color: theme.textPrimary, fontSize: 20, fontWeight: "800" }}
-      >
-        Người Việt hay nhầm
-      </Text>
+      >{tr("Người Việt hay nhầm")}</Text>
       {vietnameseContrasts.map((item) => (
         <PrimaryButton
           key={item.seed.id}

@@ -18,6 +18,7 @@ import { EnglishAudioButton } from "@/components/EnglishAudioButton";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import type { SkypediaMeaning } from "@/db/english/skypedia";
 import { useModalAnimationType } from "@/hooks/use-reduced-motion";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
@@ -64,6 +65,7 @@ export function EnglishSensePickerModal({
   onClose,
   onConfirm,
 }: EnglishSensePickerModalProps) {
+  const tr = useTranslate();
   const theme = useTheme();
   const palette = getEnglishPalette(theme.mode === "dark");
   const insets = useSafeAreaInsets();
@@ -156,13 +158,11 @@ export function EnglishSensePickerModal({
                 <Text accessibilityRole="header" style={[styles.headword, { color: palette.textPrimary }]} numberOfLines={1}>
                   {headword}
                 </Text>
-                <Text style={{ color: palette.textSecondary }}>
-                  Chọn nghĩa bạn muốn học · {meanings.length} nghĩa
-                </Text>
+                <Text style={{ color: palette.textSecondary }}>{tr("Chọn nghĩa bạn muốn học · {value1} nghĩa", { value1: meanings.length })}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Đóng chọn nghĩa"
+                accessibilityLabel={tr("Đóng chọn nghĩa")}
                 onPress={onClose}
                 style={styles.iconButton}
               >
@@ -173,30 +173,27 @@ export function EnglishSensePickerModal({
             <View style={styles.pronunciationRow}>
               {pronunciations.length ? (
                 <View testID="english-sense-pronunciation-copy" style={styles.pronunciationCopy}>
-                  <Text style={{ color: palette.textMuted, fontSize: 12 }}>IPA mục từ</Text>
+                  <Text style={{ color: palette.textMuted, fontSize: 12 }}>{tr("IPA mục từ")}</Text>
                   {pronunciations.slice(0, 2).map((item, index) => (
                     <Text key={`${item.ipa}-${item.region}-${index}`} style={{ color: palette.textSecondary }} numberOfLines={1}>
-                      {item.region ? `${item.region} · ` : "Vùng giọng chưa ghi · "}{item.ipa}
+                      {item.region ? `${item.region} · ` : tr("Vùng giọng chưa ghi · ")}{item.ipa}
                     </Text>
                   ))}
                 </View>
               ) : (
-                <Text testID="english-sense-pronunciation-copy" style={[styles.pronunciationCopy, { color: palette.textMuted }]}>Nguồn chưa có IPA cho mục này.</Text>
+                <Text testID="english-sense-pronunciation-copy" style={[styles.pronunciationCopy, { color: palette.textMuted }]}>{tr("Nguồn chưa có IPA cho mục này.")}</Text>
               )}
               <View testID="english-sense-pronunciation-audio" style={styles.pronunciationAudio}>
                 <EnglishAudioButton text={headword} />
               </View>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => setShowInfo(value => !value)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: palette.textMuted }}>Thông tin nguồn {showInfo ? '−' : '+'}</Text></Pressable>
-            {showInfo ? <Text style={[styles.helper, { color: palette.textMuted }]}>
-              Phát âm là TTS trên thiết bị; IPA thuộc mục từ, không gắn riêng cho từng nghĩa.
-              Chưa có tần suất nghĩa đã xác minh.
-            </Text> : null}
+            <Pressable accessibilityRole="button" onPress={() => setShowInfo(value => !value)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: palette.textMuted }}>{tr("Thông tin nguồn {value1}", { value1: showInfo ? '−' : '+' })}</Text></Pressable>
+            {showInfo ? <Text style={[styles.helper, { color: palette.textMuted }]}>{tr("Phát âm là TTS trên thiết bị; IPA thuộc mục từ, không gắn riêng cho từng nghĩa. Chưa có tần suất nghĩa đã xác minh.")}</Text> : null}
 
             <TextInput
               testID="english-sense-search"
-              accessibilityLabel="Tìm trong nghĩa, ví dụ và loại từ"
-              placeholder="Tìm nghĩa tiếng Việt, ví dụ hoặc loại từ"
+              accessibilityLabel={tr("Tìm trong nghĩa, ví dụ và loại từ")}
+              placeholder={tr("Tìm nghĩa tiếng Việt, ví dụ hoặc loại từ")}
               placeholderTextColor={palette.textMuted}
               value={query}
               onChangeText={setQuery}
@@ -211,10 +208,10 @@ export function EnglishSensePickerModal({
                 showsHorizontalScrollIndicator={false}
                 style={styles.filterScroll}
                 contentContainerStyle={styles.filters}
-                accessibilityLabel="Lọc theo loại từ"
+                accessibilityLabel={tr("Lọc theo loại từ")}
               >
                 {[
-                  { key: "all", label: `Tất cả (${meanings.length})` },
+                  { key: "all", label: tr("Tất cả ({value1})", { value1: (meanings.length) }) },
                   ...groups.map((group) => ({
                     ...group,
                     label: `${group.label} (${meanings.filter((item) => groupFor(item).key === group.key).length})`,
@@ -270,18 +267,18 @@ export function EnglishSensePickerModal({
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${expanded ? "Thu gọn" : "Xem đầy đủ"} nghĩa: ${item.shortMeaning || item.meaning}`}
+                      accessibilityLabel={tr("{value1} nghĩa: {value2}", { value1: expanded ? tr("Thu gọn") : tr("Xem đầy đủ"), value2: item.shortMeaning || item.meaning })}
                       accessibilityState={{ expanded }}
                       onPress={() => setExpandedId(expanded ? null : item.id)}
                       style={styles.detailToggle}
                     >
-                      <Text style={{ color: palette.primary, fontWeight: "700" }}>{expanded ? "Thu gọn" : "Chi tiết"}</Text>
+                      <Text style={{ color: palette.primary, fontWeight: "700" }}>{expanded ? tr("Thu gọn") : tr("Chi tiết")}</Text>
                       <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color={palette.primary} />
                     </Pressable>
                     {expanded ? (
                       <View style={[styles.details, { borderTopColor: palette.border }]}>
                         {item.meaning !== item.shortMeaning ? <Text style={{ color: palette.textPrimary, lineHeight: 21 }}>{item.meaning}</Text> : null}
-                        {item.usageNote ? <Text style={{ color: palette.textSecondary }}>Ghi chú: {item.usageNote}</Text> : null}
+                        {item.usageNote ? <Text style={{ color: palette.textSecondary }}>{tr("Ghi chú: {value1}", { value1: item.usageNote })}</Text> : null}
                         {item.example ? <Text style={[styles.example, { color: palette.textSecondary }]}>{item.example}</Text> : null}
                         {item.definitionEn ? <Text style={{ color: palette.textSecondary }}>{item.definitionEn}</Text> : null}
                       </View>
@@ -289,15 +286,15 @@ export function EnglishSensePickerModal({
                   </View>
                 );
               }) : (
-                <Text style={[styles.empty, { color: palette.textSecondary }]}>Không có nghĩa khớp bộ lọc này.</Text>
+                <Text style={[styles.empty, { color: palette.textSecondary }]}>{tr("Không có nghĩa khớp bộ lọc này.")}</Text>
               )}
             </ScrollView>
 
             {allowManualMeaning ? (
               <TextInput
                 testID="english-sense-custom-meaning"
-                accessibilityLabel="Nghĩa tiếng Việt sẽ lưu, có thể chỉnh sửa"
-                placeholder="Nghĩa sẽ lưu · có thể chỉnh sửa"
+                accessibilityLabel={tr("Nghĩa tiếng Việt sẽ lưu, có thể chỉnh sửa")}
+                placeholder={tr("Nghĩa sẽ lưu · có thể chỉnh sửa")}
                 placeholderTextColor={palette.textMuted}
                 value={meaning}
                 onChangeText={setMeaning}
@@ -309,10 +306,10 @@ export function EnglishSensePickerModal({
 
             <View style={[styles.footer, { borderTopColor: palette.border }]}>
               <Text style={{ color: palette.textSecondary }}>
-                {pending ? "Đã chọn 1 nghĩa" : allowManualMeaning && meaning.trim() ? "Đang dùng nghĩa tự nhập" : "Chưa chọn nghĩa"}
+                {pending ? tr("Đã chọn 1 nghĩa") : allowManualMeaning && meaning.trim() ? tr("Đang dùng nghĩa tự nhập") : tr("Chưa chọn nghĩa")}
               </Text>
               <PrimaryButton
-                label="Chọn nghĩa này"
+                label={tr("Chọn nghĩa này")}
                 disabled={allowManualMeaning ? !meaning.trim() : !pending}
                 onPress={confirm}
               />

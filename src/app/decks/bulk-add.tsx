@@ -10,11 +10,13 @@ import { KeyboardTrackingInput } from "@/components/KeyboardTrackingInput";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { radius, spacing, themedCard } from "@/constants/design";
 import { copyVocabularyBatchToDeck, listPersonalDecks } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { parseBulkVocabularyInput, removeBulkVocabularyResult, resolveBulkVocabulary, type BulkResolvedWord } from "@/services/vocabulary/bulk-import";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
 
 export default function BulkAddWords() {
+  const tr = useTranslate();
   const { deckId = "" } = useLocalSearchParams<{ deckId?: string }>();
   const db = useSQLiteContext();
   const theme = useTheme();
@@ -58,7 +60,7 @@ export default function BulkAddWords() {
       setResults(await resolveBulkVocabulary(db, input));
       setHasAnalyzed(true);
     } catch {
-      Alert.alert("Chưa thể nhận diện", "Hãy thử lại hoặc thêm riêng từ chưa tìm thấy.");
+      Alert.alert(tr("Chưa thể nhận diện"), tr("Hãy thử lại hoặc thêm riêng từ chưa tìm thấy."));
     } finally {
       setAnalyzing(false);
     }
@@ -70,37 +72,37 @@ export default function BulkAddWords() {
     try {
       const outcome = await copyVocabularyBatchToDeck(db, deckId, resolved.flatMap((item) => item.word ? [item.word] : []));
       Alert.alert(
-        "Đã thêm từ",
-        `${outcome.saved} từ đã được tạo đầy đủ trong “${deckName}”${outcome.skipped ? `; ${outcome.skipped} từ trùng được bỏ qua` : ""}.`,
+        tr("Đã thêm từ"),
+        tr("{value1} từ đã được tạo đầy đủ trong “{value2}”{value3}.", { value1: outcome.saved, value2: deckName, value3: outcome.skipped ? tr("; {value1} từ trùng được bỏ qua", { value1: (outcome.skipped) }) : "" }),
         [{ text: "Xong", onPress: () => router.back() }],
       );
     } catch {
-      Alert.alert("Chưa lưu được danh sách", "Danh sách đã chọn vẫn còn. Hãy thử thêm lại; các từ đã lưu sẽ không được tạo trùng.");
+      Alert.alert(tr("Chưa lưu được danh sách"), tr("Danh sách đã chọn vẫn còn. Hãy thử thêm lại; các từ đã lưu sẽ không được tạo trùng."));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Screen title="Thêm từ hàng loạt" hideTitle subtitle="Mỗi dòng một mục · tối đa 100" avoidKeyboard scrollRef={scrollRef}
+    <Screen title={tr("Thêm từ hàng loạt")} hideTitle subtitle={tr("Mỗi dòng một mục · tối đa 100")} avoidKeyboard scrollRef={scrollRef}
       onViewportLayout={() => setViewportRevision(revision => revision + 1)}
       onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }}>
       <View style={{ gap: spacing.xs }}>
-        <Text style={styles.label}>THÊM VÀO BỘ</Text>
+        <Text style={styles.label}>{tr("THÊM VÀO BỘ")}</Text>
         <Text style={styles.deckName}>{deckName}</Text>
       </View>
       <View style={[styles.card, styles.form]}>
         <View style={styles.headingRow}>
-          <Text style={styles.title}>Danh sách từ</Text>
+          <Text style={styles.title}>{tr("Danh sách từ")}</Text>
           <Text style={styles.counter}>{terms.length}/100</Text>
         </View>
-        <Text style={styles.help}>Nhận Hanzi, pinyin hoặc nghĩa từ kho offline.</Text>
+        <Text style={styles.help}>{tr("Nhận Hanzi, pinyin hoặc nghĩa từ kho offline.")}</Text>
         <KeyboardTrackingInput scrollRef={scrollRef} scrollOffset={scrollOffset} viewportRevision={viewportRevision}
           value={input}
           onChangeText={(value) => { setInput(value); setResults([]); setHasAnalyzed(false); }}
-          placeholder={"Ví dụ:\nhọc tập\nLý\n谢谢"}
-          accessibilityLabel="Danh sách từ cần thêm"
-          accessibilityHint="Nhập mỗi từ hoặc nghĩa trên một dòng, tối đa 100 mục."
+          placeholder={tr("Ví dụ:\nhọc tập\nLý\n谢谢")}
+          accessibilityLabel={tr("Danh sách từ cần thêm")}
+          accessibilityHint={tr("Nhập mỗi từ hoặc nghĩa trên một dòng, tối đa 100 mục.")}
           placeholderTextColor={theme.textMuted}
           multiline
           textAlignVertical="top"
@@ -109,26 +111,24 @@ export default function BulkAddWords() {
           style={styles.input}
         />
         {analyzing ? (
-          <Text accessibilityLiveRegion="polite" style={styles.analyzingText}>
-            Đang tra kho offline… {analysisSeconds}s
-          </Text>
+          <Text accessibilityLiveRegion="polite" style={styles.analyzingText}>{tr("Đang tra kho offline… {value1}s", { value1: analysisSeconds })}</Text>
         ) : null}
         <PrimaryButton label={`Nhận diện ${terms.length || ""} từ`.trim()} disabled={!terms.length} loading={analyzing} onPress={() => void analyze()} />
       </View>
 
       {hasAnalyzed ? (
         <View style={[styles.card, styles.results]}>
-          <Text style={styles.title}>{results.length ? `Kiểm tra · ${resolved.length}/${results.length} từ khớp` : "Danh sách trống"}</Text>
-          <Text style={styles.help}>Đổi nghĩa nếu cần hoặc nhấn × để bỏ mục không phù hợp trước khi thêm.</Text>
-          {!results.length ? <Text style={styles.emptyResults}>Không còn mục nào được chọn; chưa có từ nào được lưu.</Text> : null}
+          <Text style={styles.title}>{results.length ? tr("Kiểm tra · {value1}/{value2} từ khớp", { value1: resolved.length, value2: results.length }) : tr("Danh sách trống")}</Text>
+          <Text style={styles.help}>{tr("Đổi nghĩa nếu cần hoặc nhấn × để bỏ mục không phù hợp trước khi thêm.")}</Text>
+          {!results.length ? <Text style={styles.emptyResults}>{tr("Không còn mục nào được chọn; chưa có từ nào được lưu.")}</Text> : null}
           {results.map((result, resultIndex) => (
             <View key={result.input} style={styles.resultRow}>
               <View style={styles.queryRow}>
                 <Text style={styles.query}>{result.input}</Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Bỏ ${result.word?.simplified ?? result.input} khỏi danh sách thêm`}
-                  accessibilityHint="Mục này sẽ không được lưu khi thêm danh sách."
+                  accessibilityLabel={tr("Bỏ {value1} khỏi danh sách thêm", { value1: result.word?.simplified ?? result.input })}
+                  accessibilityHint={tr("Mục này sẽ không được lưu khi thêm danh sách.")}
                   disabled={saving}
                   hitSlop={6}
                   style={styles.removeButton}
@@ -166,14 +166,14 @@ export default function BulkAddWords() {
                     </View>
                   ) : null}
                 </>
-              ) : <Text style={styles.unresolved}>Chưa tìm thấy — hãy thêm riêng để nhập thủ công.</Text>}
+              ) : <Text style={styles.unresolved}>{tr("Chưa tìm thấy — hãy thêm riêng để nhập thủ công.")}</Text>}
             </View>
           ))}
-          <PrimaryButton label={resolved.length ? `Thêm ${resolved.length} từ` : "Không có từ để thêm"} disabled={!resolved.length} loading={saving} onPress={() => void save()} />
+          <PrimaryButton label={resolved.length ? tr("Thêm {value1} từ", { value1: resolved.length }) : tr("Không có từ để thêm")} disabled={!resolved.length} loading={saving} onPress={() => void save()} />
         </View>
       ) : null}
 
-      <PrimaryButton variant="secondary" label="Thêm/sửa thủ công" onPress={() => router.push({ pathname: "/decks/word", params: { deckId } } as Href)} />
+      <PrimaryButton variant="secondary" label={tr("Thêm/sửa thủ công")} onPress={() => router.push({ pathname: "/decks/word", params: { deckId } } as Href)} />
     </Screen>
   );
 }

@@ -4,7 +4,7 @@ import { AI_ANSWER_SCHEMA, ChineseAIError, parseAIAnswer, parseAIContext, parseA
 import { aiMessages, boundedAIText, chineseAIStatus, DevAIRateLimiter, runChineseAIGateway } from '../../../supabase/functions/_shared/chinese-ai-gateway';
 import { AI_MODELS, modelBlockReason, readServerAIConfig, selectFreeModels } from '../../../supabase/functions/_shared/chinese-ai-registry';
 
-const now = Date.parse('2026-11-03T08:00:00Z');
+const now = Date.parse(AI_MODELS[0]!.verifiedAt) + 8 * 3600000;
 const answer: AIAnswer = { summary: 'Nghĩa theo ngữ cảnh đã chọn.', explanation: 'Giải thích thử nghiệm.', examples: [], corrections: [], quiz: [], mnemonic: '' };
 const request = (patch: Partial<AIRequest> = {}): AIRequest => ({ mode: 'AUTO_FREE', task: 'word', question: 'Giải thích từ này.', context: null,
   consent: { providers: ['gemini', 'groq'], scope: 'question', allowFailover: false, adult: true }, history: [], session: 'qa-session-one', dailyLimit: 10, ...patch });
@@ -12,7 +12,7 @@ function configuration(overrides: Record<string, string> = {}) {
   const values: Record<string, string> = { AI_RUNTIME_MODE: 'DEVELOPMENT', AI_BUDGET_MODE: 'FREE_ONLY', AI_ALLOW_PAID: 'false', AI_ALLOW_AUTO_BILLING: 'false',
     AI_DEV_USER_IDS: 'qa-user', GEMINI_API_KEY: 'fake-gemini-key', GROQ_API_KEY: 'fake-groq-key',
     AI_FREE_VERIFICATIONS: JSON.stringify(AI_MODELS.slice(0, 2).map(model => ({ provider: model.provider, model: model.id,
-      checkedAt: '2026-11-03T00:00:00Z', expiresAt: '2026-11-04T00:00:00Z', freePlan: true, billingDisabled: true,
+      checkedAt: new Date(now - 3600000).toISOString(), expiresAt: new Date(now + 86400000).toISOString(), freePlan: true, billingDisabled: true,
       regionAllowed: true, termsAccepted: true, dataPolicyReviewed: true, adultAudience: true }))), ...overrides };
   return (key: string) => values[key];
 }
@@ -191,7 +191,7 @@ describe('free-only server evidence', () => {
     const model = AI_MODELS[0]!, base = readServerAIConfig(configuration());
     expect(modelBlockReason(model, base, true, now)).toBeNull();
     for (const patch of [{ billingDisabled: false }, { freePlan: false }, { regionAllowed: false }, { dataPolicyReviewed: false },
-      { termsAccepted: false }, { adultAudience: false }, { expiresAt: '2026-11-02' }, { checkedAt: '2026-11-04' }, { checkedAt: '2026-10-01' }]) {
+      { termsAccepted: false }, { adultAudience: false }, { expiresAt: '2026-11-02' }, { checkedAt: new Date(now + 3600000).toISOString() }, { checkedAt: '2026-10-01' }]) {
       expect(modelBlockReason(model, { ...base, verifications: [{ ...base.verifications[0]!, ...patch }] }, true, now)).not.toBeNull();
     }
     for (const patch of [{ enabled: false }, { pricing: 'unknown' as const }, { privacyReviewed: false }, { id: 'unknown-free-model' }]) {

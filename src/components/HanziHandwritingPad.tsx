@@ -26,6 +26,7 @@ import {
 } from "@/services/handwriting/recognizer";
 import { combineCharacterCandidates } from "@/services/handwriting/segmentation";
 import { getStrokePaths } from "@/services/handwriting/stroke-data";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import type { InkEvidence } from "@/services/memory/hanzi-memory";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
@@ -65,6 +66,7 @@ export function HanziHandwritingPad({
   editable?: boolean;
   onAttemptChanged?: (ready: boolean) => void;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const db = useSQLiteContext();
   const [nativeBusy, setNativeBusy] = useState(false);
@@ -385,7 +387,7 @@ export function HanziHandwritingPad({
       <View style={styles.pageNavigation}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Trang viết trước"
+          accessibilityLabel={tr("Trang viết trước")}
           accessibilityState={{ disabled: currentPage === 0 }}
           disabled={currentPage === 0}
           onPress={() => goToPage(currentPage - 1)}
@@ -397,16 +399,14 @@ export function HanziHandwritingPad({
           <Text style={styles.pageArrowText}>‹</Text>
         </Pressable>
         <View style={styles.pageCopy}>
-          <Text style={styles.pageTitle}>
-            Chữ {currentPage + 1}/{pageCount}
-          </Text>
+          <Text style={styles.pageTitle}>{tr("Chữ {value1}/{value2}", { value1: currentPage + 1, value2: pageCount })}</Text>
           <Text style={styles.pageValue}>
-            {selectedCharacters[currentPage] || "Chưa chọn"}
+            {selectedCharacters[currentPage] || tr("Chưa chọn")}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Trang viết tiếp theo"
+          accessibilityLabel={tr("Trang viết tiếp theo")}
           accessibilityState={{ disabled: currentPage === pageCount - 1 }}
           disabled={currentPage === pageCount - 1}
           onPress={() => goToPage(currentPage + 1)}
@@ -422,11 +422,9 @@ export function HanziHandwritingPad({
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Vùng giấy viết chữ ${currentPage + 1} trên ${pageCount}`}
+        accessibilityLabel={tr("Vùng giấy viết chữ {value1} trên {value2}", { value1: currentPage + 1, value2: pageCount })}
         accessibilityHint={
-          eraserMode
-            ? "Quét lên nét cần xóa."
-            : "Dùng ngón tay để viết một chữ Hán trên vùng giấy này."
+          eraserMode ? tr("Quét lên nét cần xóa.") : tr("Dùng ngón tay để viết một chữ Hán trên vùng giấy này.")
         }
         style={[styles.canvas, eraserMode && styles.canvasErasing]}
         {...responder.panHandlers}
@@ -480,20 +478,16 @@ export function HanziHandwritingPad({
         </Svg>
       </View>
       <Text accessibilityLiveRegion="polite" style={styles.message}>
-        {eraserMode
-          ? "Chạm hoặc quét lên nét thừa để tẩy riêng nét đó."
-          : message}
+        {eraserMode ? tr("Chạm hoặc quét lên nét thừa để tẩy riêng nét đó.") : message}
       </Text>
 
       {editable ? (
         <View pointerEvents={busy ? "none" : "auto"} style={styles.wrapper}>
           {!recognitionAvailable ? (
             <View style={styles.fallback}>
-              <Text style={styles.fallbackLabel}>
-                NHẬP CHỮ {currentPage + 1} ĐỂ TỰ ĐỐI CHIẾU
-              </Text>
+              <Text style={styles.fallbackLabel}>{tr("NHẬP CHỮ {value1} ĐỂ TỰ ĐỐI CHIẾU", { value1: currentPage + 1 })}</Text>
               <TextInput
-                accessibilityLabel={`Nhập chữ Hán cho trang ${currentPage + 1}`}
+                accessibilityLabel={tr("Nhập chữ Hán cho trang {value1}", { value1: currentPage + 1 })}
                 value={fallbackByPage[currentPage] ?? ""}
                 onChangeText={(value) => {
                   onInkEvidence?.(null);
@@ -514,7 +508,7 @@ export function HanziHandwritingPad({
                   setManualCandidate("");
                   onSelect("");
                 }}
-                placeholder="Nhập Hán tự bạn nhớ"
+                placeholder={tr("Nhập Hán tự bạn nhớ")}
                 placeholderTextColor={theme.textMuted}
                 autoCorrect={false}
                 style={styles.fallbackInput}
@@ -527,7 +521,7 @@ export function HanziHandwritingPad({
               {wordCandidates.map((item) => (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Chọn từ ${item}`}
+                  accessibilityLabel={tr("Chọn từ {value1}", { value1: item })}
                   accessibilityState={{ selected: selectedWord === item }}
                   key={item}
                   style={[styles.candidate, styles.wordCandidate]}
@@ -543,24 +537,19 @@ export function HanziHandwritingPad({
           {!wordCandidates.length && manualCandidate ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Chọn chữ ${manualCandidate} để nhập thông tin từ thủ công`}
+              accessibilityLabel={tr("Chọn chữ {value1} để nhập thông tin từ thủ công", { value1: manualCandidate })}
               onPress={() => selectWord(manualCandidate)}
               style={styles.manualCandidate}
             >
-              <Text style={styles.manualCandidateTitle}>
-                Không có trong kho từ
-              </Text>
-              <Text style={styles.manualCandidateText}>
-                Đã điền “{manualCandidate}”. Nhập pinyin và nghĩa để thêm thủ
-                công
-              </Text>
+              <Text style={styles.manualCandidateTitle}>{tr("Không có trong kho từ")}</Text>
+              <Text style={styles.manualCandidateText}>{tr("Đã điền “{value1}”. Nhập pinyin và nghĩa để thêm thủ công", { value1: manualCandidate })}</Text>
             </Pressable>
           ) : null}
 
           {currentHintPaths.length ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Gợi ý nét tiếp theo cho chữ ${currentPage + 1}`}
+              accessibilityLabel={tr("Gợi ý nét tiếp theo cho chữ {value1}", { value1: currentPage + 1 })}
               accessibilityState={{
                 disabled: currentHintCount >= currentHintPaths.length,
               }}
@@ -576,27 +565,20 @@ export function HanziHandwritingPad({
               <Text style={styles.strokeHintIcon}>✦</Text>
               <View style={styles.strokeHintCopy}>
                 <Text style={styles.strokeHintTitle}>
-                  {currentHintCount >= currentHintPaths.length
-                    ? "Đã gợi ý hết các nét"
-                    : "Gợi ý một nét mờ"}
+                  {currentHintCount >= currentHintPaths.length ? tr("Đã gợi ý hết các nét") : tr("Gợi ý một nét mờ")}
                 </Text>
-                <Text style={styles.strokeHintMeta}>
-                  Nét {currentHintCount}/{currentHintPaths.length} · chỉ áp dụng
-                  cho trang hiện tại
-                </Text>
+                <Text style={styles.strokeHintMeta}>{tr("Nét {value1}/{value2} · chỉ áp dụng cho trang hiện tại", { value1: currentHintCount, value2: currentHintPaths.length })}</Text>
               </View>
             </Pressable>
           ) : targetWord ? (
-            <Text style={styles.noStrokeHint}>
-              Chữ này chưa có dữ liệu thứ tự nét ngoại tuyến.
-            </Text>
+            <Text style={styles.noStrokeHint}>{tr("Chữ này chưa có dữ liệu thứ tự nét ngoại tuyến.")}</Text>
           ) : null}
 
           {isNativePracticeAvailable() && currentTarget && (
             <View style={styles.wrapper}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Mở luyện viết toàn màn hình, không thay đổi tiến độ học"
+              accessibilityLabel={tr("Mở luyện viết toàn màn hình, không thay đổi tiến độ học")}
               accessibilityState={{ disabled: busy || nativeBusy, busy: nativeBusy }}
               style={[styles.action, { flex: 0, width: size }]}
               disabled={busy || nativeBusy}
@@ -615,13 +597,11 @@ export function HanziHandwritingPad({
                 } finally { setNativeBusy(false); }
               }}
             >
-              <Text style={styles.actionText}>Luyện viết toàn màn hình ↗</Text>
+              <Text style={styles.actionText}>{tr("Luyện viết toàn màn hình ↗")}</Text>
             </Pressable>
-            {nativeHistory.some(item => item.target === currentTarget) && <View accessibilityLabel="Lịch sử luyện viết">
-              <Text style={styles.message}>Gợi ý đã lưu · không chấm đúng/sai</Text>
-              {nativeHistory.filter(item => item.target === currentTarget).map(item => <Text key={item.id} style={styles.message}>
-                {item.candidate} · {item.stroke_count} nét · {new Date(item.completed_at).toLocaleString("vi-VN")}
-              </Text>)}
+            {nativeHistory.some(item => item.target === currentTarget) && <View accessibilityLabel={tr("Lịch sử luyện viết")}>
+              <Text style={styles.message}>{tr("Gợi ý đã lưu · không chấm đúng/sai")}</Text>
+              {nativeHistory.filter(item => item.target === currentTarget).map(item => <Text key={item.id} style={styles.message}>{tr("{value1} · {value2} nét · {value3}", { value1: item.candidate, value2: item.stroke_count, value3: new Date(item.completed_at).toLocaleString(getIntlLocale()) })}</Text>)}
             </View>}
             </View>
           )}
@@ -629,7 +609,7 @@ export function HanziHandwritingPad({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                eraserMode ? "Tắt chế độ tẩy nét" : "Bật chế độ tẩy nét"
+                eraserMode ? tr("Tắt chế độ tẩy nét") : tr("Bật chế độ tẩy nét")
               }
               accessibilityState={{ selected: eraserMode }}
               style={[styles.action, eraserMode && styles.eraserActive]}
@@ -641,25 +621,21 @@ export function HanziHandwritingPad({
                   eraserMode && styles.eraserActiveText,
                 ]}
               >
-                {eraserMode ? "Xong tẩy" : "Tẩy nét"}
+                {eraserMode ? tr("Xong tẩy") : tr("Tẩy nét")}
               </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Xóa toàn bộ nét trên trang hiện tại"
+              accessibilityLabel={tr("Xóa toàn bộ nét trên trang hiện tại")}
               style={styles.action}
               onPress={clearCurrentPage}
             >
-              <Text style={styles.actionText}>Xóa trang</Text>
+              <Text style={styles.actionText}>{tr("Xóa trang")}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                busy
-                  ? "Đang nhận diện chữ"
-                  : recognitionAvailable
-                    ? "Nhận diện cả từ"
-                    : "Xác nhận cả từ"
+                busy ? tr("Đang nhận diện chữ") : recognitionAvailable ? tr("Nhận diện cả từ") : tr("Xác nhận cả từ")
               }
               accessibilityState={{ disabled: busy || !allPagesReady, busy }}
               style={[styles.action, styles.recognize]}
@@ -673,11 +649,7 @@ export function HanziHandwritingPad({
                   !allPagesReady && styles.disabledText,
                 ]}
               >
-                {busy
-                  ? "Đang nhận diện…"
-                  : recognitionAvailable
-                    ? "Nhận diện cả từ"
-                    : "Xác nhận cả từ"}
+                {busy ? tr("Đang nhận diện…") : recognitionAvailable ? tr("Nhận diện cả từ") : tr("Xác nhận cả từ")}
               </Text>
             </Pressable>
           </View>
@@ -687,15 +659,11 @@ export function HanziHandwritingPad({
             {selectedCharacters.filter(Boolean).length}/{pageCount}
           </Text>
           {selectedWord.length === pageCount ? (
-            <Text accessibilityLiveRegion="polite" style={styles.complete}>
-              Đã chọn đủ Hán tự.
-            </Text>
+            <Text accessibilityLiveRegion="polite" style={styles.complete}>{tr("Đã chọn đủ Hán tự.")}</Text>
           ) : null}
         </View>
       ) : (
-        <Text style={styles.message}>
-          Bài viết của bạn được giữ lại để đối chiếu.
-        </Text>
+        <Text style={styles.message}>{tr("Bài viết của bạn được giữ lại để đối chiếu.")}</Text>
       )}
     </View>
   );

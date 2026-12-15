@@ -13,6 +13,7 @@ import {
 } from "@/components/memory/MemoryPrimitives";
 import { themedCard } from "@/constants/design";
 import { memoryOverview } from "@/db/hanzi-memory";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function MemoryHub() {
@@ -23,6 +24,7 @@ export default function MemoryHub() {
   );
 }
 function Hub() {
+  const tr = useTranslate();
   const db = useSQLiteContext(),
     theme = useTheme();
   const [size, setSize] = useState(5);
@@ -70,10 +72,10 @@ function Hub() {
   ];
   return (
     <Screen
-      title="Củng cố trí nhớ"
-      subtitle="Luyện nhớ chủ động ngoài phiên SRS. Lịch ôn và cấp nhớ giữ nguyên."
+      title={tr("Củng cố trí nhớ")}
+      subtitle={tr("Luyện nhớ chủ động ngoài phiên SRS. Lịch ôn và cấp nhớ giữ nguyên.")}
     >
-      <MemoryLink label="Study Coach & quiz cá nhân" onPress={() => router.push('/ai/coach' as Href)} />
+      <MemoryLink label={tr("Study Coach & quiz cá nhân")} onPress={() => router.push('/ai/coach' as Href)} />
       <MemoryLoadState {...resource} />
       {data ? (
         <View style={[themedCard(theme), { gap: 8 }]}>
@@ -83,32 +85,21 @@ function Hub() {
               fontWeight: "800",
               fontSize: 18,
             }}
-          >
-            Gợi ý hôm nay
-          </Text>
-          <Text style={{ color: theme.textSecondary }}>
-            {data.due} từ đến hạn · {data.weak} từ có lịch sử quên
-          </Text>
+          >{tr("Gợi ý hôm nay")}</Text>
+          <Text style={{ color: theme.textSecondary }}>{tr("{value1} từ đến hạn · {value2} từ có lịch sử quên", { value1: data.due, value2: data.weak })}</Text>
           <Text style={{ color: theme.textPrimary }}>{data.plan.reason}</Text>
-          <Text style={{ color: theme.textSecondary }}>
-            Gợi ý {data.plan.reviewWords} từ ôn và {data.plan.newWords} từ mới ·
-            ước tính {data.plan.estimatedMinutes} phút.
-          </Text>
-          <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-            {data.plan.assumptions} Mục tiêu đã chọn của bạn không tự đổi.
-          </Text>
+          <Text style={{ color: theme.textSecondary }}>{tr("Gợi ý {value1} từ ôn và {value2} từ mới · ước tính {value3} phút.", { value1: data.plan.reviewWords, value2: data.plan.newWords, value3: data.plan.estimatedMinutes })}</Text>
+          <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("{value1} Mục tiêu đã chọn của bạn không tự đổi.", { value1: data.plan.assumptions })}</Text>
           <MemoryLink
-            label="Mở ôn đến hạn"
+            label={tr("Mở ôn đến hạn")}
             onPress={() => router.push("/review")}
           />
         </View>
       ) : null}
-      <Text style={{ color: theme.textPrimary, fontWeight: "800" }}>
-        Số từ trong phiên bổ trợ
-      </Text>
+      <Text style={{ color: theme.textPrimary, fontWeight: "800" }}>{tr("Số từ trong phiên bổ trợ")}</Text>
       <View
         accessibilityRole="radiogroup"
-        accessibilityLabel="Số từ trong phiên bổ trợ"
+        accessibilityLabel={tr("Số từ trong phiên bổ trợ")}
         style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
       >
         {[5, 10, 15, 20].map((value) => (
@@ -136,7 +127,7 @@ function Hub() {
         ))}
       </View>
       <MemoryLink
-        label="Luyện xen kẽ theo kỹ năng"
+        label={tr("Luyện xen kẽ theo kỹ năng")}
         onPress={() =>
           router.push(`/memory/session?mode=mixed&size=${size}` as Href)
         }

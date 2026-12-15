@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { LearningGuide } from '@/components/visual/LearningGuide';
 import { radius, spacing, typography } from '@/constants/design';
 import { defaultSettings, saveSettings } from '@/db/repository';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useAppStore } from '@/stores/app-store';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 import type { HskBand } from '@/types/models';
@@ -25,6 +26,7 @@ const levels: { id: string; label: string; band: HskBand }[] = [
 ];
 
 export default function Onboarding() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const styles = useThemeStyles(createStyles);
@@ -34,23 +36,24 @@ export default function Onboarding() {
   const finish = async () => { setSaving(true); const settings = { ...defaultSettings, onboardingCompleted: true, selectedHskBands: [selectedLevel.band], dailyNewWordGoal: goal }; await saveSettings(db, settings); setSettings(settings); router.replace('/(tabs)'); };
   return <SafeAreaView edges={['top']} style={styles.safe}>
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-    <View style={styles.brand}><View style={styles.mark}><Text style={styles.markText}>字</Text></View><Text style={styles.brandName}>4Chinese</Text><Text style={styles.brandTag}>HỌC THEO NHỊP RIÊNG</Text></View>
-    <View style={styles.heroArt}><LearningGuide mood="welcome" size={120} /><View style={styles.artCaption}><Text style={styles.artCaptionChinese}>你好</Text><Text style={styles.artCaptionText}>BẮT ĐẦU HÀNH TRÌNH</Text></View></View>
-    <View style={styles.hero}><Text style={styles.kicker}>{step === 0 ? 'BƯỚC 1 · MỨC KHỞI ĐIỂM' : 'BƯỚC 2 · NHỊP MỖI NGÀY'}</Text><Text style={styles.title}>{step === 0 ? 'Bạn đang học tiếng Trung ở mức nào?' : 'Bạn muốn học bao nhiêu từ mới?'}</Text><Text style={styles.subtitle}>{step === 0 ? 'Chọn mức gần với bạn nhất. Bạn có thể thay đổi sau trong phần cài đặt.' : 'Một mục tiêu vừa sức sẽ giúp bạn duy trì đều đặn và ôn đúng lúc.'}</Text></View>
-    <Text style={styles.choiceLabel}>{step === 0 ? 'CHỌN CẤP ĐỘ' : 'CHỌN MỤC TIÊU TỪ MỚI'}</Text>
-    <View style={styles.options}>{step === 0 ? levels.map((level) => <Option key={level.id} label={level.label} mark={level.band === '7-9' ? '7+' : level.band === 1 && level.id === 'beginner' ? '始' : String(level.band)} selected={levelId === level.id} onPress={() => setLevelId(level.id)} />) : [5,10,15,20].map((value) => <Option key={value} label={`${value} từ / ngày`} mark={value === 5 ? '轻' : value === 20 ? '快' : '日'} selected={goal === value} onPress={() => setGoal(value)} />)}</View>
+    <View style={styles.brand}><View style={styles.mark}><Text style={styles.markText}>字</Text></View><Text style={styles.brandName}>4Chinese</Text><Text style={styles.brandTag}>{tr("HỌC THEO NHỊP RIÊNG")}</Text></View>
+    <View style={styles.heroArt}><LearningGuide mood="welcome" size={120} /><View style={styles.artCaption}><Text style={styles.artCaptionChinese}>你好</Text><Text style={styles.artCaptionText}>{tr("BẮT ĐẦU HÀNH TRÌNH")}</Text></View></View>
+    <View style={styles.hero}><Text style={styles.kicker}>{step === 0 ? tr("BƯỚC 1 · MỨC KHỞI ĐIỂM") : tr("BƯỚC 2 · NHỊP MỖI NGÀY")}</Text><Text style={styles.title}>{step === 0 ? tr("Bạn đang học tiếng Trung ở mức nào?") : tr("Bạn muốn học bao nhiêu từ mới?")}</Text><Text style={styles.subtitle}>{step === 0 ? tr("Chọn mức gần với bạn nhất. Bạn có thể thay đổi sau trong phần cài đặt.") : tr("Một mục tiêu vừa sức sẽ giúp bạn duy trì đều đặn và ôn đúng lúc.")}</Text></View>
+    <Text style={styles.choiceLabel}>{step === 0 ? tr("CHỌN CẤP ĐỘ") : tr("CHỌN MỤC TIÊU TỪ MỚI")}</Text>
+    <View style={styles.options}>{step === 0 ? levels.map((level) => <Option key={level.id} label={level.label} mark={level.band === '7-9' ? '7+' : level.band === 1 && level.id === 'beginner' ? '始' : String(level.band)} selected={levelId === level.id} onPress={() => setLevelId(level.id)} />) : [5,10,15,20].map((value) => <Option key={value} label={tr("{value1} từ / ngày", { value1: value })} mark={value === 5 ? '轻' : value === 20 ? '快' : '日'} selected={goal === value} onPress={() => setGoal(value)} />)}</View>
     </ScrollView>
     <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
       <View style={styles.dots}><View style={[styles.dot, styles.dotActive]} /><View style={[styles.dot, step === 1 && styles.dotActive]} /></View>
-      <PrimaryButton label={step === 0 ? 'Tiếp tục' : 'Bắt đầu học'} loading={saving} onPress={() => step === 0 ? setStep(1) : void finish()} />
+      <PrimaryButton label={step === 0 ? tr("Tiếp tục") : tr("Bắt đầu học")} loading={saving} onPress={() => step === 0 ? setStep(1) : void finish()} />
     </View>
   </SafeAreaView>;
 }
 
 function Option({ label, mark, selected, onPress }: { label: string; mark: string; selected: boolean; onPress: () => void }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
-  return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={[styles.option, selected && styles.optionSelected]}><View style={[styles.optionMark, selected && styles.optionMarkSelected]}><Text style={[styles.optionMarkText, selected && styles.optionMarkTextSelected]}>{mark}</Text></View><Text style={[styles.optionText, selected && styles.optionTextSelected]}>{label}</Text><Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? theme.primaryText : theme.border} /></Pressable>;
+  return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={[styles.option, selected && styles.optionSelected]}><View style={[styles.optionMark, selected && styles.optionMarkSelected]}><Text style={[styles.optionMarkText, selected && styles.optionMarkTextSelected]}>{mark}</Text></View><Text style={[styles.optionText, selected && styles.optionTextSelected]}>{tr(label)}</Text><Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? theme.primaryText : theme.border} /></Pressable>;
 }
 
 function createStyles(theme: ReturnType<typeof useTheme>) { return StyleSheet.create({

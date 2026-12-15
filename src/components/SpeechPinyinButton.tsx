@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { radius, spacing } from "@/constants/design";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { pinyinInputFromSpeechTranscript, type SpeechVocabularyHint } from "@/services/speech/chinese-speech-input";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
@@ -41,6 +42,7 @@ export function SpeechPinyinButton({
   onStatusChange?: (status: string | null) => void;
   onRecognizedPinyin: (pinyin: string) => void;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [listening, setListening] = useState(false);
@@ -92,8 +94,8 @@ export function SpeechPinyinButton({
   const toggleListening = async () => {
     if (!speechModule) {
       Alert.alert(
-        "Cần bản development",
-        "Expo Go không có mô-đun nhận giọng nói. Hãy chạy app bằng development build để dùng micro.",
+        tr("Cần bản development"),
+        tr("Expo Go không có mô-đun nhận giọng nói. Hãy chạy app bằng development build để dùng micro."),
       );
       return;
     }
@@ -131,8 +133,8 @@ export function SpeechPinyinButton({
   return (
     <View style={[styles.container, compact && { width: 48 }]}>
       <Pressable
-        accessibilityLabel={listening ? "Dừng nhận diện giọng nói" : "Nhập pinyin bằng giọng nói"}
-        accessibilityHint={listening ? "Dừng nghe hiện tại." : "Đọc rõ từ tiếng Trung để điền pinyin."}
+        accessibilityLabel={listening ? tr("Dừng nhận diện giọng nói") : tr("Nhập pinyin bằng giọng nói")}
+        accessibilityHint={listening ? tr("Dừng nghe hiện tại.") : tr("Đọc rõ từ tiếng Trung để điền pinyin.")}
         accessibilityRole="button"
         accessibilityState={{ disabled, busy: listening }}
         disabled={disabled}
@@ -140,7 +142,7 @@ export function SpeechPinyinButton({
         style={({ pressed }) => [styles.button, compact && { width: 48, paddingHorizontal: 0 }, listening && styles.listening, disabled && styles.disabled, pressed && styles.pressed]}
       >
         <Ionicons color={listening ? theme.onError : theme.primaryText} name={listening ? "stop" : "mic"} size={20} />
-        {!compact ? <Text style={[styles.buttonText, listening && styles.listeningText]}>{listening ? "Dừng" : "Nói"}</Text> : null}
+        {!compact ? <Text style={[styles.buttonText, listening && styles.listeningText]}>{listening ? tr("Dừng") : tr("Nói")}</Text> : null}
       </Pressable>
       {status && !compact ? <Text accessibilityLiveRegion="polite" style={styles.status}>{status}</Text> : null}
     </View>

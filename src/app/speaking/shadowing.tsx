@@ -9,9 +9,11 @@ import { ShadowingPlayer } from '@/components/ShadowingPlayer';
 import { recordLessonActivityEvidence } from '@/db/learning-path';
 import { listShadowingSentences, saveSpeakingPractice, type ShadowingSentence } from '@/db/speaking';
 import { useStudySession } from '@/hooks/use-study-session';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function ShadowingScreen() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const { lessonActivityId } = useLocalSearchParams<{ lessonActivityId?: string }>();
@@ -28,14 +30,14 @@ export default function ShadowingScreen() {
     finally { if (request === generation.current) setLoading(false); }
   }, [db]);
   useFocusEffect(useCallback(() => { void load(); return () => { generation.current++; }; }, [load]));
-  return <Screen subtitle="Nghe hết câu mẫu, ghi âm rồi nghe lại để lưu một lượt luyện.">
-    {loading ? <ActivityIndicator color={theme.primaryText} /> : error ? <PrimaryButton label="Tải lại câu mẫu" onPress={() => { void load(); }} /> : sentences.length ?
+  return <Screen subtitle={tr("Nghe hết câu mẫu, ghi âm rồi nghe lại để lưu một lượt luyện.")}>
+    {loading ? <ActivityIndicator color={theme.primaryText} /> : error ? <PrimaryButton label={tr("Tải lại câu mẫu")} onPress={() => { void load(); }} /> : sentences.length ?
       <ShadowingPlayer sentences={sentences} onPracticed={async (targetId, id) => {
         await saveSpeakingPractice(db, { id, kind: 'shadowing', targetId });
         if (lessonActivityId) {
           void recordLessonActivityEvidence(db, lessonActivityId, 'REVIEW_ATTEMPT_RECORDED', targetId).catch(() => undefined);
         }
       }} /> :
-      <Text>Chưa có câu mẫu trong kho câu dùng chung.</Text>}
+      <Text>{tr("Chưa có câu mẫu trong kho câu dùng chung.")}</Text>}
   </Screen>;
 }

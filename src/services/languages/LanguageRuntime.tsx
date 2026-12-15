@@ -23,6 +23,7 @@ import {
   LANGUAGE_PREFERENCES_DATABASE,
   languagePreferenceStore,
 } from "@/db/english/preferences";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 type Runtime = {
@@ -65,20 +66,17 @@ export function useEnglishDatabase() {
   return db;
 }
 export function EnglishAvailability({ children }: { children: ReactNode }) {
+  const tr = useTranslate();
   const db = useContext(EnglishDatabase);
   const { controller } = useLearningLanguage();
   const theme = useTheme();
   const [message, setMessage] = useState("");
   if (db) return children;
   return (
-    <Screen title="Chưa mở được dữ liệu tiếng Anh">
-      <Text accessibilityRole="alert" style={{ color: theme.textPrimary }}>
-        Dữ liệu tiếng Anh có lỗi hoặc thuộc phiên bản mới hơn. Không đặt lại
-        hoặc ghi đè dữ liệu. Bạn vẫn có thể học tiếng Trung; thử đóng và mở lại
-        app để kiểm tra tiếng Anh.
-      </Text>
+    <Screen title={tr("Chưa mở được dữ liệu tiếng Anh")}>
+      <Text accessibilityRole="alert" style={{ color: theme.textPrimary }}>{tr("Dữ liệu tiếng Anh có lỗi hoặc thuộc phiên bản mới hơn. Không đặt lại hoặc ghi đè dữ liệu. Bạn vẫn có thể học tiếng Trung; thử đóng và mở lại app để kiểm tra tiếng Anh.")}</Text>
       <PrimaryButton
-        label="Tiếp tục học tiếng Trung, giữ dữ liệu tiếng Anh"
+        label={tr("Tiếp tục học tiếng Trung, giữ dữ liệu tiếng Anh")}
         onPress={() => {
           void controller
             .update({ learningLanguage: "zh" })
@@ -97,13 +95,14 @@ export function EnglishAvailability({ children }: { children: ReactNode }) {
           accessibilityLiveRegion="polite"
           style={{ color: theme.textPrimary }}
         >
-          {message}
+          {tr(message)}
         </Text>
       ) : null}
     </Screen>
   );
 }
 export function LanguageRuntime({ children }: { children: ReactNode }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const [runtime, setRuntime] = useState<Runtime | null>(null);
   const [error, setError] = useState(false);
@@ -123,13 +122,10 @@ export function LanguageRuntime({ children }: { children: ReactNode }) {
   }, [attempt]);
   if (error)
     return (
-      <Screen title="Chưa mở được dữ liệu ngôn ngữ">
-        <Text accessibilityRole="alert" style={{ color: theme.textPrimary }}>
-          Chưa đọc được cài đặt ngôn ngữ hoặc dữ liệu tiếng Anh. Không đặt lại
-          dữ liệu hay chuyển về mặc định để che lỗi.
-        </Text>
+      <Screen title={tr("Chưa mở được dữ liệu ngôn ngữ")}>
+        <Text accessibilityRole="alert" style={{ color: theme.textPrimary }}>{tr("Chưa đọc được cài đặt ngôn ngữ hoặc dữ liệu tiếng Anh. Không đặt lại dữ liệu hay chuyển về mặc định để che lỗi.")}</Text>
         <PrimaryButton
-          label="Thử mở lại dữ liệu ngôn ngữ"
+          label={tr("Thử mở lại dữ liệu ngôn ngữ")}
           onPress={() => {
             setError(false);
             setAttempt((n) => n + 1);

@@ -17,6 +17,7 @@ import { themedCard } from "@/constants/design";
 import { recordMemoryContrast } from "@/db/hanzi-memory";
 import { findVocabularyByExactHanzi } from "@/db/repository";
 import { stopChineseSpeech } from "@/services/audio/chinese-speech";
+import { useTranslate } from '@/services/i18n/use-translate';
 import {
   characterContrastGroups,
   type ContrastGroup,
@@ -31,6 +32,7 @@ export default function CharacterContrasts() {
   );
 }
 function Contrasts() {
+  const tr = useTranslate();
   const { group: groupId } = useLocalSearchParams<{ group?: string }>();
   const theme = useTheme();
   const [id, setId] = useState(groupId ?? characterContrastGroups[0]!.id);
@@ -48,8 +50,8 @@ function Contrasts() {
   }, []);
   return (
     <Screen
-      title="Phân biệt chữ"
-      subtitle="Nhóm đối chiếu do ứng dụng biên soạn, không có nghĩa là bạn đã nhầm các chữ này."
+      title={tr("Phân biệt chữ")}
+      subtitle={tr("Nhóm đối chiếu do ứng dụng biên soạn, không có nghĩa là bạn đã nhầm các chữ này.")}
     >
       <View style={{ gap: 8, flexDirection: "row", flexWrap: "wrap" }}>
         {characterContrastGroups.map((item) => (
@@ -81,6 +83,7 @@ function Contrasts() {
   );
 }
 function ContrastQuestion({ group }: { group: ContrastGroup }) {
+  const tr = useTranslate();
   const theme = useTheme(),
     db = useSQLiteContext();
   const [round, setRound] = useState(0),
@@ -148,9 +151,7 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
   return (
     <>
       <View style={[themedCard(theme), { gap: 12 }]}>
-        <Text style={{ color: theme.textMuted, fontWeight: "800" }}>
-          CHỌN CHỮ PHÙ HỢP VỚI NGHĨA
-        </Text>
+        <Text style={{ color: theme.textMuted, fontWeight: "800" }}>{tr("CHỌN CHỮ PHÙ HỢP VỚI NGHĨA")}</Text>
         <Text
           style={{ color: theme.textPrimary, fontSize: 24, fontWeight: "800" }}
         >
@@ -158,7 +159,7 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
         </Text>
         <View
           accessibilityRole="radiogroup"
-          accessibilityLabel="Chọn Hán tự"
+          accessibilityLabel={tr("Chọn Hán tự")}
           style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}
         >
           {options.map((char) => (
@@ -194,14 +195,14 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
         {result === null ? (
           <>
             <MemoryLink
-              label="Gợi ý bằng bảng đối chiếu"
+              label={tr("Gợi ý bằng bảng đối chiếu")}
               onPress={() => {
                 setHinted(true);
                 setCompared(true);
               }}
             />
             <PrimaryButton
-              label={saving ? "Đang lưu…" : "Kiểm tra chữ đã chọn"}
+              label={saving ? tr("Đang lưu…") : tr("Kiểm tra chữ đã chọn")}
               disabled={!selected || saving}
               onPress={() => void submit()}
             />
@@ -215,11 +216,7 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
                 fontWeight: "800",
               }}
             >
-              {result
-                ? hinted
-                  ? "Đúng sau gợi ý"
-                  : "Đúng không gợi ý"
-                : `Cần chọn ${target.hanzi}; bạn đã chọn ${selected}.`}
+              {result ? hinted ? tr("Đúng sau gợi ý") : tr("Đúng không gợi ý") : tr("Cần chọn {value1}; bạn đã chọn {value2}.", { value1: target.hanzi, value2: selected })}
             </Text>
             <Text style={{ color: theme.textSecondary }}>
               {target.contrast}
@@ -227,13 +224,10 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
             <PinyinText value={target.pinyin} />
             <AudioButton text={target.hanzi} />
             {!persisted ? (
-              <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-                Chữ này chưa có mục từ tương ứng trong kho; kết quả chỉ hiển thị
-                trong lượt này.
-              </Text>
+              <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Chữ này chưa có mục từ tương ứng trong kho; kết quả chỉ hiển thị trong lượt này.")}</Text>
             ) : null}
             <MemoryLink
-              label="Viết lại chữ vừa đối chiếu"
+              label={tr("Viết lại chữ vừa đối chiếu")}
               onPress={() =>
                 router.push({
                   pathname: "/memory/session",
@@ -246,7 +240,7 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
               }
             />
             <PrimaryButton
-              label="Câu tiếp theo"
+              label={tr("Câu tiếp theo")}
               onPress={() => {
                 setRound((value) => value + 1);
                 setSelected("");
@@ -287,9 +281,7 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
               </Text>
               {examples.data?.[char.hanzi] ? (
                 <View style={{ gap: 6 }}>
-                  <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-                    Ví dụ trong kho từ hiện có
-                  </Text>
+                  <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Ví dụ trong kho từ hiện có")}</Text>
                   <Text style={{ color: theme.textPrimary }}>
                     {examples.data[char.hanzi]!.chinese}
                   </Text>
@@ -299,12 +291,10 @@ function ContrastQuestion({ group }: { group: ContrastGroup }) {
                   </Text>
                 </View>
               ) : (
-                <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-                  Chưa có ví dụ câu đã lưu cho chữ này.
-                </Text>
+                <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Chưa có ví dụ câu đã lưu cho chữ này.")}</Text>
               )}
               <MemoryLink
-                label="Nguồn âm đọc và nghĩa"
+                label={tr("Nguồn âm đọc và nghĩa")}
                 onPress={() => void Linking.openURL(char.sourceUrl)}
               />
             </View>

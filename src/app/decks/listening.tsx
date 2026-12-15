@@ -11,6 +11,7 @@ import { radius, spacing, themedCard } from "@/constants/design";
 import { getDueVocabulary, getSettings, getUnlearnedVocabulary, getDeckVocabulary, listPersonalDecks, listVocabulary } from "@/db/repository";
 import { useStudySession } from "@/hooks/use-study-session";
 import { speakChinese, stopChineseSpeech } from "@/services/audio/chinese-speech";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { buildListeningMatchRounds, type ListeningMatchRound } from "@/services/listening/deck-listening";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
@@ -22,6 +23,7 @@ const POOL_LIMIT = 32;
 type Mismatch = { audioId: string; meaningId: string };
 
 export default function DeckListeningScreen() {
+  const tr = useTranslate();
   const { deckId = "" } = useLocalSearchParams<{ deckId?: string }>();
   const db = useSQLiteContext();
   const theme = useTheme();
@@ -174,18 +176,18 @@ export default function DeckListeningScreen() {
   };
 
   if (loading) {
-    return <Screen title="Luyện nghe"><ActivityIndicator accessibilityLabel="Đang tải từ luyện nghe" color={theme.primary} size="large" /></Screen>;
+    return <Screen title={tr("Luyện nghe")}><ActivityIndicator accessibilityLabel={tr("Đang tải từ luyện nghe")} color={theme.primary} size="large" /></Screen>;
   }
 
   if (loadError) {
-    return <Screen title="Luyện nghe"><EmptyState icon="!" title="Chưa tải được danh sách từ" message="Dữ liệu học vẫn được giữ nguyên. Hãy thử tải lại." /><PrimaryButton label="Tải lại" onPress={() => router.replace(deckId ? { pathname: "/decks/listening", params: { deckId } } : "/decks/listening")} /><PrimaryButton label="Quay lại" variant="secondary" onPress={() => router.back()} /></Screen>;
+    return <Screen title={tr("Luyện nghe")}><EmptyState icon="!" title={tr("Chưa tải được danh sách từ")} message="Dữ liệu học vẫn được giữ nguyên. Hãy thử tải lại." /><PrimaryButton label={tr("Tải lại")} onPress={() => router.replace(deckId ? { pathname: "/decks/listening", params: { deckId } } : "/decks/listening")} /><PrimaryButton label={tr("Quay lại")} variant="secondary" onPress={() => router.back()} /></Screen>;
   }
 
   if (!rounds.length) {
     return (
-      <Screen title="Luyện nghe" subtitle={deckName}>
-        <EmptyState icon="♫" variant="listening" scene="recordings" title="Cần ít nhất 2 từ" message={deckId ? "Hãy thêm ít nhất hai từ vào bộ này để bắt đầu bài ghép âm thanh với nghĩa." : "Chưa có từ trong lộ trình đã chọn. Hãy học vài từ HSK hoặc mở một bộ từ riêng có ít nhất hai từ."} />
-        <PrimaryButton label={deckId ? "Quay lại bộ từ" : "Mở kho từ"} variant="secondary" onPress={() => router.back()} />
+      <Screen title={tr("Luyện nghe")} subtitle={deckName}>
+        <EmptyState icon="♫" variant="listening" scene="recordings" title={tr("Cần ít nhất 2 từ")} message={deckId ? "Hãy thêm ít nhất hai từ vào bộ này để bắt đầu bài ghép âm thanh với nghĩa." : "Chưa có từ trong lộ trình đã chọn. Hãy học vài từ HSK hoặc mở một bộ từ riêng có ít nhất hai từ."} />
+        <PrimaryButton label={deckId ? tr("Quay lại bộ từ") : tr("Mở kho từ")} variant="secondary" onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -193,39 +195,39 @@ export default function DeckListeningScreen() {
   if (finished) {
     const accuracy = correctPairs + mistakes > 0 ? Math.round((correctPairs / (correctPairs + mistakes)) * 100) : 100;
     return (
-      <Screen title="Hoàn thành luyện nghe" subtitle={deckName}>
+      <Screen title={tr("Hoàn thành luyện nghe")} subtitle={deckName}>
         <View style={[styles.card, styles.resultCard]}>
-          <Text style={styles.eyebrow}>KẾT QUẢ GHÉP CẶP</Text>
+          <Text style={styles.eyebrow}>{tr("KẾT QUẢ GHÉP CẶP")}</Text>
           <Text style={styles.resultNumber}>{correctPairs}/{totalPairs}</Text>
-          <Text style={styles.resultCopy}>{accuracy}% chính xác · {mistakes} lần ghép chưa khớp.</Text>
-          <Text style={styles.resultHint}>Bài luyện này không thay đổi cấp nhớ hay lịch ôn SRS.</Text>
+          <Text style={styles.resultCopy}>{tr("{value1}% chính xác · {value2} lần ghép chưa khớp.", { value1: accuracy, value2: mistakes })}</Text>
+          <Text style={styles.resultHint}>{tr("Bài luyện này không thay đổi cấp nhớ hay lịch ôn SRS.")}</Text>
         </View>
-        <PrimaryButton label="Luyện lại" onPress={reset} />
-        <PrimaryButton label={deckId ? "Quay lại bộ từ" : "Về trang trước"} variant="secondary" onPress={() => router.back()} />
+        <PrimaryButton label={tr("Luyện lại")} onPress={reset} />
+        <PrimaryButton label={deckId ? tr("Quay lại bộ từ") : tr("Về trang trước")} variant="secondary" onPress={() => router.back()} />
       </Screen>
     );
   }
 
-  if (!round) return <Screen title="Luyện nghe"><ActivityIndicator color={theme.primary} size="large" /></Screen>;
+  if (!round) return <Screen title={tr("Luyện nghe")}><ActivityIndicator color={theme.primary} size="large" /></Screen>;
   const matchedTotal = rounds.slice(0, roundIndex).reduce((sum, item) => sum + item.pairs.length, 0) + matchedIds.size;
   const progress = Math.round((matchedTotal / Math.max(1, totalPairs)) * 100);
 
   return (
-    <Screen title="Luyện nghe" subtitle={`${deckName} · Lượt ${roundIndex + 1}/${rounds.length}`}>
+    <Screen title={tr("Luyện nghe")} subtitle={tr("{value1} · Lượt {value2}/{value3}", { value1: deckName, value2: roundIndex + 1, value3: rounds.length })}>
       <View style={[styles.card, styles.introCard]}>
         <View style={styles.progressHeader}>
-          <Text style={styles.eyebrow}>NGHE VÀ GHÉP NGHĨA</Text>
-          <Text style={styles.progressText}>{matchedTotal}/{totalPairs} cặp</Text>
+          <Text style={styles.eyebrow}>{tr("NGHE VÀ GHÉP NGHĨA")}</Text>
+          <Text style={styles.progressText}>{tr("{value1}/{value2} cặp", { value1: matchedTotal, value2: totalPairs })}</Text>
         </View>
         <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progress }} style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${progress}%` }]} />
         </View>
-        <Text style={styles.prompt}>Chạm loa để nghe từ tiếng Trung, rồi chạm nghĩa tiếng Việt tương ứng.</Text>
+        <Text style={styles.prompt}>{tr("Chạm loa để nghe từ tiếng Trung, rồi chạm nghĩa tiếng Việt tương ứng.")}</Text>
       </View>
 
       <View style={styles.columnLabels}>
-        <Text style={styles.columnLabel}>NGHE TỪ</Text>
-        <Text style={styles.columnLabel}>CHỌN NGHĨA</Text>
+        <Text style={styles.columnLabel}>{tr("NGHE TỪ")}</Text>
+        <Text style={styles.columnLabel}>{tr("CHỌN NGHĨA")}</Text>
       </View>
       <View style={styles.matchColumns}>
         <View style={styles.column}>
@@ -239,15 +241,15 @@ export default function DeckListeningScreen() {
               <Pressable
                 key={id}
                 accessibilityRole="button"
-                accessibilityLabel={`Phát âm thanh ${index + 1}`}
-                accessibilityHint="Nghe từ tiếng Trung rồi chọn nghĩa tương ứng ở cột bên phải."
+                accessibilityLabel={tr("Phát âm thanh {value1}", { value1: index + 1 })}
+                accessibilityHint={tr("Nghe từ tiếng Trung rồi chọn nghĩa tương ứng ở cột bên phải.")}
                 accessibilityState={{ disabled: matched, selected }}
                 disabled={matched}
                 onPress={() => void playAudio(id)}
                 style={({ pressed }) => [styles.audioTile, selected && styles.tileSelected, matched && styles.tileMatched, wrong && styles.tileWrong, pressed && !matched && styles.pressed]}
               >
                 <Ionicons color={matched ? theme.success : wrong ? theme.error : theme.primaryText} name={matched ? "checkmark-circle" : "volume-high"} size={29} />
-                <Text style={[styles.tileCaption, matched && styles.matchedText]}>Âm thanh {index + 1}</Text>
+                <Text style={[styles.tileCaption, matched && styles.matchedText]}>{tr("Âm thanh {value1}", { value1: index + 1 })}</Text>
               </Pressable>
             );
           })}
@@ -262,7 +264,7 @@ export default function DeckListeningScreen() {
               <Pressable
                 key={id}
                 accessibilityRole="button"
-                accessibilityLabel={`Nghĩa ${index + 1}: ${word.primaryMeaningVi}`}
+                accessibilityLabel={tr("Nghĩa {value1}: {value2}", { value1: index + 1, value2: word.primaryMeaningVi })}
                 accessibilityState={{ disabled: matched }}
                 disabled={matched}
                 onPress={() => chooseMeaning(id)}
@@ -276,8 +278,8 @@ export default function DeckListeningScreen() {
         </View>
       </View>
       {notice ? <Text accessibilityLiveRegion="polite" style={[styles.notice, mismatch && styles.noticeWrong]}>{notice}</Text> : null}
-      <PrimaryButton disabled={!roundComplete} label={roundIndex === rounds.length - 1 ? "Xem kết quả" : "Lượt tiếp theo"} onPress={nextRound} />
-      <Text style={styles.sessionHint}>Bài ghép cặp chỉ luyện nghe, không ghi nhận điểm SRS.</Text>
+      <PrimaryButton disabled={!roundComplete} label={roundIndex === rounds.length - 1 ? tr("Xem kết quả") : tr("Lượt tiếp theo")} onPress={nextRound} />
+      <Text style={styles.sessionHint}>{tr("Bài ghép cặp chỉ luyện nghe, không ghi nhận điểm SRS.")}</Text>
     </Screen>
   );
 }

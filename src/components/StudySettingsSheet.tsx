@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { card, radius, spacing, themedCard } from "@/constants/design";
 import { useModalAnimationType } from '@/hooks/use-reduced-motion';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 import type { UserSettings } from "@/types/models";
 
@@ -19,6 +20,7 @@ export function StudySettingsSheet({
   onClose: () => void;
   onChange: (patch: Partial<UserSettings>) => void;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const modalAnimation = useModalAnimationType();
   const styles = useThemeStyles(createStyles);
@@ -31,12 +33,12 @@ export function StudySettingsSheet({
         <View style={[card, themedCard(theme), styles.sheet]}>
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>Cài đặt phiên {mode === "learn" ? "học" : "ôn"}</Text>
-              <Text style={styles.subtitle}>Thay đổi được lưu ngay trên thiết bị.</Text>
+              <Text style={styles.title}>{tr("Cài đặt phiên {value1}", { value1: mode === "learn" ? tr("học") : tr("ôn") })}</Text>
+              <Text style={styles.subtitle}>{tr("Thay đổi được lưu ngay trên thiết bị.")}</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={10}><Text style={styles.close}>×</Text></Pressable>
+            <Pressable onPress={onClose} hitSlop={10}><Text style={styles.close}>{tr("×")}</Text></Pressable>
           </View>
-          <Text style={styles.label}>SỐ TỪ TỐI ĐA MỖI PHIÊN</Text>
+          <Text style={styles.label}>{tr("SỐ TỪ TỐI ĐA MỖI PHIÊN")}</Text>
           <View style={styles.choices}>
             {counts.map((value) => (
               <Pressable
@@ -48,7 +50,7 @@ export function StudySettingsSheet({
               </Pressable>
             ))}
           </View>
-          <Text style={styles.label}>THỜI LƯỢNG HỌC MỖI NGÀY</Text>
+          <Text style={styles.label}>{tr("THỜI LƯỢNG HỌC MỖI NGÀY")}</Text>
           <View style={styles.choices}>
             {[15, 30, 45, 60].map((value) => (
               <Pressable
@@ -62,10 +64,10 @@ export function StudySettingsSheet({
               </Pressable>
             ))}
           </View>
-          <Setting label="Tự phát âm khi ôn" value={settings.autoPlayAudio} onChange={(autoPlayAudio) => onChange({ autoPlayAudio })} theme={theme} styles={styles} />
-          <Setting label="Rung khi đúng/sai" value={settings.hapticEnabled} onChange={(hapticEnabled) => onChange({ hapticEnabled })} theme={theme} styles={styles} />
-          {mode === "review" ? <Setting label="Tự chấm 4 mức" value={settings.reviewStyle === "self-rating"} onChange={(selfRating) => onChange({ reviewStyle: selfRating ? "self-rating" : "automatic" })} theme={theme} styles={styles} /> : null}
-          <Text style={styles.note}>Lần đầu chép một lần để lưu Cấp 1. Mỗi lượt ôn được chấm ngay; trả lời sai sẽ hạ cấp theo quy tắc và nhắc lại sớm hơn.</Text>
+          <Setting label={tr("Tự phát âm khi ôn")} value={settings.autoPlayAudio} onChange={(autoPlayAudio) => onChange({ autoPlayAudio })} theme={theme} styles={styles} />
+          <Setting label={tr("Rung khi đúng/sai")} value={settings.hapticEnabled} onChange={(hapticEnabled) => onChange({ hapticEnabled })} theme={theme} styles={styles} />
+          {mode === "review" ? <Setting label={tr("Tự chấm 4 mức")} value={settings.reviewStyle === "self-rating"} onChange={(selfRating) => onChange({ reviewStyle: selfRating ? "self-rating" : "automatic" })} theme={theme} styles={styles} /> : null}
+          <Text style={styles.note}>{tr("Lần đầu chép một lần để lưu Cấp 1. Mỗi lượt ôn được chấm ngay; trả lời sai sẽ hạ cấp theo quy tắc và nhắc lại sớm hơn.")}</Text>
           <PrimaryButton label="Xong" onPress={onClose} />
         </View>
       </View>
@@ -74,7 +76,8 @@ export function StudySettingsSheet({
 }
 
 function Setting({ label, value, onChange, theme, styles }: { label: string; value: boolean; onChange: (value: boolean) => void; theme: ReturnType<typeof useTheme>; styles: ReturnType<typeof createStyles> }) {
-  return <View style={styles.setting}><Text style={styles.settingText}>{label}</Text><Switch value={value} onValueChange={onChange} trackColor={{ true: theme.primarySoft }} thumbColor={value ? theme.primary : undefined} /></View>;
+  const tr = useTranslate();
+  return <View style={styles.setting}><Text style={styles.settingText}>{tr(label)}</Text><Switch value={value} onValueChange={onChange} trackColor={{ true: theme.primarySoft }} thumbColor={value ? theme.primary : undefined} /></View>;
 }
 
 function createStyles(theme: ReturnType<typeof useTheme>) { return StyleSheet.create({

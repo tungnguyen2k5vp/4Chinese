@@ -5,6 +5,7 @@ import { AppState, Text } from 'react-native';
 import { getCommunityClient } from '@/services/cloud/client';
 import { newOperationId } from '@/services/community/api';
 import { friendPresence, pingPresence, presenceLabel, type FriendPresence } from '@/services/community/presence';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** No guest creation: publish only an existing account while the app is visible. */
@@ -52,6 +53,10 @@ export function useFriendPresence(ids: string[]) {
   return (id: string) => ({ value: state.values.find(v => v.id === id), at: state.at });
 }
 export function PresenceLabel({ status }: { status: { value?: FriendPresence; at: number } }) {
+  const tr = useTranslate();
   const t = useTheme(), label = presenceLabel(status.value, status.at);
-  return <Text accessibilityLiveRegion="polite" style={{ color: label === 'Đang hoạt động' ? t.primaryText : t.textMuted, fontSize: 12, lineHeight: 18 }}>{label === 'Đang hoạt động' ? '● ' : ''}{label}</Text>;
+  // ponytail: preserve the current presence text contract; use structured labels if that contract changes.
+  const ago = /^Hoạt động (\d+) (phút|giờ) trước$/u.exec(label);
+  const text = ago ? tr(ago[2] === 'phút' ? 'Hoạt động {value1} phút trước' : 'Hoạt động {value1} giờ trước', { value1: Number(ago[1]) }) : tr(label);
+  return <Text accessibilityLiveRegion="polite" style={{ color: label === 'Đang hoạt động' ? t.primaryText : t.textMuted, fontSize: 12, lineHeight: 18 }}>{label === 'Đang hoạt động' ? '● ' : ''}{text}</Text>;
 }

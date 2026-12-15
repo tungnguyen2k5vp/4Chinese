@@ -37,6 +37,7 @@ import {
   stopChineseSpeech,
 } from "@/services/audio/chinese-speech";
 import { playFeedback } from "@/services/feedback/feedback-service";
+import { useIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { normalizeQuickSessionMinutes } from "@/services/learning/next-best-action";
 import type { PinyinHanziCandidate } from "@/services/pinyin-ime/candidateSearch";
 import { evaluateComposeAnswer } from "@/services/pinyin-ime/composeAnswer";
@@ -44,6 +45,7 @@ import { createClozePractice, readLearnedClozeWords, type LearnedClozeWord } fro
 import { buildClozeQuestion } from "@/services/review/cloze-question";
 import { exerciseForReviewMode } from "@/services/review/exercise";
 import { normalizeReviewAttempt } from "@/services/review/exercise-attempt";
+import { buildReviewHanziOptions, reviewMeaningPrompt } from '@/services/review/hanzi-options';
 import {
   buildInterleavedReviewQueue,
   emptyWordReviewState,
@@ -94,11 +96,16 @@ function secondsSince(startedAt: number): number {
 }
 
 export default function ReviewSession() {
+  const tr = useTranslate();
+  const locale = useIntlLocale();
   const theme = useTheme();
   const focused = useIsFocused();
   const styles = useThemeStyles(createStyles);
   const db = useSQLiteContext();
-  const { mode: requestedMode, lessonActivityId, quickSessionMinutes: requestedQuickMinutes, quickStartedAt, clozeOmitted } = useLocalSearchParams<{ mode?: string; lessonActivityId?: string; quickSessionMinutes?: string; quickStartedAt?: string; clozeOmitted?: string }>();
+  const { mode: requestedMode, deckId, lessonActivityId, quickSessionMinutes: requestedQuickMinutes, quickStartedAt, clozeOmitted } = useLocalSearchParams<{ mode?: string; deckId?: string; lessonActivityId?: string; quickSessionMinutes?: string; quickStartedAt?: string; clozeOmitted?: string }>();
+  const returnToReview = useCallback(() => router.replace({ pathname: '/review', params: {
+    mode: resolveReviewSelection(requestedMode), deckId: deckId ?? '', lessonActivityId: lessonActivityId ?? '',
+  } }), [deckId, lessonActivityId, requestedMode]);
   const quickMinutes = normalizeQuickSessionMinutes(requestedQuickMinutes);
   const quickClock = useQuickSessionClock(quickMinutes);
   const readQuickClock = quickClock.read;
@@ -106,7 +113,7 @@ export default function ReviewSession() {
   const completeStudySession = useStudySession(db, source.length ? "review" : undefined);
   const clear = useAppStore((state) => state.clearSession);
   const setLastReviewedWord = useAppStore((state) => state.setLastReviewedWord);
-  const [queue] = useState(() => buildInterleavedReviewQueue(source));
+  const [queue, setQueue] = useState(() => buildInterleavedReviewQueue(source));
   const [index, setIndex] = useState(0);
   const [wordStates, setWordStates] = useState<Record<string, WordReviewState>>(
     {},
@@ -160,7 +167,6 @@ export default function ReviewSession() {
   const choiceCatalog = useMemo(() => [...meaningDistractorPool, ...offlineChoiceCatalog], [meaningDistractorPool, offlineChoiceCatalog]);
   const [meaningPoolBand, setMeaningPoolBand] = useState<string | null>(null);
   const [levelChanges, setLevelChanges] = useState<ReviewLevelChange[]>([]);
-  const [wrongInSession, setWrongInSession] = useState(0);
   const started = useRef(0);
   const sessionStartedAt = useRef(0);
   useEffect(() => { sessionStartedAt.current = Date.now(); }, []);
@@ -168,6 +174,9 @@ export default function ReviewSession() {
   const setGlobalSettings = useAppStore((state) => state.setSettings);
   const entry = queue[index];
   const word = entry?.word;
+  const successfulPasses = wordStates[word?.id ?? '']?.successfulPasses ?? 0;
+  const pass = Math.min(3, successfulPasses + 1);
+  const completedPasses = Object.values(wordStates).reduce((sum, state) => sum + state.successfulPasses, 0);
 
   const finishSession = useCallback((reason: 'queue' | 'time' | 'stopped', nextStats = stats, nextChanges = levelChanges) => {
     if (finishing.current) return;
@@ -227,7 +236,7 @@ export default function ReviewSession() {
     return () => { live = false; };
   }, [db, selection]);
   const clozePractice = useMemo(() => learnedClozeWords ? createClozePractice(offlineChoiceCatalog, [...learnedClozeWords, ...source]) : undefined, [learnedClozeWords, offlineChoiceCatalog, source]);
-  const requested = reviewModeForTurn(selection, source.findIndex(item => item.id === word?.id), entry?.pass ?? 1);
+  const requested = reviewModeForTurn(selection, source.findIndex(item => item.id === word?.id), pass);
   const personalContextReady = !!word && personalContextState?.wordId === word.id && personalContextState.ready && (requested !== 'cloze' || learnedClozeWords !== null);
   const clozeQuestion = requested === 'cloze' && word && personalContextReady
     ? buildClozeQuestion(word, personalContextState?.sentences ?? [], [...source, ...(learnedClozeWords ?? []), ...offlineChoiceCatalog], settings?.simplifiedOrTraditional === 'traditional', clozePractice)
@@ -247,7 +256,7 @@ export default function ReviewSession() {
     let active = true;
     void db.getAllAsync<ReviewChoiceCandidate>(
       `WITH choice_candidates AS (
-       SELECT v.id,v.primary_meaning_vi AS primaryMeaningVi,v.pinyin,v.hsk_band AS hskBand,
+       SELECT v.id,v.primary_meaning_vi AS primaryMeaningVi,v.pinyin,v.hsk_band AS hskBand,v.simplified,v.traditional,
          v.frequency_rank,v.pinyin_numeric,
          ROW_NUMBER() OVER (PARTITION BY v.simplified,LOWER(REPLACE(v.pinyin,' ',''))
            ORDER BY CASE WHEN COALESCE(p.studied,0)=1 OR p.status='KNOWN' THEN 0 ELSE 1 END,
@@ -260,7 +269,7 @@ export default function ReviewSession() {
            WHERE m.vocabulary_id=v.id AND d.deleted_at IS NULL
          ))
        )
-       SELECT id,primaryMeaningVi,pinyin,hskBand FROM choice_candidates WHERE identity_rank=1
+       SELECT id,primaryMeaningVi,pinyin,hskBand,simplified,traditional FROM choice_candidates WHERE identity_rank=1
        ORDER BY CASE WHEN hskBand=? THEN 0 ELSE 1 END,
          COALESCE(frequency_rank,999999),pinyin_numeric,id
        LIMIT 160`,
@@ -280,7 +289,7 @@ export default function ReviewSession() {
   useEffect(() => {
     if (!word || !settings) return;
     if (
-      mode !== "hanzi-recall-pinyin-compose" && mode !== 'cloze' &&
+      mode !== "hanzi-recall-pinyin-compose" && mode !== 'cloze' && mode !== 'meaning-hanzi-choice' &&
       settings.soundEnabled && (exercise.playsAudio || (selection !== "mixed" && mode !== "hanzi-pinyin" && settings.autoPlayAudio))
     ) {
       // Audio is intentionally played only when the card changes, not on each
@@ -306,25 +315,28 @@ export default function ReviewSession() {
     );
   }, [choiceCatalog, queue, word]);
   const meaningOptionsLoading = Boolean(meaningBand && meaningPoolBand !== meaningBand);
+  const isHanziChoice = mode === 'meaning-hanzi-choice';
+  const hanziOptions = useMemo(() => word && isHanziChoice ? buildReviewHanziOptions(word, source, choiceCatalog,
+    settings?.simplifiedOrTraditional === 'traditional') : [], [choiceCatalog, isHanziChoice, settings?.simplifiedOrTraditional, source, word]);
 
   const intervals = useMemo(
     () =>
       ratingMeta.map(([rating]) => {
-        if (!progress) return "30 phút";
+        if (!progress) return '…';
         const result = applyReview(progress, {
-          correct: rating !== "again",
-          rating,
+          correct: rating !== "again" && !wordStates[word?.id ?? '']?.failed,
+          rating: wordStates[word?.id ?? '']?.failed ? "again" : rating,
           hintUsed: usedHint || !!(word && wordStates[word.id]?.assistedPasses),
           responseTimeMs: 8_000,
-        });
-        return formatDueInterval(result.nextReviewAt);
+        }, undefined, settings?.reviewSchedule);
+        return tr(formatDueInterval(result.nextReviewAt, undefined, locale));
       }),
-    [usedHint, progress, word, wordStates],
+    [usedHint, progress, word, wordStates, locale, settings?.reviewSchedule, tr],
   );
 
   useEffect(() => {
-    if (!finishing.current && !word && queue.length === 0) router.replace("/review");
-  }, [queue.length, word]);
+    if (!finishing.current && !word && queue.length === 0) returnToReview();
+  }, [queue.length, returnToReview, word]);
 
   if (!word) return null;
 
@@ -335,7 +347,7 @@ export default function ReviewSession() {
   const traditionalHanzi = word.traditional.trim().replace(/\s+/g, "");
   const expectedScript =
     settings?.simplifiedOrTraditional === "traditional"
-      ? traditionalHanzi
+      ? traditionalHanzi || expectedHanzi
       : expectedHanzi;
   const hanziComplete =
     Array.from(normalizedHanzi).length >= Array.from(expectedHanzi).length;
@@ -360,7 +372,7 @@ export default function ReviewSession() {
       : showAnswer ||
         (mode === "hanzi-meaning" || mode === "audio-meaning"
           ? Boolean(practiceMeaning)
-          : mode === 'cloze'
+          : mode === 'cloze' || mode === 'meaning-hanzi-choice'
             ? Boolean(recognizedHanzi)
           : mode === "hanzi-pinyin"
             ? Boolean(practicePinyin)
@@ -381,6 +393,7 @@ export default function ReviewSession() {
             case "hanzi-pinyin":
               return pinyinCorrect;
             case "meaning-hanzi":
+            case "meaning-hanzi-choice":
               return hanziCorrect;
             case "pinyin-hanzi":
             case "audio-hanzi":
@@ -429,16 +442,17 @@ export default function ReviewSession() {
       usedHint,
     );
     const nextWordStates = { ...wordStates, [word.id]: nextWordState };
+    const nextQueue = passedAttempt ? queue : [...queue, { word, pass: entry.pass }];
 
     let nextStats = stats;
     let nextLevelChanges = levelChanges;
-    if (nextWordState.attempts >= 3) {
-      const passedWord = hasPassedWord(nextWordState);
+    if (hasPassedWord(nextWordState)) {
       const wordInput = interleavedReviewInput(nextWordState, rating);
+      const passedWord = wordInput.correct;
       const normalizedAttempt = normalizeReviewAttempt({
         correct: passedWord,
         hintUsed: !!wordInput.hintUsed,
-        responseTimeMs: nextWordState.responseTimeMs / 3,
+        responseTimeMs: wordInput.responseTimeMs,
         attemptCount: nextWordState.attempts,
         exerciseType: exercise.type,
       });
@@ -500,9 +514,9 @@ export default function ReviewSession() {
     if (!mounted.current) return;
     submittedTurn.current = index;
     setWordStates(nextWordStates);
-    if (!passedAttempt) setWrongInSession((value) => value + 1);
+    if (!passedAttempt) setQueue(nextQueue);
     void playFeedback(passedAttempt ? 'success' : 'error', { hapticEnabled: settings?.hapticEnabled, soundEnabled: settings?.soundEnabled });
-    if (index >= queue.length - 1) {
+    if (index >= nextQueue.length - 1) {
       finishSession(quickMinutes != null && quickClock.read().expired ? 'time' : 'queue', nextStats, nextLevelChanges);
       return;
     }
@@ -612,40 +626,42 @@ export default function ReviewSession() {
     await saveSettings(db, next);
   };
 
-  const sessionProgress = Math.max(
-    0,
-    Math.min(1, index / Math.max(1, queue.length) - wrongInSession * 0.03),
-  );
+  const sessionProgress = completedPasses / Math.max(1, source.length * 3);
   const selectedAnswer = practiceMeaning || practicePinyin || (mode === 'hanzi-recall-pinyin-compose' ? selectedHanzi : submittedHanzi);
   const showRecallActions = mode !== 'hanzi-recall-pinyin-compose' && !answerVisible && !practicePinyin && !practiceMeaning;
   const handwritingOnly = needsWriting && answerMethod === 'handwriting';
 
-  if (requested === 'cloze' && !personalContextReady) return <Screen title="Đang chuẩn bị câu ôn" subtitle="Đang kiểm tra ngữ cảnh riêng lưu trên thiết bị.">
+  if (requested === 'cloze' && !personalContextReady) return <Screen title={tr("Đang chuẩn bị câu ôn")} subtitle={tr("Đang kiểm tra ngữ cảnh riêng lưu trên thiết bị.")}>
     <View style={themedCard(theme)}><ActivityIndicator color={theme.primary}/></View>
   </Screen>;
 
-  if (mode === 'cloze' && !clozeQuestion) return <Screen title="Chưa có câu phù hợp" subtitle="Từ này chưa có câu ví dụ đủ ngữ cảnh để tạo bài trắc nghiệm.">
+  if (mode === 'cloze' && !clozeQuestion) return <Screen title={tr("Chưa có câu phù hợp")} subtitle={tr("Từ này chưa có câu ví dụ đủ ngữ cảnh để tạo bài trắc nghiệm.")}>
     <View style={[themedCard(theme), { gap: spacing.md }]}>
       <Text style={styles.sourceHanzi}>{word.simplified}</Text>
-      <Text style={styles.optionHint}>Lượt này chưa được chấm. Bạn có thể xem từ hoặc chọn kiểu ôn khác.</Text>
-      <PrimaryButton label="Chọn kiểu ôn khác" onPress={() => router.replace('/review')} />
-      <PrimaryButton variant="secondary" label="Xem từ và câu ví dụ" onPress={() => router.push({ pathname: '/word/[id]', params: { id: word.id } })} />
+      <Text style={styles.optionHint}>{tr("Lượt này chưa được chấm. Bạn có thể xem từ hoặc chọn kiểu ôn khác.")}</Text>
+      <PrimaryButton label={tr("Chọn kiểu ôn khác")} onPress={returnToReview} />
+      <PrimaryButton variant="secondary" label={tr("Xem từ và câu ví dụ")} onPress={() => router.push({ pathname: '/word/[id]', params: { id: word.id } })} />
     </View>
+  </Screen>;
+
+  if (mode === 'meaning-hanzi-choice' && !meaningOptionsLoading && hanziOptions.length !== 4) return <Screen title={tr('Chưa đủ đáp án phân biệt')}>
+    <Text style={styles.optionHint}>{tr('Chưa có đủ 4 Hán tự với nghĩa khác nhau. Từ này chưa được chấm; hãy chọn kiểu ôn khác.')}</Text>
+    <PrimaryButton label={tr('Chọn kiểu ôn khác')} onPress={returnToReview} />
   </Screen>;
 
   return (
     <Screen avoidKeyboard>
       {quickMinutes != null ? <QuickSessionTimer minutes={quickMinutes} clock={quickClock} saving={saving} saveError={saveError} onFinish={() => { if (!saveLock.current) finishSession(quickClock.read().expired ? 'time' : 'stopped'); }} /> : null}
-      {index === 0 && Number(clozeOmitted) > 0 ? <Text style={styles.optionHint}>{Math.min(100, Number(clozeOmitted))} từ chưa đủ ngữ cảnh vẫn giữ lịch ôn; phiên này chỉ gồm từ có câu phù hợp.</Text> : null}
+      {index === 0 && Number(clozeOmitted) > 0 ? <Text style={styles.optionHint}>{tr("{value1} từ chưa đủ ngữ cảnh vẫn giữ lịch ôn; phiên này chỉ gồm từ có câu phù hợp.", { value1: Math.min(100, Number(clozeOmitted)) })}</Text> : null}
       <View style={styles.top}>
         <Text style={styles.counter}>
-          {index + 1} / {queue.length}
+          {completedPasses} / {source.length * 3}
         </Text>
-        <AnimatedProgressBar variant="stream" active={focused} height={12} testID="chinese-review-progress" progress={sessionProgress} color={visualMode.accent} trackColor={theme.border} accessibilityLabel={"Ti\u1ebfn \u0111\u1ed9 bu\u1ed5i \u00f4n"} style={styles.progressTrack} />
-        <Text testID="review-memory-level" style={styles.level}>{progress ? `Cấp ${progress.memoryLevel}` : "…"}</Text>
+        <AnimatedProgressBar variant="stream" active={focused} height={12} testID="chinese-review-progress" progress={sessionProgress} color={visualMode.accent} trackColor={theme.border} accessibilityLabel={tr("Tiến độ buổi ôn")} style={styles.progressTrack} />
+        <Text testID="review-memory-level" style={styles.level}>{progress ? tr("Cấp {value1}", { value1: progress.memoryLevel }) : "…"}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Mở cài đặt ôn tập"
+          accessibilityLabel={tr("Mở cài đặt ôn tập")}
           onPress={() => setSettingsOpen(true)}
           hitSlop={10}
           style={styles.gear}
@@ -657,16 +673,12 @@ export default function ReviewSession() {
           />
         </Pressable>
       </View>
-      <Text style={styles.progressLabel}>
-        Lượt {entry.pass}/3 · ôn xen kẽ
-      </Text>
-      {progressIssue ? <PrimaryButton variant="secondary" label="Tải lại mức nhớ" onPress={() => { setProgressIssue(false); setProgressAttempt(value => value + 1); }} /> : null}
+      <Text style={styles.progressLabel}>{tr("Đã nhớ {value1}/3 · ôn xen kẽ", { value1: successfulPasses })}</Text>
+      {progressIssue ? <PrimaryButton variant="secondary" label={tr("Tải lại mức nhớ")} onPress={() => { setProgressIssue(false); setProgressAttempt(value => value + 1); }} /> : null}
 
-      <StudyTransition turnKey={`${index}:${entry.pass}:${word.id}`} testID="chinese-review-question" style={[themedCard(theme), styles.challengeHeader]}>
+      <StudyTransition turnKey={`${index}:${pass}:${word.id}`} testID="chinese-review-question" style={[themedCard(theme), styles.challengeHeader]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' }}>
-        <Text style={[styles.challengeLabel, { flex: 1 }]}>
-          ÔN TẬP · LƯỢT {entry.pass}/3 · {mode === "hanzi-recall-pinyin-compose" ? "GHÉP HÁN TỰ" : exercise.label}
-        </Text>
+        <Text style={[styles.challengeLabel, { flex: 1 }]}>{tr("ÔN TẬP · LƯỢT {value1}/3 · {value2}", { value1: pass, value2: mode === "hanzi-recall-pinyin-compose" ? tr("GHÉP HÁN TỰ") : tr(exercise.label) })}</Text>
         </View>
         {mode === "hanzi-meaning" ? (
           <>
@@ -696,24 +708,24 @@ export default function ReviewSession() {
                 {clozeQuestion!.prompt.split('＿＿')[0]}<Text style={[styles.clozeBlank, (recognizedHanzi || showAnswer) && { color: theme.success, backgroundColor: theme.successSoft }]}>{recognizedHanzi || showAnswer ? clozeQuestion!.answer : '　？　'}</Text>{clozeQuestion!.prompt.split('＿＿')[1]}
               </Text>
             </StudyTransition>
-            <Text testID="review-cloze-meaning" style={styles.clozeMeaning}>{clozeQuestion!.translation ? `Ý câu: ${clozeQuestion!.translation}` : `Nghĩa từ cần điền: ${word.primaryMeaningVi}`}</Text>
-            {clozeQuestion!.support?.length ? <Text style={styles.clozeMeaning}>Từ hỗ trợ: {clozeQuestion!.support.map(item => `${item.text}${item.meaning ? ` (${item.meaning.split(/[,;]/u)[0]})` : ''}`).join(' · ')}</Text> : null}
+            <Text testID="review-cloze-meaning" style={styles.clozeMeaning}>{clozeQuestion!.translation ? tr("Ý câu: {value1}", { value1: clozeQuestion!.translation }) : tr("Nghĩa từ cần điền: {value1}", { value1: word.primaryMeaningVi })}</Text>
+            {clozeQuestion!.support?.length ? <Text style={styles.clozeMeaning}>{tr("Từ hỗ trợ: {value1}", { value1: clozeQuestion!.support.map(item => `${item.text}${item.meaning ? ` (${item.meaning.split(/[,;]/u)[0]})` : ''}`).join(' · ') })}</Text> : null}
             {recognizedHanzi || showAnswer ? <View style={{ alignItems: 'center', gap: 8 }}>
               <AudioButton text={clozeQuestion!.sentence} allowWhenSoundDisabled />
             </View> : null}
           </>
         ) : (
           <>
-            <Text style={styles.challengePrompt}>{word.primaryMeaningVi}</Text>
+            <Text style={styles.challengePrompt}>{mode === 'meaning-hanzi-choice' ? reviewMeaningPrompt(word.primaryMeaningVi) : word.primaryMeaningVi}</Text>
             {mode === "writing" ? (
               <PinyinText value={word.pinyin} visible style={styles.sourcePinyin} />
             ) : null}
           </>
         )}
-        <Text style={styles.challengeHint}>{mode === "hanzi-recall-pinyin-compose" ? "Nhập pinyin, rồi chọn chữ Hán tương ứng." : exercise.prompt}</Text>
+        <Text style={styles.challengeHint}>{mode === "hanzi-recall-pinyin-compose" ? tr("Nhập pinyin, rồi chọn chữ Hán tương ứng.") : tr(exercise.prompt)}</Text>
       </StudyTransition>
 
-      {mode !== 'cloze' ? <PersonalContextCard key={`${word.id}:${index}`} vocabularyId={word.id}
+      {mode !== 'cloze' && (mode !== 'meaning-hanzi-choice' || responseComplete) ? <PersonalContextCard key={`${word.id}:${index}`} vocabularyId={word.id}
         answers={[word.simplified,word.traditional]} reveal={showAnswer}
         onHint={() => setUsedHint(true)} /> : null}
 
@@ -721,9 +733,9 @@ export default function ReviewSession() {
         <>
           <View style={[themedCard(theme), styles.composerCard]}>
             {composeHintVisible || composeSubmitted ? (
-              <StudyTransition active={focused} turnKey={`${index}:${entry.pass}:${word.id}:compose-hint`} effect="reveal" durationMs={180} animateOnMount testID="review-compose-hint" style={styles.revealedPinyin}>
+              <StudyTransition active={focused} turnKey={`${index}:${pass}:${word.id}:compose-hint`} effect="reveal" durationMs={180} animateOnMount testID="review-compose-hint" style={styles.revealedPinyin}>
                 <PinyinText value={word.pinyin} visible style={styles.sourcePinyin} />
-                <AudioButton text={word.simplified} size={30} />
+                <AudioButton text={word.simplified} size={30} allowWhenSoundDisabled />
               </StudyTransition>
             ) : null}
             <PinyinHanziComposer
@@ -745,7 +757,7 @@ export default function ReviewSession() {
             />
             <PrimaryButton
               disabled={!selectedHanzi.trim() || composeSubmitted || saving}
-              label="Kiểm tra"
+              label={tr("Kiểm tra")}
               onPress={checkCompose}
             />
           </View>
@@ -754,7 +766,7 @@ export default function ReviewSession() {
 
       {needsWriting ? (
         <View style={[themedCard(theme), styles.methodCard]}>
-          <Text style={styles.challengeLabel}>CHỌN CÁCH TRẢ LỜI</Text>
+          <Text style={styles.challengeLabel}>{tr("CHỌN CÁCH TRẢ LỜI")}</Text>
           <View style={styles.methodRow}>
             <Pressable
               accessibilityRole="radio"
@@ -780,9 +792,7 @@ export default function ReviewSession() {
                   styles.methodText,
                   answerMethod === "handwriting" && styles.methodTextActive,
                 ]}
-              >
-                Tự viết Hán tự
-              </Text>
+              >{tr("Tự viết Hán tự")}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="radio"
@@ -807,9 +817,7 @@ export default function ReviewSession() {
                   styles.methodText,
                   answerMethod === "pinyin" && styles.methodTextActive,
                 ]}
-              >
-                Nhập pinyin
-              </Text>
+              >{tr("Nhập pinyin")}</Text>
             </Pressable>
           </View>
         </View>
@@ -818,7 +826,7 @@ export default function ReviewSession() {
       {needsWriting && answerMethod === "handwriting" ? (
         <View style={[themedCard(theme), styles.padCard]}>
           <HanziHandwritingPad
-            key={`${word.id}-${mode}-${entry.pass}`}
+            key={`${index}:${word.id}:${mode}`}
             characterCount={Array.from(expectedHanzi).length}
             targetWord={expectedScript}
             onSelect={chooseHanzi}
@@ -831,11 +839,11 @@ export default function ReviewSession() {
           />
           {answerVisible ? (
             <View style={styles.answerCheck}>
-              <Text style={styles.challengeLabel}>CHỮ ĐÃ CHỌN</Text>
+              <Text style={styles.challengeLabel}>{tr("CHỮ ĐÃ CHỌN")}</Text>
               <Text style={styles.recognizedHanzi}>
                 {showAnswer ? expectedScript : submittedHanzi}
               </Text>
-              {entry.pass === 1 && hanziCorrect && !showAnswer ? (
+              {pass === 1 && hanziCorrect && !showAnswer ? (
                 <PinyinText value={word.pinyin} visible style={styles.answerPinyin} />
               ) : null}
               <Text
@@ -845,15 +853,9 @@ export default function ReviewSession() {
                     : styles.feedbackBad
                 }
               >
-                {showAnswer
-                  ? `Đáp án: ${expectedScript}`
-                  : hanziCorrect
-                    ? "Đúng chữ."
-                    : hanziComplete
-                      ? "Chữ chưa khớp; hãy xóa nét và viết lại."
-                      : "Đã chọn chưa đủ chữ; hãy viết tiếp."}
+                {showAnswer ? tr("Đáp án: {value1}", { value1: expectedScript }) : hanziCorrect ? tr("Đúng chữ.") : hanziComplete ? tr("Chữ chưa khớp; hãy xóa nét và viết lại.") : tr("Đã chọn chưa đủ chữ; hãy viết tiếp.")}
               </Text>
-              <AudioButton text={word.simplified} />
+              <AudioButton text={word.simplified} allowWhenSoundDisabled />
             </View>
           ) : null}
         </View>
@@ -862,7 +864,7 @@ export default function ReviewSession() {
       {needsWriting && answerMethod === "pinyin" ? (
         <View style={[themedCard(theme), styles.composerCard]}>
           <PinyinHanziComposer
-            key={`${word.id}-${entry.pass}`}
+            key={`${index}:${word.id}`}
             db={db}
             disabled={saving || showAnswer}
             onClear={clearCompose}
@@ -891,12 +893,16 @@ export default function ReviewSession() {
         </View>
       ) : null}
 
-      {mode === 'cloze' && !showAnswer ? <OptionCard label="CHỌN TỪ CÒN THIẾU" options={clozeQuestion!.options}
+      {mode === 'cloze' && !showAnswer ? <OptionCard label={tr("CHỌN TỪ CÒN THIẾU")} options={clozeQuestion!.options}
         selected={recognizedHanzi || null} disabled={Boolean(recognizedHanzi) || saving} correctValue={clozeQuestion!.answer} correct={hanziCorrect}
+        onSelect={value => { if (selectedClozeTurn.current === index || saving) return; selectedClozeTurn.current = index; setRecognizedHanzi(value); setFeedback(null); }} /> : null}
+      {mode === 'meaning-hanzi-choice' && !showAnswer ? <OptionCard label={tr('CHỌN HÁN TỰ ĐÚNG')} options={hanziOptions}
+        selected={recognizedHanzi || null} loading={meaningOptionsLoading && hanziOptions.length !== 4}
+        disabled={Boolean(recognizedHanzi) || saving} correctValue={expectedScript} correct={hanziCorrect}
         onSelect={value => { if (selectedClozeTurn.current === index || saving) return; selectedClozeTurn.current = index; setRecognizedHanzi(value); setFeedback(null); }} /> : null}
       {(mode === "hanzi-meaning" || mode === "audio-meaning") && !showAnswer ? (
         <OptionCard
-          label="CHỌN NGHĨA ĐÚNG"
+          label={tr("CHỌN NGHĨA ĐÚNG")}
           options={meaningOptions}
           loading={meaningOptionsLoading}
           selected={practiceMeaning}
@@ -910,7 +916,7 @@ export default function ReviewSession() {
       ) : null}
       {mode === "hanzi-pinyin" && !showAnswer ? (
         <OptionCard
-          label="CHỌN PINYIN ĐÚNG"
+          label={tr("CHỌN PINYIN ĐÚNG")}
           options={pinyinOptions}
           selected={practicePinyin}
           onSelect={(value) => {
@@ -928,59 +934,53 @@ export default function ReviewSession() {
       answerVisible &&
       !showAnswer ? (
         <View style={styles.selectedSummary}>
-          <Text style={styles.optionHint}>
-            Bạn đã viết lại từ. Xác nhận để chấm lượt ôn này.
-          </Text>
+          <Text style={styles.optionHint}>{tr("Bạn đã viết lại từ. Xác nhận để chấm lượt ôn này.")}</Text>
         </View>
       ) : null}
 
       {(showRecallActions && !handwritingOnly) || (lightHintVisible && !showAnswer) ? <Disclosure
-        key={`${index}:${entry.pass}:${word.id}:hint`} title="Gợi ý" expanded={lightHintVisible && !showAnswer}
+        key={`${index}:${pass}:${word.id}:hint`} title={tr("Gợi ý")} expanded={lightHintVisible && !showAnswer}
         onPress={showRecallActions && !handwritingOnly ? requestHint : undefined} testID="review-light-hint"
         style={{ paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: theme.primarySoft, borderWidth: 1, borderColor: theme.border }}
-        trailing={showRecallActions && !handwritingOnly ? <PrimaryButton variant="ghost" label="Chưa nhớ · xem đáp án" onPress={revealAnswer} style={{ flex: 1 }} /> : undefined}>
-        <View style={{ flex: 1, gap: 4 }}><Text style={styles.optionText}>{mode === "hanzi-pinyin" ? `Bắt đầu bằng: ${Array.from(word.pinyin)[0] ?? ""}…` : mode === "hanzi-meaning" || mode === "audio-meaning" || mode === "audio-hanzi" ? word.pinyin : `Chữ đầu: ${Array.from(expectedScript)[0] ?? ""}`}</Text><Text style={styles.optionHint}>Bạn vẫn chọn đáp án. Trả lời đúng có gợi ý sẽ giữ cấp.</Text></View>
+        trailing={showRecallActions && !handwritingOnly ? <PrimaryButton variant="ghost" label={tr("Chưa nhớ · xem đáp án")} onPress={revealAnswer} style={{ flex: 1 }} /> : undefined}>
+        <View style={{ flex: 1, gap: 4 }}><Text style={styles.optionText}>{mode === "hanzi-pinyin" ? tr("Bắt đầu bằng: {value1}…", { value1: Array.from(word.pinyin)[0] ?? "" }) : mode === "hanzi-meaning" || mode === "audio-meaning" || mode === "audio-hanzi" ? word.pinyin : tr("Chữ đầu: {value1}", { value1: Array.from(expectedScript)[0] ?? "" })}</Text><Text style={styles.optionHint}>{tr("Bạn vẫn chọn đáp án. Trả lời đúng có gợi ý sẽ giữ cấp.")}</Text></View>
       </Disclosure> : null}
-      {showRecallActions && handwritingOnly ? <PrimaryButton variant="ghost" label="Bỏ cuộc · xem đáp án" onPress={revealAnswer} /> : null}
+      {showRecallActions && handwritingOnly ? <PrimaryButton variant="ghost" label={tr("Bỏ cuộc · xem đáp án")} onPress={revealAnswer} /> : null}
       {feedback ? <Text accessibilityLiveRegion="polite" style={styles.feedbackMessage}>{feedback}</Text> : null}
       {responseComplete ? (
-        <StudyTransition active={focused} turnKey={`${index}:${entry.pass}:${word.id}:${answerCorrect}`} effect="reveal" durationMs={200} animateOnMount accessibilityLiveRegion="polite" testID="chinese-review-feedback" style={[themedCard(theme), styles.ratingsCard]}>
+        <StudyTransition active={focused} turnKey={`${index}:${pass}:${word.id}:${answerCorrect}`} effect="reveal" durationMs={200} animateOnMount accessibilityLiveRegion="polite" testID="chinese-review-feedback" style={[themedCard(theme), styles.ratingsCard]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <AnswerFeedbackIcon correct={answerCorrect} turnKey={`${index}:${entry.pass}:${word.id}:${answerCorrect}`} active={focused && !practiceMeaning && !practicePinyin} />
-            <Text style={[styles.ratingTitle, { flex: 1 }, !answerCorrect && styles.feedbackBad]}>{answerCorrect ? `${usedHint ? 'Đúng có gợi ý' : 'Chính xác'} · lượt ${entry.pass}/3` : 'Chưa chính xác'}</Text>
+            <AnswerFeedbackIcon correct={answerCorrect} turnKey={`${index}:${pass}:${word.id}:${answerCorrect}`} active={focused && !practiceMeaning && !practicePinyin} />
+            <Text style={[styles.ratingTitle, { flex: 1 }, !answerCorrect && styles.feedbackBad]}>{answerCorrect ? tr("{value1} · lượt {value2}/3", { value1: usedHint ? tr("Đúng có gợi ý") : tr("Chính xác"), value2: pass }) : tr("Chưa chính xác")}</Text>
           </View>
           <View testID="chinese-review-answer-details" style={{ gap: 8 }}>
             {!answerCorrect && !showAnswer && selectedAnswer ? <Text style={{ color: theme.textSecondary }}>
-              {practiceMeaning ? `Nghĩa bạn chọn: ${selectedAnswer}` : practicePinyin ? `Pinyin bạn chọn: ${selectedAnswer}` : `Chữ bạn chọn: ${selectedAnswer}`}
+              {practiceMeaning ? tr("Nghĩa bạn chọn: {value1}", { value1: selectedAnswer }) : practicePinyin ? tr("Pinyin bạn chọn: {value1}", { value1: selectedAnswer }) : tr("Chữ bạn chọn: {value1}", { value1: selectedAnswer })}
             </Text> : null}
-            <Text style={styles.challengeLabel}>TỪ CẦN NHỚ</Text>
+            <Text style={styles.challengeLabel}>{tr("TỪ CẦN NHỚ")}</Text>
             <Text selectable style={styles.resultHanzi}>{expectedScript}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               {word.pinyin.trim() ? <PinyinText value={word.pinyin} visible style={styles.resultPinyin} /> : null}
-              {word.simplified.trim() && !(mode === 'hanzi-meaning' && meaningCorrect && !showAnswer) ? <AudioButton text={word.simplified} /> : null}
+              {word.simplified.trim() && !(mode === 'hanzi-meaning' && meaningCorrect && !showAnswer) ? <AudioButton text={word.simplified} allowWhenSoundDisabled /> : null}
             </View>
             {word.primaryMeaningVi.trim() ? <Text selectable style={styles.resultMeaning}>{word.primaryMeaningVi}</Text> : null}
           </View>
           {answerCorrect ? (
             <>
               <Text style={styles.optionHint}>
-                {assistedWord
-                  ? "Từ này đã dùng gợi ý. Đúng các lượt còn lại sẽ giữ cấp, không hạ cấp vì gợi ý."
-                  : entry.pass < 3
-                    ? "Tiếp tục với từ khác; từ này sẽ xuất hiện lại."
-                    : "Đúng cả ba lượt không gợi ý sẽ được tăng cấp."}
+                {wordStates[word.id]?.failed ? tr("Luyện đủ 3 lượt đúng; lịch ôn vẫn tính lần chưa nhớ trước đó.") : assistedWord ? tr("Từ này đã dùng gợi ý. Đúng các lượt còn lại sẽ giữ cấp, không hạ cấp vì gợi ý.") : pass < 3 ? tr("Tiếp tục với từ khác; từ này sẽ xuất hiện lại.") : tr("Đúng cả ba lượt không gợi ý sẽ được tăng cấp.")}
               </Text>
               {settings?.reviewStyle === "automatic" ? (
                 <View style={styles.autoRatings}>
                   <PrimaryButton
                     variant="danger"
-                    label="Chưa nhớ"
+                    label={tr("Chưa nhớ")}
                     disabled={saving || !progress}
                     onPress={() => void rate("again")}
                     style={styles.autoButton}
                   />
                   <PrimaryButton
-                    label={assistedWord ? "Tiếp tục" : "Đã nhớ"}
+                    label={assistedWord ? tr("Tiếp tục") : tr("Đã nhớ")}
                     disabled={saving || !progress}
                     onPress={() => void rate("good")}
                     style={styles.autoButton}
@@ -997,12 +997,10 @@ export default function ReviewSession() {
                       style={[styles.rating, { borderColor: ratingColor(theme, rating) }]}
                     >
                       <Text style={[styles.ratingLabel, { color: ratingColor(theme, rating) }]}>
-                        {label}
+                        {tr(label)}
                       </Text>
                       <Text style={styles.interval}>
-                        {entry.pass < 3
-                          ? `lượt ${entry.pass}/3`
-                          : intervals[i + 1]}
+                        {pass < 3 ? tr("lượt {value1}/3", { value1: pass }) : intervals[i + 1]}
                       </Text>
                     </Pressable>
                   ))}
@@ -1011,12 +1009,10 @@ export default function ReviewSession() {
             </>
           ) : (
             <>
-              <Text style={styles.optionHint}>
-                Từ này sẽ được ôn lại sớm hơn để bạn ghi nhớ.
-              </Text>
+              <Text style={styles.optionHint}>{tr("Từ này sẽ xuất hiện lại trong phiên đến khi bạn nhớ đúng đủ 3 lượt.")}</Text>
               <PrimaryButton
                 variant="danger"
-                label="Tiếp tục luyện tập"
+                label={tr("Tiếp tục luyện tập")}
                 disabled={saving || !progress}
                 onPress={() => void rate("again")}
               />
@@ -1057,22 +1053,21 @@ function OptionCard({
   loading?: boolean;
   disabled?: boolean;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const focused = useIsFocused();
   return (
     <View testID="chinese-review-options" style={[themedCard(theme), styles.challengeSection]}>
-      <Text style={styles.challengeLabel}>{label}</Text>
+      <Text style={styles.challengeLabel}>{tr(label)}</Text>
       <View style={pinyin ? styles.pinyinOptions : styles.challengeOptions}>
         {loading ? (
           <View style={styles.optionLoading}>
             <ActivityIndicator color={theme.primary} />
-            <Text style={styles.optionHint}>Đang chuẩn bị đủ 4 đáp án…</Text>
+            <Text style={styles.optionHint}>{tr("Đang chuẩn bị đủ 4 đáp án…")}</Text>
           </View>
         ) : options.length !== 4 ? (
-          <Text style={styles.optionHint}>
-            Chưa đủ dữ liệu để tạo 4 đáp án riêng biệt. Hãy xem đáp án để tiếp tục.
-          </Text>
+          <Text style={styles.optionHint}>{tr("Chưa đủ dữ liệu để tạo 4 đáp án riêng biệt. Hãy xem đáp án để tiếp tục.")}</Text>
         ) : options.map((option) => (
           <MotionPressable
             pressedScale={0.96}

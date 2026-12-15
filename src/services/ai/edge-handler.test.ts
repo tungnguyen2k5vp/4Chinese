@@ -13,6 +13,9 @@ const post = (body: unknown = input, token = 'qa-user-jwt') => handler(new Reque
 }));
 
 beforeEach(async () => {
+  // Key-precedence tests need fresh registry evidence, independent of the wall clock.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${AI_MODELS[0]!.verifiedAt}T12:00:00Z`));
   vi.resetModules(); fetcher.mockReset();
   values = { SUPABASE_URL: 'https://qa-supabase.invalid', SUPABASE_ANON_KEY: 'qa-auth-key',
     '4Chinese_Key_Gemini': 'qa-server-legacy-key', AI_RUNTIME_MODE: 'DEVELOPMENT', AI_BUDGET_MODE: 'FREE_ONLY',
@@ -23,7 +26,7 @@ beforeEach(async () => {
   vi.stubGlobal('Deno', { env: { get: (key: string) => values[key] }, serve: (callback: typeof handler) => { handler = callback; } });
   await import('../../../supabase/functions/chinese-ai/index');
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 function verifyFreeForTest() {
   const checkedAt = new Date().toISOString(), expiresAt = new Date(Date.now() + 3600000).toISOString();

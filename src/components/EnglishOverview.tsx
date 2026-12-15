@@ -25,6 +25,7 @@ import {
 } from "@/components/english/english-stats-presentation";
 import { englishDemoStats } from "@/data/english-preview-fixtures";
 import { englishStatistics } from "@/db/english/learner";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
@@ -33,6 +34,7 @@ import { getEnglishPalette } from "@/theme/english-tokens";
    1. ENGLISH STATISTICS COMPONENT
    ======================================================================= */
 export function EnglishStatistics() {
+  const tr = useTranslate();
   const db = useEnglishDatabase();
   const theme = useTheme();
   const isDark = theme.mode === "dark";
@@ -87,15 +89,15 @@ export function EnglishStatistics() {
 
   return (
     <Screen
-      title="Thống kê tiếng Anh"
-      subtitle="Theo dõi tiến bộ và kết quả ôn tập"
+      title={tr("Thống kê tiếng Anh")}
+      subtitle={tr("Theo dõi tiến bộ và kết quả ôn tập")}
     >
       {/* Visual QA Preview Toggle */}
       {__DEV__ ? (
         <View style={styles.demoBar}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bật chế độ thử nghiệm thống kê đầy đủ"
+            accessibilityLabel={tr("Bật chế độ thử nghiệm thống kê đầy đủ")}
             onPress={() => setShowDemoPreview((v) => !v)}
             style={[
               styles.demoButton,
@@ -116,7 +118,7 @@ export function EnglishStatistics() {
                 { color: showDemoPreview ? "#FFFFFF" : palette.primary },
               ]}
             >
-              {showDemoPreview ? "Đang bật: PREVIEW DATA (120 từ · 245 lượt)" : "Bật Preview Data để kiểm tra Thống kê"}
+              {showDemoPreview ? tr("Đang bật: PREVIEW DATA (120 từ · 245 lượt)") : tr("Bật Preview Data để kiểm tra Thống kê")}
             </Text>
           </Pressable>
         </View>
@@ -125,18 +127,14 @@ export function EnglishStatistics() {
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={palette.primary} />
-          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>
-            Đang tải dữ liệu thống kê…
-          </Text>
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>{tr("Đang tải dữ liệu thống kê…")}</Text>
         </View>
       ) : error ? (
         <View style={[styles.alertCard, { backgroundColor: palette.errorLight, borderColor: palette.error }]}>
           <Ionicons name="alert-circle" size={24} color={palette.error} />
-          <Text style={[styles.alertText, { color: palette.error }]}>
-            Chưa đọc được thống kê tiếng Anh từ thiết bị.
-          </Text>
+          <Text style={[styles.alertText, { color: palette.error }]}>{tr("Chưa đọc được thống kê tiếng Anh từ thiết bị.")}</Text>
           <PrimaryButton
-            label="Thử lại thống kê"
+            label={tr("Thử lại thống kê")}
             onPress={() => setRetry((n) => n + 1)}
           />
         </View>
@@ -144,8 +142,8 @@ export function EnglishStatistics() {
         /* Empty State with Seedling Illustration */
         <EnglishEmptyState
           illustration={<EmptyStatsIllustration width={150} height={120} />}
-          title="Chưa đủ dữ liệu đánh giá"
-          description="Hoàn thành lượt ôn đầu tiên để bắt đầu theo dõi độ chính xác và thời gian phản hồi."
+          title={tr("Chưa đủ dữ liệu đánh giá")}
+          description={tr("Hoàn thành lượt ôn đầu tiên để bắt đầu theo dõi độ chính xác và thời gian phản hồi.")}
           primaryActionLabel="Bắt đầu học tiếng Anh"
           onPrimaryAction={() => router.navigate("/english" as Href)}
           secondaryActionLabel="Xem kế hoạch ngày"
@@ -157,13 +155,13 @@ export function EnglishStatistics() {
           {/* Main Key Metrics Grid */}
           <View style={styles.metricsGrid}>
             <EnglishMetricTile
-              label="Tổng từ cá nhân"
+              label={tr("Tổng từ cá nhân")}
               value={activeStats.total}
               icon="library"
               accentColor={palette.primary}
             />
             <EnglishMetricTile
-              label="Từ đang học"
+              label={tr("Từ đang học")}
               value={activeStats.studied}
               icon="book"
               accentColor={palette.secondary}
@@ -172,7 +170,7 @@ export function EnglishStatistics() {
                 : undefined}
             />
             <EnglishMetricTile
-              label="Lượt ôn tập"
+              label={tr("Lượt ôn tập")}
               value={activeStats.reviewed}
               icon="repeat"
               accentColor={palette.review}
@@ -184,7 +182,7 @@ export function EnglishStatistics() {
 
           {accuracy ? (
             <EnglishMetricTile
-              label="Độ chính xác"
+              label={tr("Độ chính xác")}
               value={accuracy.value}
               icon="checkmark-circle"
               accentColor={palette.success}
@@ -219,17 +217,13 @@ export function EnglishStatistics() {
                     styles.insufficientDataTitle,
                     { color: palette.textPrimary },
                   ]}
-                >
-                  Chưa đủ dữ liệu đánh giá
-                </Text>
+                >{tr("Chưa đủ dữ liệu đánh giá")}</Text>
                 <Text
                   style={[
                     styles.insufficientDataDescription,
                     { color: palette.textMuted },
                   ]}
-                >
-                  Tỷ lệ chính xác sẽ hiện sau lượt ôn đầu tiên.
-                </Text>
+                >{tr("Tỷ lệ chính xác sẽ hiện sau lượt ôn đầu tiên.")}</Text>
               </View>
             </View>
           )}
@@ -253,9 +247,7 @@ export function EnglishStatistics() {
                       <Text style={[styles.spotlightValue, { color: palette.textPrimary }]}>
                         {activeStats.xp} XP
                       </Text>
-                      <Text style={[styles.spotlightLabel, { color: palette.textMuted }]}>
-                        Điểm kinh nghiệm tiếng Anh
-                      </Text>
+                      <Text style={[styles.spotlightLabel, { color: palette.textMuted }]}>{tr("Điểm kinh nghiệm tiếng Anh")}</Text>
                     </View>
                   </View>
                 ) : null}
@@ -271,9 +263,7 @@ export function EnglishStatistics() {
                       <Text style={[styles.spotlightValue, { color: palette.textPrimary }]}>
                         {formatEnglishStudyDuration(activeStats.studyMs)}
                       </Text>
-                      <Text style={[styles.spotlightLabel, { color: palette.textMuted }]}>
-                        Thời gian trả lời câu hỏi
-                      </Text>
+                      <Text style={[styles.spotlightLabel, { color: palette.textMuted }]}>{tr("Thời gian trả lời câu hỏi")}</Text>
                     </View>
                   </View>
                 ) : null}
@@ -284,7 +274,7 @@ export function EnglishStatistics() {
           {/* Action Button */}
           <View style={{ marginTop: 16 }}>
             <PrimaryButton
-              label="Xem kế hoạch ngày và sổ lỗi"
+              label={tr("Xem kế hoạch ngày và sổ lỗi")}
               onPress={() => router.push("/english/activity" as Href)}
             />
           </View>
@@ -358,6 +348,7 @@ const CEFR_LEVELS: CefrLevelInfo[] = [
 ];
 
 export function EnglishLevels() {
+  const tr = useTranslate();
   const theme = useTheme();
   const isDark = theme.mode === "dark";
   const palette = getEnglishPalette(isDark);
@@ -368,8 +359,8 @@ export function EnglishLevels() {
 
   return (
     <Screen
-      title="Cấp độ tiếng Anh · CEFR"
-      subtitle="Khung tham chiếu ngôn ngữ chung châu Âu (A1–C2)"
+      title={tr("Cấp độ tiếng Anh · CEFR")}
+      subtitle={tr("Khung tham chiếu ngôn ngữ chung châu Âu (A1–C2)")}
     >
       {/* Mountain Journey Header Illustration */}
       <View
@@ -384,16 +375,10 @@ export function EnglishLevels() {
         <View style={styles.cefrHeroContent}>
           <View style={styles.cefrHeroTextCol}>
             <View style={[styles.cefrTag, { backgroundColor: palette.cefrLight }]}>
-              <Text style={[styles.cefrTagText, { color: palette.cefr }]}>
-                6 BẬC NĂNG LỰC CHUẨN
-              </Text>
+              <Text style={[styles.cefrTagText, { color: palette.cefr }]}>{tr("6 BẬC NĂNG LỰC CHUẨN")}</Text>
             </View>
-            <Text style={[styles.cefrHeroTitle, { color: palette.textPrimary }]}>
-              Hành trình chinh phục CEFR
-            </Text>
-            <Text style={[styles.cefrHeroSubtitle, { color: palette.textSecondary }]}>
-              Khung tiêu chuẩn quốc tế đánh giá 4 kỹ năng ngôn ngữ từ Căn bản đến Thành thạo.
-            </Text>
+            <Text style={[styles.cefrHeroTitle, { color: palette.textPrimary }]}>{tr("Hành trình chinh phục CEFR")}</Text>
+            <Text style={[styles.cefrHeroSubtitle, { color: palette.textSecondary }]}>{tr("Khung tiêu chuẩn quốc tế đánh giá 4 kỹ năng ngôn ngữ từ Căn bản đến Thành thạo.")}</Text>
           </View>
           <CefrJourneyIllustration width={120} height={95} />
         </View>
@@ -411,9 +396,7 @@ export function EnglishLevels() {
         testID="english-cefr-status"
       >
         <Ionicons name="information-circle-outline" size={18} color={palette.cefr} />
-        <Text style={[styles.cefrNoticeText, { color: palette.textSecondary }]}>
-          Lộ trình bài giảng chuẩn hóa CEFR đang được nghiên cứu biên soạn. Hiện tại, bạn có thể học tập hiệu quả với bộ từ vựng cá nhân và trình đọc văn bản.
-        </Text>
+        <Text style={[styles.cefrNoticeText, { color: palette.textSecondary }]}>{tr("Lộ trình bài giảng chuẩn hóa CEFR đang được nghiên cứu biên soạn. Hiện tại, bạn có thể học tập hiệu quả với bộ từ vựng cá nhân và trình đọc văn bản.")}</Text>
       </View>
 
       {/* Level Selector Tabs (A1, A2, B1, B2, C1, C2) */}
@@ -421,7 +404,7 @@ export function EnglishLevels() {
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.levelSelectorRow}
-        accessibilityLabel="Chọn cấp độ CEFR"
+        accessibilityLabel={tr("Chọn cấp độ CEFR")}
       >
         {CEFR_LEVELS.map((lvl) => {
           const isSelected = lvl.code === selectedLevel;
@@ -429,7 +412,7 @@ export function EnglishLevels() {
             <Pressable
               key={lvl.code}
               accessibilityRole="tab"
-              accessibilityLabel={`Cấp độ ${lvl.code}: ${lvl.name}`}
+              accessibilityLabel={tr("Cấp độ {value1}: {value2}", { value1: lvl.code, value2: lvl.name })}
               onPress={() => setSelectedLevel(lvl.code)}
               style={[
                 styles.levelTab,
@@ -507,12 +490,12 @@ export function EnglishLevels() {
       {/* Useful Action Fallbacks */}
       <View style={styles.actionsContainer}>
         <PrimaryButton
-          label="Mở bộ từ tiếng Anh cá nhân"
+          label={tr("Mở bộ từ tiếng Anh cá nhân")}
           onPress={() => router.navigate("/(tabs)/vocabulary" as Href)}
         />
         <View style={{ height: 10 }} />
         <PrimaryButton
-          label="Đọc văn bản tiếng Anh"
+          label={tr("Đọc văn bản tiếng Anh")}
           variant="secondary"
           onPress={() => router.push("/english/reader" as Href)}
         />

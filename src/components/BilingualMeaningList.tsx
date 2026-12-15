@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { radius, spacing } from "@/constants/design";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { pairBilingualMeanings } from "@/services/vocabulary/bilingual-meanings";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 
@@ -15,12 +16,13 @@ export function BilingualMeaningList({
   primaryMeaningVi?: string;
   compact?: boolean;
 }) {
+  const tr = useTranslate();
   const styles = useThemeStyles(createStyles);
   const pairs = pairBilingualMeanings(meaningsVi, meaningsEn, primaryMeaningVi);
   return (
     <View style={[styles.table, compact && styles.tableCompact]}>
       <View style={styles.header}>
-        <Text style={styles.headerText}>TIẾNG VIỆT</Text>
+        <Text style={styles.headerText}>{tr("TIẾNG VIỆT")}</Text>
         <Text style={styles.headerText}>ENGLISH</Text>
       </View>
       {pairs.map((pair, index) => (

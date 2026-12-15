@@ -6,11 +6,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { Screen } from "@/components/Screen";
 import { listTrashedEnglishDecks, setEnglishDeckTrashed } from "@/db/english/decks";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
 export default function EnglishDeckTrash() {
+  const tr = useTranslate();
   const db = useEnglishDatabase();
   const theme = useTheme();
   const p = getEnglishPalette(theme.mode === "dark");
@@ -49,42 +51,42 @@ export default function EnglishDeckTrash() {
   };
 
   return (
-    <Screen title="Thùng rác" subtitle="Khôi phục bộ từ sẽ giữ lại các từ và lịch ôn của bạn.">
+    <Screen title={tr("Thùng rác")} subtitle={tr("Khôi phục bộ từ sẽ giữ lại các từ và lịch ôn của bạn.")}>
       {error ? (
         <View style={[s.alert, { backgroundColor: p.errorLight }]}>
           <Text accessibilityRole="alert" style={{ color: p.error }}>{error}</Text>
           <Pressable accessibilityRole="button" onPress={() => setRetry((value) => value + 1)} style={s.action}>
-            <Text style={{ color: p.primary, fontWeight: "800" }}>Thử lại</Text>
+            <Text style={{ color: p.primary, fontWeight: "800" }}>{tr("Thử lại")}</Text>
           </Pressable>
         </View>
       ) : null}
       {loading ? (
-        <View style={s.loading}><ActivityIndicator color={p.primary} /><Text style={{ color: p.textSecondary }}>Đang tải…</Text></View>
+        <View style={s.loading}><ActivityIndicator color={p.primary} /><Text style={{ color: p.textSecondary }}>{tr("Đang tải…")}</Text></View>
       ) : decks.length ? decks.map((deck) => (
         <View key={deck.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
           <View style={[s.icon, { backgroundColor: p.primaryLight }]}><Ionicons name="albums-outline" size={22} color={p.primary} /></View>
           <View style={s.copy}>
             <Text style={[s.name, { color: p.textPrimary }]}>{deck.name}</Text>
-            <Text style={{ color: p.textMuted }}>Đang tạm ẩn khỏi lịch học</Text>
+            <Text style={{ color: p.textMuted }}>{tr("Đang tạm ẩn khỏi lịch học")}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Khôi phục bộ từ ${deck.name}`}
+            accessibilityLabel={tr("Khôi phục bộ từ {value1}", { value1: deck.name })}
             disabled={restoringId !== null}
             onPress={() => void restore(deck)}
             style={[s.restore, { backgroundColor: p.primaryLight }]}
           >
-            {restoringId === deck.id ? <ActivityIndicator size="small" color={p.primary} /> : <Text style={{ color: p.primary, fontWeight: "900" }}>Khôi phục</Text>}
+            {restoringId === deck.id ? <ActivityIndicator size="small" color={p.primary} /> : <Text style={{ color: p.primary, fontWeight: "900" }}>{tr("Khôi phục")}</Text>}
           </Pressable>
         </View>
       )) : !error ? (
         <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}>
           <Ionicons name="checkmark-circle-outline" size={32} color={p.success} />
-          <Text style={[s.name, { color: p.textPrimary }]}>Thùng rác đang trống</Text>
-          <Text style={{ color: p.textSecondary, textAlign: "center" }}>Các bộ từ bạn chuyển vào đây có thể khôi phục ở màn hình này.</Text>
+          <Text style={[s.name, { color: p.textPrimary }]}>{tr("Thùng rác đang trống")}</Text>
+          <Text style={{ color: p.textSecondary, textAlign: "center" }}>{tr("Các bộ từ bạn chuyển vào đây có thể khôi phục ở màn hình này.")}</Text>
         </View>
       ) : null}
-      <PrimaryButton variant="secondary" label="Quay lại bộ từ riêng" onPress={() => router.back()} />
+      <PrimaryButton variant="secondary" label={tr("Quay lại bộ từ riêng")} onPress={() => router.back()} />
     </Screen>
   );
 }

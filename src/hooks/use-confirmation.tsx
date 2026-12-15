@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Modal, ScrollView, Text, View } from "react-native";
 
 import { PrimaryButton } from "@/components/PrimaryButton";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 type Confirmation = {
@@ -16,6 +17,7 @@ type Confirmation = {
  * Cancels on unmount, Android back, and overlapping requests.
  */
 export function useConfirmation() {
+  const tr = useTranslate();
   const theme = useTheme();
   const [pending, setPending] = useState<Confirmation | null>(null);
   const resolver = useRef<((accepted: boolean) => void) | null>(null);
@@ -59,7 +61,7 @@ export function useConfirmation() {
           accessibilityViewIsModal
           aria-modal
           role="dialog"
-          aria-label={pending?.title}
+          aria-label={tr(pending?.title ?? '')}
           style={{
             width: "100%",
             maxWidth: 480,
@@ -78,7 +80,7 @@ export function useConfirmation() {
                 fontWeight: "800",
               }}
             >
-              {pending?.title}
+              {tr(pending?.title ?? '')}
             </Text>
             <Text
               style={{
@@ -87,15 +89,15 @@ export function useConfirmation() {
                 lineHeight: 26,
               }}
             >
-              {pending?.message}
+              {tr(pending?.message ?? '')}
             </Text>
             <PrimaryButton
-              label={pending?.acceptLabel ?? "Xác nhận"}
+              label={tr(pending?.acceptLabel ?? 'Xác nhận')}
               variant={pending?.acceptVariant ?? 'primary'}
               onPress={() => finish(true)}
             />
             <PrimaryButton
-              label={pending?.cancelLabel ?? "Ở lại"}
+              label={tr(pending?.cancelLabel ?? 'Ở lại')}
               variant="secondary"
               onPress={() => finish(false)}
             />

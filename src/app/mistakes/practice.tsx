@@ -13,6 +13,7 @@ import { practiceMistake, type PracticeSkill } from '@/db/mistakes';
 import { getVocabulary, listVocabulary } from '@/db/repository';
 import { useStudySession } from '@/hooks/use-study-session';
 import { stopChineseSpeech } from '@/services/audio/chinese-speech';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 import type { Vocabulary } from '@/types/models';
 
@@ -33,6 +34,7 @@ function PracticeQueue({ id, queue }: { id: string; queue: string[] }) {
 }
 
 function PracticeContent({ id, onNext }: { id: string; onNext?: () => void }) {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -66,9 +68,9 @@ function PracticeContent({ id, onNext }: { id: string; onNext?: () => void }) {
     return () => { live = false; void stopChineseSpeech(); };
   }, [db, id]);
 
-  if (loading) return <Screen title="Củng cố lỗi"><ActivityIndicator /></Screen>;
-  if (!word || !target) return <Screen title="Củng cố lỗi">
-    <View style={themedCard(theme)}><EmptyState variant="review" scene="mistakes" title="Bài luyện không còn khả dụng" message={loadError || "Mục lỗi không còn trong sổ. Lịch ôn từ vựng không bị thay đổi."} primaryAction={{ label: 'Về sổ lỗi', onPress: () => router.back() }} /></View>
+  if (loading) return <Screen title={tr("Củng cố lỗi")}><ActivityIndicator /></Screen>;
+  if (!word || !target) return <Screen title={tr("Củng cố lỗi")}>
+    <View style={themedCard(theme)}><EmptyState variant="review" scene="mistakes" title={tr("Bài luyện không còn khả dụng")} message={loadError || "Mục lỗi không còn trong sổ. Lịch ôn từ vựng không bị thay đổi."} primaryAction={{ label: 'Về sổ lỗi', onPress: () => router.back() }} /></View>
   </Screen>;
   const listening = target.skill_type === 'LISTENING';
   const pinyin = target.skill_type === 'PINYIN';
@@ -95,22 +97,22 @@ function PracticeContent({ id, onNext }: { id: string; onNext?: () => void }) {
     } catch { setSaveError('Chưa lưu được kết quả. Câu trả lời được giữ lại; lịch ôn không bị thay đổi.'); }
     finally { locked.current = false; setSaving(false); }
   };
-  return <Screen title="Củng cố lỗi" subtitle="Bài luyện riêng, không thay đổi lịch SRS.">
+  return <Screen title={tr("Củng cố lỗi")} subtitle={tr("Bài luyện riêng, không thay đổi lịch SRS.")}>
     <View style={[themedCard(theme), styles.block]}>
-      <Text style={styles.meta}>Đúng không gợi ý {target.correct_streak}/3</Text>
+      <Text style={styles.meta}>{tr("Đúng không gợi ý {value1}/3", { value1: target.correct_streak })}</Text>
       {listening ? <AudioButton text={word.simplified} allowWhenSoundDisabled /> :
         <Text style={styles.prompt}>{pinyin || meaning ? word.simplified : target.exercise_type === 'pinyin_to_hanzi' ? word.pinyin : word.primaryMeaningVi}</Text>}
-      <Text style={styles.meta}>{pinyin ? 'Chọn pinyin' : meaning ? 'Chọn nghĩa' : 'Viết Hán tự'}</Text>
+      <Text style={styles.meta}>{pinyin ? tr("Chọn pinyin") : meaning ? tr("Chọn nghĩa") : tr("Viết Hán tự")}</Text>
       {!feedback && !resolved && (options.length ? options.map((option) => <PrimaryButton key={option} variant={answer === option ? 'primary' : 'secondary'} label={option} disabled={saving} onPress={() => setAnswer(option)} />)
         : <HanziHandwritingPad key={round} characterCount={Array.from(word.simplified).length}
           targetWord={word.simplified} onSelect={setAnswer} onHintUsed={() => setHint(true)} />)}
-      {!feedback && !resolved && <PrimaryButton label="Kiểm tra" disabled={saving || !answer.trim()} onPress={() => { void submit(); }} />}
-      {saveError ? <View accessibilityRole="alert" style={styles.errorNotice}><Text style={styles.meta}>{saveError}</Text><PrimaryButton label={saving ? 'Đang lưu…' : 'Thử lưu lại'} disabled={saving} variant="secondary" onPress={() => void submit()} /></View> : null}
+      {!feedback && !resolved && <PrimaryButton label={tr("Kiểm tra")} disabled={saving || !answer.trim()} onPress={() => { void submit(); }} />}
+      {saveError ? <View accessibilityRole="alert" style={styles.errorNotice}><Text style={styles.meta}>{saveError}</Text><PrimaryButton label={saving ? tr("Đang lưu…") : tr("Thử lưu lại")} disabled={saving} variant="secondary" onPress={() => void submit()} /></View> : null}
       {feedback && <Text style={styles.meta}>{feedback}</Text>}
-      {resolved ? <><Text style={styles.prompt}>Đã khắc phục lỗi</Text>{onNext
-        ? <PrimaryButton label="Luyện mục tiếp theo" onPress={onNext} />
-        : <PrimaryButton label="Về sổ lỗi" onPress={() => router.back()} />}</> : feedback &&
-        <PrimaryButton label="Luyện tiếp" onPress={() => { setAnswer(''); setHint(false); setFeedback(null); setRound((value) => value + 1); started.current = Date.now(); }} />}
+      {resolved ? <><Text style={styles.prompt}>{tr("Đã khắc phục lỗi")}</Text>{onNext
+        ? <PrimaryButton label={tr("Luyện mục tiếp theo")} onPress={onNext} />
+        : <PrimaryButton label={tr("Về sổ lỗi")} onPress={() => router.back()} />}</> : feedback &&
+        <PrimaryButton label={tr("Luyện tiếp")} onPress={() => { setAnswer(''); setHint(false); setFeedback(null); setRound((value) => value + 1); started.current = Date.now(); }} />}
     </View>
   </Screen>;
 }

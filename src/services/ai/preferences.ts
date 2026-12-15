@@ -21,13 +21,13 @@ type AISettingsState = { preferences: AIPreferences; ready: boolean; saving: boo
 export const useAISettings = create<AISettingsState>((set, get) => ({
   preferences: DEFAULT_AI_PREFERENCES, ready: false, saving: false, error: '',
   load: () => {
-    if (!loading) loading = (async () => {
+    if (get().ready) return Promise.resolve();
+    if (!loading) loading = Promise.resolve().then(async () => {
       try {
         const raw = await (Platform.OS === 'web' ? Promise.resolve(typeof localStorage === 'undefined' ? null : localStorage.getItem(storageKey)) : SecureStore.getItemAsync(storageKey));
         set({ preferences: raw ? parseAIPreferences(JSON.parse(raw)) : parseAIPreferences(null), ready: true, error: '' });
       } catch { set({ preferences: parseAIPreferences(null), ready: true, error: 'Chưa đọc được cài đặt AI. AI được giữ ở trạng thái tắt.' }); }
-      finally { loading = null; }
-    })();
+    }).finally(() => { loading = null; });
     return loading;
   },
   change: async value => {

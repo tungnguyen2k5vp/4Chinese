@@ -3,6 +3,7 @@ import type { ReviewMode } from "@/types/models";
 const reviewModes = new Set<ReviewMode>([
   "hanzi-meaning",
   "meaning-hanzi",
+  "meaning-hanzi-choice",
   "pinyin-hanzi",
   "hanzi-pinyin",
   "hanzi-recall-pinyin-compose",

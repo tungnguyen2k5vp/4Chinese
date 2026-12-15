@@ -20,6 +20,7 @@ import { MotionPressable } from "@/components/ui/MotionPressable";
 import { LearningLandscape } from "@/components/visual/LearningLandscape";
 import { radius, spacing } from "@/constants/design";
 import { getHskProgress, getSettings } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 import type { HskBand } from "@/types/models";
@@ -31,6 +32,7 @@ export default function HskScreen() {
 }
 
 function ChineseHskScreen() {
+  const tr = useTranslate();
   const [mode, setMode] = useState<"learn" | "exam" | "syllabus">("learn");
   const [loadStatus, setLoadStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -83,9 +85,9 @@ function ChineseHskScreen() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {(
           [
-            { id: "learn", label: "Học" },
-            { id: "exam", label: "Ôn thi" },
-            { id: "syllabus", label: "Đề cương" },
+            { id: "learn", label: tr("Học") },
+            { id: "exam", label: tr("Ôn thi") },
+            { id: "syllabus", label: tr("Đề cương") },
           ] as const
         ).map((item) => (
           <Pressable
@@ -101,7 +103,7 @@ function ChineseHskScreen() {
                 fontWeight: "700",
               }}
             >
-              {item.label}
+              {tr(item.label)}
             </Text>
           </Pressable>
         ))}
@@ -109,25 +111,23 @@ function ChineseHskScreen() {
       {mode === "learn" && loadStatus === "loading" ? (
         <View style={styles.list}>
           <ActivityIndicator color={theme.primary} />
-          <Text style={styles.meta}>Đang đọc tiến độ học trên máy…</Text>
+          <Text style={styles.meta}>{tr("Đang đọc tiến độ học trên máy…")}</Text>
         </View>
       ) : null}
       {mode === "learn" && loadStatus === "error" ? (
         <View style={styles.list}>
-          <Text style={styles.focusTitle}>Chưa tải được tiến độ</Text>
-          <Text style={styles.meta}>
-            Dữ liệu học không bị xóa. Bạn có thể thử đọc lại.
-          </Text>
+          <Text style={styles.focusTitle}>{tr("Chưa tải được tiến độ")}</Text>
+          <Text style={styles.meta}>{tr("Dữ liệu học không bị xóa. Bạn có thể thử đọc lại.")}</Text>
           <PrimaryButton
-            label="Thử lại"
+            label={tr("Thử lại")}
             onPress={() => setReload((value) => value + 1)}
           />
         </View>
       ) : null}
       {mode === "learn" && loadStatus === "ready" ? (
         <View style={styles.list}>
-          <Text style={styles.meta}>Kho đang học · cấp theo bộ từ hiện có. Bộ HSK 3.0 · 11/2025 nằm trong mục Đề cương.</Text>
-          <ScrollView ref={levelScroll} horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={styles.levelPicker} accessibilityLabel="Chọn cấp độ HSK">
+          <Text style={styles.meta}>{tr("Kho đang học · cấp theo bộ từ hiện có. Bộ HSK 3.0 · 11/2025 nằm trong mục Đề cương.")}</Text>
+          <ScrollView ref={levelScroll} horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={styles.levelPicker} accessibilityLabel={tr("Chọn cấp độ HSK")}>
             {bands.map((band, index) => <Pressable key={String(band)} onLayout={(event) => levelOffsets.current.set(String(band), event.nativeEvent.layout.x)} accessibilityRole="tab" accessibilityState={{ selected: focusBand === String(band) }} onPress={() => setFocusBand(String(band))} style={[styles.levelChip, focusBand === String(band) && { backgroundColor: theme.hsk[index], borderColor: theme.hsk[index] }]}><Text style={[styles.levelChipText, focusBand === String(band) && styles.levelChipTextActive]}>HSK {band}</Text></Pressable>)}
           </ScrollView>
           {(() => {
@@ -140,11 +140,11 @@ function ChineseHskScreen() {
             const levelColor = theme.hsk[index >= 0 ? index : 0] ?? theme.primary;
             return <View style={[styles.focusCard, { borderColor: levelColor }]}>
               <View style={styles.levelArt}><LearningLandscape mood="journey" scene="hsk" height={84} /><View style={[styles.levelBadge, { backgroundColor: levelColor }]}><Text style={styles.levelSmall}>HSK</Text><Text style={styles.levelText}>{band}</Text></View><Text style={styles.levelChinese}>汉字 · 词汇 · 练习</Text></View>
-              <View style={styles.focusBody}><Text style={[styles.levelEyebrow, { color: levelColor }]}>CẤP ĐỘ ĐANG CHỌN</Text><View style={styles.focusTitleRow}><Text style={styles.focusTitle}>HSK {band}</Text><Text style={[styles.masteredPill, { color: levelColor }]}>{row?.mastered ?? 0} nhớ tốt</Text></View><Text style={styles.meta}>{total} từ trong cấp độ này.</Text><AnimatedProgressBar progress={progress} color={levelColor} trackColor={theme.border} height={8} accessibilityLabel={`Tiến độ học HSK ${band}`} /><View style={styles.learnedRow}><Text style={styles.learned}>{learned} / {total} đã học</Text><Text style={styles.learned}>{Math.round(progress * 100)}%</Text></View><View style={styles.focusActions}><PrimaryButton label="Mở kho từ" onPress={() => router.push(`/(tabs)/vocabulary?band=${band}`)} /><PrimaryButton label="Lộ trình học" variant="secondary" onPress={() => router.push('/path')} /></View></View>
+              <View style={styles.focusBody}><Text style={[styles.levelEyebrow, { color: levelColor }]}>{tr("CẤP ĐỘ ĐANG CHỌN")}</Text><View style={styles.focusTitleRow}><Text style={styles.focusTitle}>HSK {band}</Text><Text style={[styles.masteredPill, { color: levelColor }]}>{tr("{value1} nhớ tốt", { value1: row?.mastered ?? 0 })}</Text></View><Text style={styles.meta}>{tr("{value1} từ trong cấp độ này.", { value1: total })}</Text><AnimatedProgressBar progress={progress} color={levelColor} trackColor={theme.border} height={8} accessibilityLabel={tr("Tiến độ học HSK {value1}", { value1: band })} /><View style={styles.learnedRow}><Text style={styles.learned}>{tr("{value1} / {value2} đã học", { value1: learned, value2: total })}</Text><Text style={styles.learned}>{Math.round(progress * 100)}%</Text></View><View style={styles.focusActions}><PrimaryButton label={tr("Mở kho từ")} onPress={() => router.push(`/(tabs)/vocabulary?band=${band}`)} /><PrimaryButton label={tr("Lộ trình học")} variant="secondary" onPress={() => router.push('/path')} /></View></View>
             </View>;
           })()}
-          <Text style={styles.otherLevels}>TIẾN ĐỘ CẤP ĐỘ KHÁC</Text>
-          <View style={styles.compactList}>{bands.filter((band) => String(band) !== focusBand).map((band, index) => { const row = rows.find((item) => item.band === String(band)); const total = row?.total ?? 0; const learned = row?.learned ?? 0; const colorIndex = bands.findIndex((item) => item === band); const color = theme.hsk[colorIndex] ?? theme.primary; const progress = total ? learned / total : 0; return <MotionPressable key={String(band)} haptic accessibilityLabel={`Chọn HSK ${band}: ${learned} trên ${total} từ đã học`} onPress={() => setFocusBand(String(band))} style={styles.compactRow}><View style={[styles.compactMark, { borderColor: color }]}><Text style={[styles.compactBand, { color }]}>{band}</Text></View><View style={styles.compactCopy}><Text style={styles.compactTitle}>HSK {band}</Text><Text style={styles.compactMeta}>{learned}/{total} đã học · {row?.mastered ?? 0} nhớ tốt</Text></View><View style={styles.compactTrack}><View style={[styles.compactFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: color }]} /></View><Text style={styles.compactPercent}>{Math.round(progress * 100)}%</Text></MotionPressable>; })}</View>
+          <Text style={styles.otherLevels}>{tr("TIẾN ĐỘ CẤP ĐỘ KHÁC")}</Text>
+          <View style={styles.compactList}>{bands.filter((band) => String(band) !== focusBand).map((band, index) => { const row = rows.find((item) => item.band === String(band)); const total = row?.total ?? 0; const learned = row?.learned ?? 0; const colorIndex = bands.findIndex((item) => item === band); const color = theme.hsk[colorIndex] ?? theme.primary; const progress = total ? learned / total : 0; return <MotionPressable key={String(band)} haptic accessibilityLabel={tr("Chọn HSK {value1}: {value2} trên {value3} từ đã học", { value1: band, value2: learned, value3: total })} onPress={() => setFocusBand(String(band))} style={styles.compactRow}><View style={[styles.compactMark, { borderColor: color }]}><Text style={[styles.compactBand, { color }]}>{band}</Text></View><View style={styles.compactCopy}><Text style={styles.compactTitle}>HSK {band}</Text><Text style={styles.compactMeta}>{tr("{value1}/{value2} đã học · {value3} nhớ tốt", { value1: learned, value2: total, value3: row?.mastered ?? 0 })}</Text></View><View style={styles.compactTrack}><View style={[styles.compactFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: color }]} /></View><Text style={styles.compactPercent}>{Math.round(progress * 100)}%</Text></MotionPressable>; })}</View>
         </View>
       ) : null}
       {mode === "exam" ? <ExamCenterContent initialBand={focusBand === "7-9" ? "7-9" : Number(focusBand) as HskBand} onBandChange={band => setFocusBand(String(band))} /> : null}

@@ -27,6 +27,7 @@ import {
 import { useModalAnimationType } from "@/hooks/use-reduced-motion";
 import { searchEnglishDictionary, type IntelligentSearchResult } from "@/services/english/dictionary-intelligence";
 import { notesWithEnglishContext, type EnglishReadingContext } from "@/services/english/reading-context";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { englishLocalId } from "@/services/languages/ids";
 import { getSkypediaDictionary } from "@/services/languages/skypedia-runtime";
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export function EnglishQuickDictionary({ initialQuery = "", readingContext, onViewPersonal, onClose }: Props) {
+  const tr = useTranslate();
   const db = useEnglishDatabase();
   const theme = useTheme();
   const p = getEnglishPalette(theme.mode === "dark");
@@ -177,24 +179,24 @@ export function EnglishQuickDictionary({ initialQuery = "", readingContext, onVi
   return (
     <Modal visible transparent animationType={modalAnimation} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView style={[s.overlay, { paddingTop: insets.top }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <Pressable accessibilityLabel="Đóng tra từ" onPress={onClose} style={s.scrim} />
+        <Pressable accessibilityLabel={tr("Đóng tra từ")} onPress={onClose} style={s.scrim} />
         <View style={[s.sheet, { backgroundColor: p.background, borderColor: p.border, paddingBottom: Math.max(24, insets.bottom) }]}>
           <View style={s.handleRow}><View style={[s.handle, { backgroundColor: p.borderSubtle }]} /></View>
           <View style={s.header}>
             <View style={{ flex: 1 }}>
-              <Text style={[s.title, { color: p.textPrimary }]}>Tra từ nhanh</Text>
-              <Text style={[s.caption, { color: p.textMuted }]}>Từ điển Anh–Việt trên thiết bị</Text>
+              <Text style={[s.title, { color: p.textPrimary }]}>{tr("Tra từ nhanh")}</Text>
+              <Text style={[s.caption, { color: p.textMuted }]}>{tr("Từ điển Anh–Việt trên thiết bị")}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={onClose} style={s.close}><Ionicons name="close" size={24} color={p.textPrimary} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng")} onPress={onClose} style={s.close}><Ionicons name="close" size={24} color={p.textPrimary} /></Pressable>
           </View>
           <View style={[s.search, { backgroundColor: p.surface, borderColor: p.border }]}>
             <Ionicons name="search" size={20} color={p.textMuted} />
             <TextInput
-              accessibilityLabel="Tra từ tiếng Anh hoặc nghĩa tiếng Việt"
+              accessibilityLabel={tr("Tra từ tiếng Anh hoặc nghĩa tiếng Việt")}
               autoFocus={!initialQuery}
               value={query}
               onChangeText={changeQuery}
-              placeholder="Tra từ tiếng Anh hoặc nghĩa tiếng Việt"
+              placeholder={tr("Tra từ tiếng Anh hoặc nghĩa tiếng Việt")}
               placeholderTextColor={p.textMuted}
               autoCapitalize="none"
               autoCorrect={false}
@@ -202,59 +204,59 @@ export function EnglishQuickDictionary({ initialQuery = "", readingContext, onVi
               onSubmitEditing={() => results[0] && void choose(results[0])}
               style={[s.input, { color: p.textPrimary }]}
             />
-            {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Xóa nội dung" onPress={() => changeQuery("")} style={s.clear}><Ionicons name="close-circle" size={19} color={p.textMuted} /></Pressable>}
+            {!!query && <Pressable accessibilityRole="button" accessibilityLabel={tr("Xóa nội dung")} onPress={() => changeQuery("")} style={s.clear}><Ionicons name="close-circle" size={19} color={p.textMuted} /></Pressable>}
           </View>
           <ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={s.content}>
-            {busy ? <ActivityIndicator color={p.primary} accessibilityLabel="Đang tra từ" /> : null}
+            {busy ? <ActivityIndicator color={p.primary} accessibilityLabel={tr("Đang tra từ")} /> : null}
             {error ? <Text accessibilityRole="alert" style={[s.notice, { color: p.error }]}>{error}</Text> : null}
             {notice ? <Text accessibilityLiveRegion="polite" style={[s.notice, { color: p.success }]}>{notice}</Text> : null}
             {results.map((row) => (
               <Pressable key={row.headword} accessibilityRole="button" onPress={() => void choose(row)} style={[s.result, { backgroundColor: p.surface, borderColor: p.border }]}>
-                <View style={{ flex: 1 }}><Text style={[s.resultWord, { color: p.textPrimary }]}>{row.headword}</Text><Text style={{ color: p.textMuted }}>{row.explanation ?? (row.match === "exact" ? "Mục từ" : row.match === "meaning" ? "Nghĩa tiếng Việt" : "Gợi ý")} · {row.senseCount} nghĩa</Text></View>
+                <View style={{ flex: 1 }}><Text style={[s.resultWord, { color: p.textPrimary }]}>{row.headword}</Text><Text style={{ color: p.textMuted }}>{tr("{value1} · {value2} nghĩa", { value1: row.explanation ?? (row.match === "exact" ? tr("Mục từ") : row.match === "meaning" ? tr("Nghĩa tiếng Việt") : tr("Gợi ý")), value2: row.senseCount })}</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={p.textMuted} />
               </Pressable>
             ))}
-            {!busy && query.trim().length >= 2 && !results.length && !candidates.length && !error ? <View style={{ gap: 8 }}><Text style={{ color: p.textSecondary }}>Không tìm thấy mục từ phù hợp. Không có nghĩa nào được tự tạo.</Text><Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/english/bulk' as Href); }} style={s.link}><Text style={{ color: p.primary }}>Nhập từ và nghĩa của bạn</Text></Pressable></View> : null}
+            {!busy && query.trim().length >= 2 && !results.length && !candidates.length && !error ? <View style={{ gap: 8 }}><Text style={{ color: p.textSecondary }}>{tr("Không tìm thấy mục từ phù hợp. Không có nghĩa nào được tự tạo.")}</Text><Pressable accessibilityRole="button" onPress={() => { onClose(); router.push('/english/bulk' as Href); }} style={s.link}><Text style={{ color: p.primary }}>{tr("Nhập từ và nghĩa của bạn")}</Text></Pressable></View> : null}
             {candidates.length > 1 && !selected ? (
               <View style={[s.detail, { backgroundColor: p.surface, borderColor: p.border }]}>
                 <Text style={[s.word, { color: p.textPrimary }]}>{candidates[0]?.headword ?? query}</Text>
-                {isRelatedForm ? <Text style={{ color: p.textSecondary }}>{query} → {candidates[0]?.headword} · dạng liên quan</Text> : null}
-                <Text style={{ color: p.textSecondary }}>Bạn muốn tra nghĩa nào?</Text>
+                {isRelatedForm ? <Text style={{ color: p.textSecondary }}>{tr("{value1} → {value2} · dạng liên quan", { value1: query, value2: candidates[0]?.headword })}</Text> : null}
+                <Text style={{ color: p.textSecondary }}>{tr("Bạn muốn tra nghĩa nào?")}</Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Chọn nghĩa phù hợp trong ${candidates.length} nghĩa`}
+                  accessibilityLabel={tr("Chọn nghĩa phù hợp trong {value1} nghĩa", { value1: candidates.length })}
                   onPress={() => setPicker(true)}
                   style={s.link}
                 >
-                  <Text style={{ color: p.primary, fontWeight: "800" }}>Chọn nghĩa phù hợp</Text>
+                  <Text style={{ color: p.primary, fontWeight: "800" }}>{tr("Chọn nghĩa phù hợp")}</Text>
                 </Pressable>
               </View>
             ) : null}
             {selected ? (
               <View style={[s.detail, { backgroundColor: p.surface, borderColor: p.border }]}>
                 <Text style={[s.word, { color: p.textPrimary }]}>{selected.headword}</Text>
-                {isRelatedForm ? <Text style={{ color: p.textSecondary }}>{query} → {selected.headword} · dạng liên quan</Text> : null}
+                {isRelatedForm ? <Text style={{ color: p.textSecondary }}>{tr("{value1} → {value2} · dạng liên quan", { value1: query, value2: selected.headword })}</Text> : null}
                 {!!selected.pos && <Text style={[s.pos, { color: p.primary }]}>{selected.pos}</Text>}
-                {pronunciation.map((item, index) => <Text key={`${item.ipa}-${index}`} style={{ color: p.textSecondary }}>{item.region ? `${item.region} · ` : "IPA mục từ · "}{item.ipa}</Text>)}
+                {pronunciation.map((item, index) => <Text key={`${item.ipa}-${index}`} style={{ color: p.textSecondary }}>{item.region ? `${item.region} · ` : tr("IPA mục từ · ")}{item.ipa}</Text>)}
                 <EnglishAudioButton text={selected.headword} />
                 <View style={[s.section, { borderColor: p.border }]}>
-                  <Text style={[s.label, { color: p.primary }]}>VI · NGHĨA TIẾNG VIỆT</Text>
+                  <Text style={[s.label, { color: p.primary }]}>{tr("VI · NGHĨA TIẾNG VIỆT")}</Text>
                   <Text style={[s.meaning, { color: p.textPrimary }]}>{selected.shortMeaning || selected.meaning}</Text>
-                  {selected.example ? <Text style={{ color: p.textSecondary }}>Ví dụ từ nguồn: {selected.example}</Text> : null}
-                  {candidates.length > 1 && <Pressable accessibilityRole="button" onPress={() => setPicker(true)} style={s.link}><Text style={{ color: p.primary }}>Chọn nghĩa khác ({candidates.length})</Text></Pressable>}
-                  <Text style={[s.label, { color: p.textSecondary }]}>LƯU VÀO BỘ TỪ</Text>
-                  {isRelatedForm ? <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: saveSurface }} onPress={() => setSaveSurface(value => !value)} style={s.link}><Text style={{ color: p.primary }}>{saveSurface ? "☑" : "□"} Lưu dạng “{query}” thay vì “{selected.headword}”</Text></Pressable> : null}
-                  {readingContext?.sentence && query === initialQuery ? <View style={{ gap: 8 }}><Text style={{ color: p.textSecondary }}>{readingContext.sentence}</Text><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: contextConsent }} onPress={() => setContextConsent(value => !value)} style={s.link}><Text style={{ color: p.primary }}>{contextConsent ? "☑" : "□"} Lưu câu này riêng trên thiết bị cùng nghĩa đã chọn</Text></Pressable></View> : null}
-                  {decks.length ? <View style={s.deckList}>{decks.map((deck) => <Pressable key={deck.id} accessibilityRole="radio" accessibilityState={{ selected: deckId === deck.id }} onPress={() => setDeckId(deck.id)} style={[s.deckChip, { backgroundColor: deckId === deck.id ? p.primary : p.surfaceSubtle }]}><Text style={{ color: deckId === deck.id ? "white" : p.textPrimary }}>{deck.name}</Text></Pressable>)}</View> : <Text style={{ color: p.textSecondary }}>Chưa có bộ từ. Hãy tạo bộ trước rồi quay lại lưu.</Text>}
-                  <PrimaryButton label={saving ? "Đang lưu…" : "Lưu nghĩa này"} disabled={saving || !decks.length || !deckId} onPress={() => void save()} />
-                  {!decks.length && <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push("/english/decks" as Href); }} style={s.link}><Text style={{ color: p.primary }}>Tạo bộ từ</Text></Pressable>}
+                  {selected.example ? <Text style={{ color: p.textSecondary }}>{tr("Ví dụ từ nguồn: {value1}", { value1: selected.example })}</Text> : null}
+                  {candidates.length > 1 && <Pressable accessibilityRole="button" onPress={() => setPicker(true)} style={s.link}><Text style={{ color: p.primary }}>{tr("Chọn nghĩa khác ({value1})", { value1: candidates.length })}</Text></Pressable>}
+                  <Text style={[s.label, { color: p.textSecondary }]}>{tr("LƯU VÀO BỘ TỪ")}</Text>
+                  {isRelatedForm ? <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: saveSurface }} onPress={() => setSaveSurface(value => !value)} style={s.link}><Text style={{ color: p.primary }}>{tr("{value1} Lưu dạng “{value2}” thay vì “{value3}”", { value1: saveSurface ? "☑" : "□", value2: query, value3: selected.headword })}</Text></Pressable> : null}
+                  {readingContext?.sentence && query === initialQuery ? <View style={{ gap: 8 }}><Text style={{ color: p.textSecondary }}>{readingContext.sentence}</Text><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: contextConsent }} onPress={() => setContextConsent(value => !value)} style={s.link}><Text style={{ color: p.primary }}>{tr("{value1} Lưu câu này riêng trên thiết bị cùng nghĩa đã chọn", { value1: contextConsent ? "☑" : "□" })}</Text></Pressable></View> : null}
+                  {decks.length ? <View style={s.deckList}>{decks.map((deck) => <Pressable key={deck.id} accessibilityRole="radio" accessibilityState={{ selected: deckId === deck.id }} onPress={() => setDeckId(deck.id)} style={[s.deckChip, { backgroundColor: deckId === deck.id ? p.primary : p.surfaceSubtle }]}><Text style={{ color: deckId === deck.id ? "white" : p.textPrimary }}>{deck.name}</Text></Pressable>)}</View> : <Text style={{ color: p.textSecondary }}>{tr("Chưa có bộ từ. Hãy tạo bộ trước rồi quay lại lưu.")}</Text>}
+                  <PrimaryButton label={saving ? tr("Đang lưu…") : tr("Lưu nghĩa này")} disabled={saving || !decks.length || !deckId} onPress={() => void save()} />
+                  {!decks.length && <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push("/english/decks" as Href); }} style={s.link}><Text style={{ color: p.primary }}>{tr("Tạo bộ từ")}</Text></Pressable>}
                 </View>
-                <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push(`/english/word?word=${encodeURIComponent(selected.headword)}` as Href); }} style={s.link}><Text style={{ color: p.primary }}>Xem chi tiết từ điển</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => { onClose(); router.push(`/english/word?word=${encodeURIComponent(selected.headword)}` as Href); }} style={s.link}><Text style={{ color: p.primary }}>{tr("Xem chi tiết từ điển")}</Text></Pressable>
               </View>
             ) : null}
-            {onViewPersonal ? <Pressable accessibilityRole="button" onPress={() => { onClose(); onViewPersonal(saveSurface ? query : selected?.headword ?? query); }} style={s.link}><Text style={{ color: p.primary }}>Xem thẻ bạn đã lưu</Text></Pressable> : null}
-            <Pressable accessibilityRole="button" onPress={() => setShowSource(value => !value)} style={s.link}><Text style={{ color: p.textMuted }}>Thông tin nguồn {showSource ? "−" : "+"}</Text></Pressable>
-            {showSource ? <Text style={[s.sourceNote, { color: p.textMuted }]}>Skypedia Anh–Việt · cục bộ, readonly. IPA thuộc mục từ, không phải từng nghĩa. Nguồn chưa có định nghĩa EN hoặc tần suất được xác minh. Dạng từ là gợi ý ngữ pháp, không tự chọn nghĩa.</Text> : null}
+            {onViewPersonal ? <Pressable accessibilityRole="button" onPress={() => { onClose(); onViewPersonal(saveSurface ? query : selected?.headword ?? query); }} style={s.link}><Text style={{ color: p.primary }}>{tr("Xem thẻ bạn đã lưu")}</Text></Pressable> : null}
+            <Pressable accessibilityRole="button" onPress={() => setShowSource(value => !value)} style={s.link}><Text style={{ color: p.textMuted }}>{tr("Thông tin nguồn {value1}", { value1: showSource ? "−" : "+" })}</Text></Pressable>
+            {showSource ? <Text style={[s.sourceNote, { color: p.textMuted }]}>{tr("Skypedia Anh–Việt · cục bộ, readonly. IPA thuộc mục từ, không phải từng nghĩa. Nguồn chưa có định nghĩa EN hoặc tần suất được xác minh. Dạng từ là gợi ý ngữ pháp, không tự chọn nghĩa.")}</Text> : null}
           </ScrollView>
           {picker ? <EnglishSensePickerModal visible={picker} headword={candidates[0]?.headword ?? query} meanings={candidates} selected={selected} initialMeaning={meaning} onClose={() => setPicker(false)} onConfirm={(choice, selectedMeaning) => { setSelected(choice); setMeaning(selectedMeaning); setPicker(false); setNotice(""); }} /> : null}
         </View>

@@ -11,6 +11,7 @@ import { spacing, themedCard } from "@/constants/design";
 import { getMistakeFocus, listMistakes, type PracticeSkill } from "@/db/mistakes";
 import { getDashboardStats, getDueCount, getDueVocabulary, getSettings, getUnlearnedVocabulary, getWeakVocabulary, listRecentReviewSkillAttempts } from "@/db/repository";
 import { AnalyticsEvent, track } from "@/services/analytics/analytics-service";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { buildDailySessionPlan, type DailySessionPlan } from "@/services/learning/daily-session";
 import { normalizeQuickSessionMinutes } from "@/services/learning/next-best-action";
 import { buildSkillMastery, skillLabel } from "@/services/review/skill-mastery";
@@ -23,6 +24,7 @@ const mistakeSkillLabel: Record<PracticeSkill, string> = {
 };
 
 export default function DailySessionScreen() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -93,43 +95,43 @@ export default function DailySessionScreen() {
     } } as Href);
   };
 
-  if (loading) return <Screen hideHeader><ActivityIndicator accessibilityLabel="Đang chuẩn bị phiên học" color={theme.primary} size="large" /></Screen>;
-  if (!plan) return <Screen hideHeader><EmptyState title="Chưa thể lập phiên học" message="Dữ liệu học vẫn được giữ nguyên." /><PrimaryButton label="Thử lại" onPress={() => setRetry(value => value + 1)} /></Screen>;
+  if (loading) return <Screen hideHeader><ActivityIndicator accessibilityLabel={tr("Đang chuẩn bị phiên học")} color={theme.primary} size="large" /></Screen>;
+  if (!plan) return <Screen hideHeader><EmptyState title={tr("Chưa thể lập phiên học")} message="Dữ liệu học vẫn được giữ nguyên." /><PrimaryButton label={tr("Thử lại")} onPress={() => setRetry(value => value + 1)} /></Screen>;
 
   const primarySkill = plan.skillPractices[0];
   const due = plan.dueWords.length;
   const fresh = plan.newWords.length;
   const rows = [
-    ...(quickMinutes == null && (due || !fresh) ? [{ key: "new", icon: "sparkles-outline" as const, label: "Học từ mới", meta: fresh ? `${fresh} từ sẵn sàng` : "Chọn từ trong bộ của bạn", open: () => fresh ? startNewWords() : router.push("/learn/setup") }] : []),
-    { key: "weak", icon: "fitness-outline" as const, label: "Củng cố từ khó", meta: `${plan.weakPracticeWords.length} từ cần luyện thêm`, open: () => router.push("/review/weak") },
-    ...plan.activities.map(activity => ({ key: activity.kind, icon: activity.kind === "mistakes" ? "book-outline" as const : activity.kind === "writing" ? "brush-outline" as const : "reader-outline" as const, label: activity.kind === "mistakes" ? "Sổ lỗi" : activity.kind === "writing" ? "Luyện viết" : "Đọc & tra từ", meta: `${activity.minutes} phút`, open: () => router.push((activity.kind === "mistakes" ? "/mistakes" : activity.kind === "writing" ? "/writing" : "/reader") as Href) })),
+    ...(quickMinutes == null && (due || !fresh) ? [{ key: "new", icon: "sparkles-outline" as const, label: tr("Học từ mới"), meta: fresh ? tr("{value1} từ sẵn sàng", { value1: (fresh) }) : tr("Chọn từ trong bộ của bạn"), open: () => fresh ? startNewWords() : router.push("/learn/setup") }] : []),
+    { key: "weak", icon: "fitness-outline" as const, label: tr("Củng cố từ khó"), meta: tr("{value1} từ cần luyện thêm", { value1: (plan.weakPracticeWords.length) }), open: () => router.push("/review/weak") },
+    ...plan.activities.map(activity => ({ key: activity.kind, icon: activity.kind === "mistakes" ? "book-outline" as const : activity.kind === "writing" ? "brush-outline" as const : "reader-outline" as const, label: activity.kind === "mistakes" ? tr("Sổ lỗi") : activity.kind === "writing" ? tr("Luyện viết") : tr("Đọc & tra từ"), meta: tr("{value1} phút", { value1: (activity.minutes) }), open: () => router.push((activity.kind === "mistakes" ? "/mistakes" : activity.kind === "writing" ? "/writing" : "/reader") as Href) })),
   ];
   return <Screen hideHeader>
-    <PrimaryButton label="Lập gợi ý theo mục tiêu với Study Coach" variant="ghost" onPress={() => router.push('/ai/coach' as Href)} />
+    <PrimaryButton label={tr("Lập gợi ý theo mục tiêu với Study Coach")} variant="ghost" onPress={() => router.push('/ai/coach' as Href)} />
     {quickMinutes != null ? <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={styles.heroTitle}>Bạn có bao nhiêu phút?</Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>{([3, 5, 10] as const).map(minutes => <Pressable key={minutes} accessibilityRole="radio" accessibilityLabel={`${minutes} phút`} accessibilityState={{ selected: minutes === quickMinutes }} onPress={() => router.setParams({ minutes: String(minutes) })} style={{ flex: 1, minHeight: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: minutes === quickMinutes ? theme.primary : theme.border, backgroundColor: minutes === quickMinutes ? theme.primarySoft : theme.surface }}><Text style={{ color: theme.primaryText, fontSize: 18, fontWeight: '800' }}>{minutes} phút</Text></Pressable>)}</View>
+      <Text accessibilityRole="header" style={styles.heroTitle}>{tr("Bạn có bao nhiêu phút?")}</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{([3, 5, 10] as const).map(minutes => <Pressable key={minutes} accessibilityRole="radio" accessibilityLabel={tr("{value1} phút", { value1: minutes })} accessibilityState={{ selected: minutes === quickMinutes }} onPress={() => router.setParams({ minutes: String(minutes) })} style={{ flex: 1, minHeight: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: minutes === quickMinutes ? theme.primary : theme.border, backgroundColor: minutes === quickMinutes ? theme.primarySoft : theme.surface }}><Text style={{ color: theme.primaryText, fontSize: 18, fontWeight: '800' }}>{tr("{value1} phút", { value1: minutes })}</Text></Pressable>)}</View>
     </View> : null}
     <View testID="daily-primary-action" style={[themedCard(theme), styles.hero]}>
-      <View style={styles.heroHeading}><Ionicons name={due ? "refresh-outline" : fresh ? "sparkles-outline" : "checkmark-circle-outline"} size={23} color={theme.primaryText} /><Text style={styles.eyebrow}>{quickMinutes == null ? "BẮT ĐẦU TỪ ĐÂY" : `PHIÊN ${quickMinutes} PHÚT`}</Text></View>
-      <Text style={styles.heroTitle}>{due ? `Ôn ${due} từ đến hạn` : fresh ? `Học ${fresh} từ mới` : quickMinutes != null ? 'Chưa có từ sẵn sàng cho phiên này' : "Kế hoạch hôm nay đã hoàn tất"}</Text>
-      <Text style={styles.copy}>{quickMinutes != null ? due || fresh ? `Đếm ngược ${quickMinutes}:00 khi bạn bấm bắt đầu. Kết thúc khi hết giờ hoặc xong bộ từ; thời gian thực tế và số từ đã hoàn tất sẽ hiện trong kết quả.` : 'Không có từ đến hạn hoặc từ mới trong mục tiêu hiện tại. Bạn có thể chọn bài bên dưới để luyện thêm.' : due || fresh ? `Khoảng ${Math.max(1, Math.ceil((due ? due * 45 : fresh * 90) / 60))} phút` : "Bạn vẫn có thể chọn bài để luyện thêm."}</Text>
-      {quickMinutes != null && (due || fresh) ? <Text style={styles.copy}>Chỉ tính lượt đã lưu. Từ chưa hoàn tất giữ nguyên trạng thái; đồng hồ tạm dừng khi app xuống nền.</Text> : null}
-      <PrimaryButton label={due ? quickMinutes != null ? `Ôn ngay · ${quickMinutes} phút` : "Bắt đầu ôn" : fresh ? quickMinutes != null ? `Học ngay · ${quickMinutes} phút` : "Bắt đầu học" : "Chọn bài ôn"} onPress={due ? startDueReview : fresh ? startNewWords : () => router.push("/review")} />
-      {quickMinutes != null && due > 0 && fresh > 0 ? <PrimaryButton variant="secondary" label={`Học ${fresh} từ mới · ${quickMinutes} phút`} onPress={startNewWords} /> : null}
+      <View style={styles.heroHeading}><Ionicons name={due ? "refresh-outline" : fresh ? "sparkles-outline" : "checkmark-circle-outline"} size={23} color={theme.primaryText} /><Text style={styles.eyebrow}>{quickMinutes == null ? tr("BẮT ĐẦU TỪ ĐÂY") : tr("PHIÊN {value1} PHÚT", { value1: quickMinutes })}</Text></View>
+      <Text style={styles.heroTitle}>{due ? tr("Ôn {value1} từ đến hạn", { value1: due }) : fresh ? tr("Học {value1} từ mới", { value1: fresh }) : quickMinutes != null ? tr("Chưa có từ sẵn sàng cho phiên này") : tr("Kế hoạch hôm nay đã hoàn tất")}</Text>
+      <Text style={styles.copy}>{quickMinutes != null ? due || fresh ? tr("Đếm ngược {value1}:00 khi bạn bấm bắt đầu. Kết thúc khi hết giờ hoặc xong bộ từ; thời gian thực tế và số từ đã hoàn tất sẽ hiện trong kết quả.", { value1: quickMinutes }) : tr("Không có từ đến hạn hoặc từ mới trong mục tiêu hiện tại. Bạn có thể chọn bài bên dưới để luyện thêm.") : due || fresh ? tr("Khoảng {value1} phút", { value1: Math.max(1, Math.ceil((due ? due * 45 : fresh * 90) / 60)) }) : tr("Bạn vẫn có thể chọn bài để luyện thêm.")}</Text>
+      {quickMinutes != null && (due || fresh) ? <Text style={styles.copy}>{tr("Chỉ tính lượt đã lưu. Từ chưa hoàn tất giữ nguyên trạng thái; đồng hồ tạm dừng khi app xuống nền.")}</Text> : null}
+      <PrimaryButton label={due ? quickMinutes != null ? tr("Ôn ngay · {value1} phút", { value1: quickMinutes }) : tr("Bắt đầu ôn") : fresh ? quickMinutes != null ? tr("Học ngay · {value1} phút", { value1: quickMinutes }) : tr("Bắt đầu học") : tr("Chọn bài ôn")} onPress={due ? startDueReview : fresh ? startNewWords : () => router.push("/review")} />
+      {quickMinutes != null && due > 0 && fresh > 0 ? <PrimaryButton variant="secondary" label={tr("Học {value1} từ mới · {value2} phút", { value1: fresh, value2: quickMinutes })} onPress={startNewWords} /> : null}
     </View>
-    <Text style={styles.sectionTitle}>{quickMinutes == null ? 'Luyện thêm' : 'Luyện riêng · không bấm giờ'}</Text>
+    <Text style={styles.sectionTitle}>{quickMinutes == null ? tr("Luyện thêm") : tr("Luyện riêng · không bấm giờ")}</Text>
     <View style={styles.toolList}>{rows.map(row => <Pressable key={row.key} accessibilityRole="button" accessibilityLabel={`${row.label}, ${row.meta}`} onPress={row.open} style={styles.toolRow}>
       <View style={styles.toolIcon}><Ionicons name={row.icon} size={23} color={theme.primaryText} /></View>
       <View style={{ flex: 1, gap: 4 }}><Text style={styles.toolTitle}>{row.label}</Text><Text style={styles.copy}>{row.meta}</Text></View>
       <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
     </Pressable>)}</View>
-    <Pressable accessibilityRole="button" accessibilityLabel="Chi tiết kế hoạch" accessibilityState={{ expanded: detailsOpen }} onPress={() => setDetailsOpen(value => !value)} style={styles.detailsToggle}><Ionicons name="information-circle-outline" size={20} color={theme.textMuted} /><Text style={styles.copy}>Chi tiết kế hoạch</Text><Ionicons name={detailsOpen ? "chevron-up" : "chevron-down"} size={18} color={theme.textMuted} /></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr("Chi tiết kế hoạch")} accessibilityState={{ expanded: detailsOpen }} onPress={() => setDetailsOpen(value => !value)} style={styles.detailsToggle}><Ionicons name="information-circle-outline" size={20} color={theme.textMuted} /><Text style={styles.copy}>{tr("Chi tiết kế hoạch")}</Text><Ionicons name={detailsOpen ? "chevron-up" : "chevron-down"} size={18} color={theme.textMuted} /></Pressable>
     {detailsOpen ? <View testID="daily-plan-details" style={[themedCard(theme), styles.block]}>
-      <Text style={styles.copy}>Ôn từ đến hạn trước. Luyện thêm từ chưa đến hạn không đổi lịch SRS.</Text>
-      <Text style={styles.copy}>Còn {plan.remainingNewToday} từ mới và {Math.ceil(plan.remainingSeconds / 60)} phút theo mục tiêu.</Text>
-      {plan.pacing === "light" ? <Text style={styles.copy}>Nhịp nhẹ hôm nay: giảm số từ mới theo kết quả gần đây.</Text> : null}
-      {primarySkill ? <Text style={styles.copy}>Kỹ năng ưu tiên: {skillLabel(primarySkill.skill)}.</Text> : null}
+      <Text style={styles.copy}>{tr("Ôn từ đến hạn trước. Luyện thêm từ chưa đến hạn không đổi lịch SRS.")}</Text>
+      <Text style={styles.copy}>{tr("Còn {value1} từ mới và {value2} phút theo mục tiêu.", { value1: plan.remainingNewToday, value2: Math.ceil(plan.remainingSeconds / 60) })}</Text>
+      {plan.pacing === "light" ? <Text style={styles.copy}>{tr("Nhịp nhẹ hôm nay: giảm số từ mới theo kết quả gần đây.")}</Text> : null}
+      {primarySkill ? <Text style={styles.copy}>{tr("Kỹ năng ưu tiên: {value1}.", { value1: skillLabel(primarySkill.skill) })}</Text> : null}
       {plan.recommendations.map(text => <Text key={text} style={styles.copy}>{text}</Text>)}
     </View> : null}
   </Screen>;

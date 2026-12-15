@@ -9,6 +9,7 @@ import {
   englishMemoryLevel,
   type EnglishMemorySummary,
 } from "@/db/english/personal-vocabulary";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
@@ -25,6 +26,7 @@ export function EnglishMemoryChart({
 }: {
   summary: EnglishMemorySummary;
 }) {
+  const tr = useTranslate();
   const p = getEnglishPalette(useTheme().mode === "dark");
   const maximum = Math.max(1, ...summary.levels);
   return (
@@ -32,21 +34,17 @@ export function EnglishMemoryChart({
       testID="english-memory-chart"
       style={[s.panel, { backgroundColor: p.surface, borderColor: p.border }]}
     >
-      <Text style={[s.heading, { color: p.textPrimary }]}>
-        Thống kê từ vựng của bạn
-      </Text>
-      <Text style={{ color: p.textSecondary }}>Đã bắt đầu học</Text>
+      <Text style={[s.heading, { color: p.textPrimary }]}>{tr("Thống kê từ vựng của bạn")}</Text>
+      <Text style={{ color: p.textSecondary }}>{tr("Đã bắt đầu học")}</Text>
       <Text style={[s.total, { color: p.textPrimary }]}>
         {summary.studied}
-        <Text style={{ fontSize: 20, color: p.textMuted }}>
-          /{summary.total - summary.suspended} từ
-        </Text>
+        <Text style={{ fontSize: 20, color: p.textMuted }}>{tr("/{value1} từ", { value1: summary.total - summary.suspended })}</Text>
       </Text>
       <View style={s.bars}>
         {summary.levels.map((count, index) => (
           <View
             key={index}
-            accessibilityLabel={`${index === 5 ? "Nhớ sâu" : `LV${index + 1}`}: ${count} từ`}
+            accessibilityLabel={tr("{value1}: {value2} từ", { value1: index === 5 ? tr("Nhớ sâu") : `LV${index + 1}`, value2: count })}
             style={s.column}
           >
             <Text style={{ color: p.textSecondary, fontWeight: "700" }}>
@@ -68,32 +66,24 @@ export function EnglishMemoryChart({
                 textAlign: "center",
               }}
             >
-              {index === 5 ? "Nhớ sâu" : `LV${index + 1}`}
+              {index === 5 ? tr("Nhớ sâu") : `LV${index + 1}`}
             </Text>
           </View>
         ))}
       </View>
-      <Text style={{ color: p.textSecondary }}>
-        {summary.newCount} từ chưa học · {summary.knownCount} đã biết · {summary.due} từ đến hạn ôn
-      </Text>
-      <Text style={{ color: p.textMuted, lineHeight: 20 }}>
-        Mỗi lần ôn giúp cập nhật mức độ ghi nhớ dựa trên kết quả của bạn.
-      </Text>
+      <Text style={{ color: p.textSecondary }}>{tr("{value1} từ chưa học · {value2} đã biết · {value3} từ đến hạn ôn", { value1: summary.newCount, value2: summary.knownCount, value3: summary.due })}</Text>
+      <Text style={{ color: p.textMuted, lineHeight: 20 }}>{tr("Mỗi lần ôn giúp cập nhật mức độ ghi nhớ dựa trên kết quả của bạn.")}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Xem các từ tiếng Anh đã bỏ qua"
+        accessibilityLabel={tr("Xem các từ tiếng Anh đã bỏ qua")}
         onPress={() => router.push("/english/suspended" as Href)}
         style={s.touch}
       >
-        <Text style={{ color: p.primary }}>
-          Các từ đã bỏ qua ({summary.suspended}) ›
-        </Text>
+        <Text style={{ color: p.primary }}>{tr("Các từ đã bỏ qua ({value1}) ›", { value1: summary.suspended })}</Text>
       </Pressable>
       <PrimaryButton
         label={
-          summary.due
-            ? `Ôn tập ngay · ${summary.due} từ`
-            : "Chưa có từ đến hạn ôn"
+          summary.due ? tr("Ôn tập ngay · {value1} từ", { value1: summary.due }) : tr("Chưa có từ đến hạn ôn")
         }
         disabled={!summary.due}
         onPress={() => router.push("/english/review" as Href)}
@@ -116,6 +106,7 @@ export function EnglishPersonalWordCard({
   compact?: boolean;
   showStartAction?: boolean;
 }) {
+  const tr = useTranslate();
   const p = getEnglishPalette(useTheme().mode === "dark");
   const level = englishMemoryLevel(card);
   const isKnown = card.status !== "NEW" && JSON.parse(card.progress_json).isKnown === true;
@@ -146,7 +137,7 @@ export function EnglishPersonalWordCard({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Xem chi tiết từ ${card.headword}`}
+          accessibilityLabel={tr("Xem chi tiết từ {value1}", { value1: card.headword })}
           onPress={() => router.push(`/english/word?cardId=${encodeURIComponent(card.id)}` as Href)}
           style={s.compactMain}
         >
@@ -156,26 +147,26 @@ export function EnglishPersonalWordCard({
           </View>
           <Text numberOfLines={2} style={{ color: p.textPrimary, lineHeight: 21 }}>{card.meaning_vi}</Text>
           <Text numberOfLines={1} style={{ color: p.textMuted, fontSize: 13 }}>
-            {[card.pos, card.ipa].filter(Boolean).join(" · ") || "Chạm để xem phát âm và chi tiết"}
+            {[card.pos, card.ipa].filter(Boolean).join(" · ") || tr("Chạm để xem phát âm và chi tiết")}
           </Text>
         </Pressable>
         <View style={s.compactActions}>
           {showStartAction && card.status === "NEW" && !card.suspended ? (
-            <PrimaryButton label="Học ngay" disabled={busy} onPress={onStart} />
+            <PrimaryButton label={tr("Học ngay")} disabled={busy} onPress={onStart} />
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${card.suspended ? "Khôi phục" : "Bỏ qua"} từ ${card.headword}`}
+            accessibilityLabel={tr("{value1} từ {value2}", { value1: card.suspended ? tr("Khôi phục") : tr("Bỏ qua"), value2: card.headword })}
             disabled={busy}
             onPress={onSuspend}
             style={s.iconAction}
           >
             <Ionicons name={card.suspended ? "refresh-outline" : "pause-circle-outline"} size={19} color={p.textSecondary} />
-            <Text style={{ color: p.textSecondary, fontSize: 13 }}>{card.suspended ? "Khôi phục" : "Bỏ qua"}</Text>
+            <Text style={{ color: p.textSecondary, fontSize: 13 }}>{card.suspended ? tr("Khôi phục") : tr("Bỏ qua")}</Text>
           </Pressable>
         </View>
         {card.next_review_at && !card.suspended ? (
-          <Text style={{ color: p.textMuted, fontSize: 12 }}>Ôn tiếp {new Date(card.next_review_at).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</Text>
+          <Text style={{ color: p.textMuted, fontSize: 12 }}>{tr("Ôn tiếp {value1}", { value1: new Date(card.next_review_at).toLocaleString(getIntlLocale(), { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) })}</Text>
         ) : null}
       </View>
     );
@@ -187,7 +178,7 @@ export function EnglishPersonalWordCard({
     >
       <View style={s.row}>
         <Text style={[s.word, { color: p.primary }]}>{card.headword}</Text>
-        <Text style={[s.level, { color, borderColor: color }]}>{label}</Text>
+        <Text style={[s.level, { color, borderColor: color }]}>{tr(label)}</Text>
       </View>
       {card.pos ? (
         <Text style={{ color: p.textSecondary }}>{card.pos}</Text>
@@ -205,13 +196,11 @@ export function EnglishPersonalWordCard({
         </Text>
       ) : null}
       {card.next_review_at && !card.suspended ? (
-        <Text style={{ color: p.textMuted }}>
-          Ôn tiếp: {new Date(card.next_review_at).toLocaleString("vi-VN")}
-        </Text>
+        <Text style={{ color: p.textMuted }}>{tr("Ôn tiếp: {value1}", { value1: new Date(card.next_review_at).toLocaleString(getIntlLocale()) })}</Text>
       ) : null}
       {showStartAction && card.status === "NEW" && !card.suspended ? (
         <PrimaryButton
-          label="Bắt đầu học"
+          label={tr("Bắt đầu học")}
           disabled={busy}
           onPress={onStart}
         />
@@ -219,7 +208,7 @@ export function EnglishPersonalWordCard({
       <View style={s.row}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Sửa từ ${card.headword}`}
+          accessibilityLabel={tr("Sửa từ {value1}", { value1: card.headword })}
           disabled={busy}
           onPress={() =>
             router.push(
@@ -228,17 +217,17 @@ export function EnglishPersonalWordCard({
           }
           style={s.touch}
         >
-          <Text style={{ color: p.primary }}>Sửa từ</Text>
+          <Text style={{ color: p.primary }}>{tr("Sửa từ")}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${card.suspended ? "Khôi phục" : "Bỏ qua"} từ ${card.headword}`}
+          accessibilityLabel={tr("{value1} từ {value2}", { value1: card.suspended ? tr("Khôi phục") : tr("Bỏ qua"), value2: card.headword })}
           disabled={busy}
           onPress={onSuspend}
           style={s.touch}
         >
           <Text style={{ color: p.primary }}>
-            {card.suspended ? "Khôi phục lịch học" : "Bỏ qua từ này"}
+            {card.suspended ? tr("Khôi phục lịch học") : tr("Bỏ qua từ này")}
           </Text>
         </Pressable>
       </View>

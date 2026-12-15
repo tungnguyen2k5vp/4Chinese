@@ -1,3 +1,5 @@
+import type { ReviewSchedule } from "@/services/srs/review-schedule";
+
 export type HskBand = 1 | 2 | 3 | 4 | 5 | 6 | "7-9";
 export type TranslationStatus = "verified" | "machine" | "missing";
 export type VisualType = "image" | "illustration" | "icon" | "none";
@@ -120,6 +122,7 @@ export interface ProgressRow {
 export type ReviewMode =
   | "hanzi-meaning"
   | "meaning-hanzi"
+  | "meaning-hanzi-choice"
   | "pinyin-hanzi"
   | "hanzi-pinyin"
   | "hanzi-recall-pinyin-compose"
@@ -198,5 +201,6 @@ export interface UserSettings {
   onboardingCompleted: boolean;
   reviewStyle: "automatic" | "self-rating";
   reviewSessionSize: 5 | 10 | 15 | 20;
+  reviewSchedule?: ReviewSchedule | null;
   practiceWritingEarly: boolean;
 }

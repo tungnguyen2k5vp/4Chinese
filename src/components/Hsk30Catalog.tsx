@@ -36,6 +36,7 @@ import {
   type Hsk30Kind,
   type SourceRow,
 } from "@/services/hsk/hsk30-source";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import type { HskBand } from "@/types/models";
 
@@ -223,13 +224,14 @@ function CatalogMetric({
   onPress: () => void;
   theme: ReturnType<typeof useTheme>;
 }) {
+  const tr = useTranslate();
   const info = categoryInfo[kind];
   const accent = theme.skillColors[info.color];
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${info.label}, ${count ?? "đang tải"} mục`}
+      accessibilityLabel={tr("{value1}, {value2} mục", { value1: info.label, value2: count ?? tr("đang tải") })}
       onPress={onPress}
       style={{
         minWidth: 104,
@@ -344,6 +346,7 @@ function CatalogCard({
   onPress: () => void;
   theme: ReturnType<typeof useTheme>;
 }) {
+  const tr = useTranslate();
   const row = item.row;
   const title = sourceTitle(row, kind);
   const cardStyle = {
@@ -419,13 +422,13 @@ function CatalogCard({
                 fontWeight: "800",
               }}
             >
-              {row.pinyin || "Chưa có pinyin"}
+              {row.pinyin || tr("Chưa có pinyin")}
             </Text>
             <Text
               numberOfLines={2}
               style={{ color: theme.textPrimary, fontSize: 15, lineHeight: 21 }}
             >
-              {item.meaningVi || "Chưa có nghĩa tiếng Việt"}
+              {item.meaningVi || tr("Chưa có nghĩa tiếng Việt")}
             </Text>
             <View
               style={{
@@ -468,7 +471,7 @@ function CatalogCard({
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Chi tiết ${row.word}`}
+            accessibilityLabel={tr("Chi tiết {value1}", { value1: row.word })}
             onPress={onPress}
             style={{
               minWidth: 40,
@@ -544,9 +547,7 @@ function CatalogCard({
               fontSize: 12,
               fontWeight: "700",
             }}
-          >
-            Mẫu ngữ pháp · chạm để xem ví dụ
-          </Text>
+          >{tr("Mẫu ngữ pháp · chạm để xem ví dụ")}</Text>
         </View>
         <Ionicons name="chevron-forward" size={19} color={theme.textMuted} />
       </Pressable>
@@ -598,7 +599,7 @@ function CatalogCard({
               fontWeight: "800",
             }}
           >
-            {row.topic_l2_zh || "Nhóm chủ đề"}
+            {row.topic_l2_zh || tr("Nhóm chủ đề")}
           </Text>
           <Text
             style={{
@@ -610,9 +611,7 @@ function CatalogCard({
           >
             {row.topic_l3_zh || title}
           </Text>
-          <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-            Nội dung trong nhóm chủ đề
-          </Text>
+          <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Nội dung trong nhóm chủ đề")}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
       </Pressable>
@@ -654,14 +653,12 @@ function CatalogCard({
               fontSize: 14,
               fontWeight: "800",
             }}
-          >
-            Mục tiêu {row.level_order}
-          </Text>
+          >{tr("Mục tiêu {value1}", { value1: row.level_order })}</Text>
           <Text
             numberOfLines={2}
             style={{ color: theme.textMuted, fontSize: 13, lineHeight: 18 }}
           >
-            {row.task_description_zh || "Mở để xem mô tả nhiệm vụ."}
+            {row.task_description_zh || tr("Mở để xem mô tả nhiệm vụ.")}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
@@ -685,6 +682,7 @@ function TaskGroupCard({
   onSelect: (item: Hsk30CatalogItem) => void;
   theme: ReturnType<typeof useTheme>;
 }) {
+  const tr = useTranslate();
   const action = communicationAction(group.key);
   const actionIcon =
     action === "Hỏi – đáp"
@@ -706,7 +704,7 @@ function TaskGroupCard({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${action}: ${group.key}, ${group.rows.length} mục tiêu`}
+        accessibilityLabel={tr("{value1}: {value2}, {value3} mục tiêu", { value1: action, value2: group.key, value3: group.rows.length })}
         accessibilityState={{ expanded }}
         onPress={onToggle}
         style={({ pressed }) => [
@@ -749,9 +747,7 @@ function TaskGroupCard({
           >
             {group.key}
           </Text>
-          <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-            {group.rows.length} mục tiêu giao tiếp
-          </Text>
+          <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("{value1} mục tiêu giao tiếp", { value1: group.rows.length })}</Text>
         </View>
         <Ionicons
           name={expanded ? "chevron-up" : "chevron-down"}
@@ -785,6 +781,7 @@ export function Hsk30Catalog({
   initialSection?: Hsk30Kind;
   reviewOnly?: boolean;
 }) {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const modalAnimation = useModalAnimationType();
@@ -984,9 +981,7 @@ export function Hsk30Catalog({
               fontWeight: "700",
               flex: 1,
             }}
-          >
-            {cumulativeVocabulary} từ tích lũy đến HSK {band}
-          </Text>
+          >{tr("{value1} từ tích lũy đến HSK {value2}", { value1: cumulativeVocabulary, value2: band })}</Text>
         </View>
       ) : null}
       {reviewOnly && kind === "vocabulary" ? (
@@ -1013,9 +1008,7 @@ export function Hsk30Catalog({
               fontWeight: "700",
               flex: 1,
             }}
-          >
-            Chỉ hiển thị từ chưa ghép hoặc cần đối chiếu
-          </Text>
+          >{tr("Chỉ hiển thị từ chưa ghép hoặc cần đối chiếu")}</Text>
         </View>
       ) : null}
       <SearchBar
@@ -1038,20 +1031,18 @@ export function Hsk30Catalog({
             flex: 1,
           }}
         >
-          {kind === "vocabulary"
-            ? "Danh mục gốc không kèm nghĩa Việt; nghĩa hiện ra khi khớp kho từ cá nhân."
-            : "Nội dung giữ nguyên bản HSK 3.0 · 11/2025; các nhãn nhóm được giải thích bằng tiếng Việt."}
+          {kind === "vocabulary" ? tr("Danh mục gốc không kèm nghĩa Việt; nghĩa hiện ra khi khớp kho từ cá nhân.") : tr("Nội dung giữ nguyên bản HSK 3.0 · 11/2025; các nhãn nhóm được giải thích bằng tiếng Việt.")}
         </Text>
       </View>
       {loading ? (
         <ActivityIndicator
-          accessibilityLabel="Đang tải danh mục"
+          accessibilityLabel={tr("Đang tải danh mục")}
           color={theme.primary}
         />
       ) : null}
       {error ? (
         <PrimaryButton
-          label="Chưa tải được · thử lại"
+          label={tr("Chưa tải được · thử lại")}
           onPress={() => setRetry((value) => value + 1)}
         />
       ) : null}
@@ -1059,7 +1050,7 @@ export function Hsk30Catalog({
   );
   const listFooter = more ? (
     <PrimaryButton
-      label="Xem thêm mục"
+      label={tr("Xem thêm mục")}
       variant="ghost"
       onPress={() => void loadMore()}
       style={{ marginTop: 8 }}
@@ -1085,18 +1076,14 @@ export function Hsk30Catalog({
             fontWeight: "800",
             textAlign: "center",
           }}
-        >
-          Không tìm thấy mục phù hợp
-        </Text>
+        >{tr("Không tìm thấy mục phù hợp")}</Text>
         <Text
           style={{
             color: theme.textMuted,
             textAlign: "center",
             lineHeight: 20,
           }}
-        >
-          Thử từ khóa khác hoặc đổi cấp HSK.
-        </Text>
+        >{tr("Thử từ khóa khác hoặc đổi cấp HSK.")}</Text>
       </View>
     ) : null;
 
@@ -1104,7 +1091,7 @@ export function Hsk30Catalog({
     <Screen
       scroll={false}
       title={`${info.label} · HSK ${band}`}
-      subtitle="Danh mục HSK 3.0 · 11/2025"
+      subtitle={tr("Danh mục HSK 3.0 · 11/2025")}
     >
       {kind === "topic" ? (
         <FlatList
@@ -1119,7 +1106,7 @@ export function Hsk30Catalog({
             <View style={{ gap: 8 }}>
               <GroupHeading
                 icon="compass-outline"
-                title={topicAreaNames[group.key] ?? "Lĩnh vực chủ đề"}
+                title={(topicAreaNames[group.key]) ?? (tr("Lĩnh vực chủ đề"))}
                 original={group.key}
                 count={group.rows.length}
                 theme={theme}
@@ -1149,7 +1136,7 @@ export function Hsk30Catalog({
             <View style={{ gap: 8 }}>
               <GroupHeading
                 icon="git-branch-outline"
-                title={grammarTypeNames[group.key] ?? "Nhóm ngữ pháp"}
+                title={(grammarTypeNames[group.key]) ?? (tr("Nhóm ngữ pháp"))}
                 original={group.key}
                 count={group.rows.length}
                 theme={theme}
@@ -1207,7 +1194,7 @@ export function Hsk30Catalog({
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Xem ${item.row.character} · mục ${item.row.level_order}`}
+              accessibilityLabel={tr("Xem {value1} · mục {value2}", { value1: (item.row.character), value2: (item.row.level_order) })}
               onPress={() => openItem(item)}
               style={({ pressed }) => [
                 {
@@ -1273,7 +1260,7 @@ export function Hsk30Catalog({
           }}
         >
           <Pressable
-            accessibilityLabel="Đóng chi tiết danh mục"
+            accessibilityLabel={tr("Đóng chi tiết danh mục")}
             onPress={() => setSelected(null)}
             style={{ flex: 1 }}
           />
@@ -1328,7 +1315,7 @@ export function Hsk30Catalog({
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Đóng chi tiết"
+                accessibilityLabel={tr("Đóng chi tiết")}
                 onPress={() => setSelected(null)}
                 style={{
                   minWidth: 44,
@@ -1363,11 +1350,9 @@ export function Hsk30Catalog({
                   theme={theme}
                 />
               ) : null}
-              <Text selectable style={{ color: theme.textMuted, fontSize: 11 }}>
-                Mã tham chiếu: {selected?.sourceId}
-              </Text>
+              <Text selectable style={{ color: theme.textMuted, fontSize: 11 }}>{tr("Mã tham chiếu: {value1}", { value1: selected?.sourceId })}</Text>
               <PrimaryButton
-                label="Đóng chi tiết"
+                label={tr("Đóng chi tiết")}
                 variant="ghost"
                 onPress={() => setSelected(null)}
               />
@@ -1396,6 +1381,7 @@ function CatalogDetail({
   onRetryExamples: () => void;
   theme: ReturnType<typeof useTheme>;
 }) {
+  const tr = useTranslate();
   const row = item.row;
   if (kind === "vocabulary") {
     const status = matchStatus(item);
@@ -1441,7 +1427,7 @@ function CatalogDetail({
           ) : null}
           <AudioButton
             text={row.word ?? ""}
-            accessibilityLabel={`Nghe phát âm ${row.word}`}
+            accessibilityLabel={tr("Nghe phát âm {value1}", { value1: row.word })}
           />
         </View>
         <DetailInfo
@@ -1456,7 +1442,7 @@ function CatalogDetail({
         />
         {item.vocabularyId ? (
           <PrimaryButton
-            label="Mở từ trong kho cá nhân"
+            label={tr("Mở từ trong kho cá nhân")}
             onPress={() =>
               router.push({
                 pathname: "/word/[id]",
@@ -1488,9 +1474,7 @@ function CatalogDetail({
               fontSize: 12,
               fontWeight: "800",
             }}
-          >
-            MẪU NGỮ PHÁP
-          </Text>
+          >{tr("MẪU NGỮ PHÁP")}</Text>
           <Text
             selectable
             style={{
@@ -1506,7 +1490,7 @@ function CatalogDetail({
         {type ? (
           <DetailInfo
             icon="git-branch-outline"
-            label="Nhóm ngữ pháp"
+            label={tr("Nhóm ngữ pháp")}
             text={`${grammarTypeNames[type] ?? "Ngữ pháp"} · ${type}`}
             color={theme.skillColors.grammar}
             theme={theme}
@@ -1515,7 +1499,7 @@ function CatalogDetail({
         {category ? (
           <DetailInfo
             icon="pricetag-outline"
-            label="Phân loại trong nguồn"
+            label={tr("Phân loại trong nguồn")}
             text={localizeCategory(category)}
             color={theme.primaryText}
             theme={theme}
@@ -1524,7 +1508,7 @@ function CatalogDetail({
         {row.detail_zh ? (
           <DetailInfo
             icon="information-circle-outline"
-            label="Ghi chú gốc"
+            label={tr("Ghi chú gốc")}
             text={row.detail_zh}
             color={theme.textMuted}
             theme={theme}
@@ -1532,21 +1516,17 @@ function CatalogDetail({
         ) : null}
         <Text
           style={{ color: theme.textMuted, fontSize: 13, fontWeight: "800" }}
-        >
-          VÍ DỤ TỪ DANH MỤC
-        </Text>
+        >{tr("VÍ DỤ TỪ DANH MỤC")}</Text>
         {examplesLoading ? <ActivityIndicator color={theme.primary} /> : null}
         {exampleError ? (
           <PrimaryButton
-            label="Thử tải lại ví dụ"
+            label={tr("Thử tải lại ví dụ")}
             variant="ghost"
             onPress={onRetryExamples}
           />
         ) : null}
         {!examplesLoading && !exampleError && examples.length === 0 ? (
-          <Text style={{ color: theme.textMuted }}>
-            Nguồn chưa cung cấp ví dụ riêng cho mục này.
-          </Text>
+          <Text style={{ color: theme.textMuted }}>{tr("Nguồn chưa cung cấp ví dụ riêng cho mục này.")}</Text>
         ) : null}
         {examples.map((example) => (
           <ExampleCard
@@ -1555,9 +1535,7 @@ function CatalogDetail({
             theme={theme}
           />
         ))}
-        <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-          Ví dụ trong nguồn là tiếng Trung, không kèm bản dịch tiếng Việt.
-        </Text>
+        <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Ví dụ trong nguồn là tiếng Trung, không kèm bản dịch tiếng Việt.")}</Text>
       </View>
     );
   }
@@ -1565,18 +1543,16 @@ function CatalogDetail({
   if (kind === "topic") {
     const steps = [
       {
-        label: "Lĩnh vực",
+        label: tr("Lĩnh vực"),
         value: row.topic_l1_zh,
         display: topicAreaNames[row.topic_l1_zh ?? ""] ?? row.topic_l1_zh,
       },
-      { label: "Nhóm chủ đề", value: row.topic_l2_zh },
-      { label: "Nội dung", value: row.topic_l3_zh },
+      { label: tr("Nhóm chủ đề"), value: row.topic_l2_zh },
+      { label: tr("Nội dung"), value: row.topic_l3_zh },
     ].filter((step) => step.value);
     return (
       <View style={{ gap: 10 }}>
-        <Text style={{ color: theme.textMuted, fontSize: 13 }}>
-          Cấu trúc chủ đề theo dữ liệu nguồn
-        </Text>
+        <Text style={{ color: theme.textMuted, fontSize: 13 }}>{tr("Cấu trúc chủ đề theo dữ liệu nguồn")}</Text>
         {steps.map((step, index) => (
           <View
             key={step.label}
@@ -1654,9 +1630,7 @@ function CatalogDetail({
             </View>
           </View>
         ))}
-        <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-          Tên và mô tả được giữ nguyên tiếng Trung theo danh mục HSK 3.0.
-        </Text>
+        <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Tên và mô tả được giữ nguyên tiếng Trung theo danh mục HSK 3.0.")}</Text>
       </View>
     );
   }
@@ -1696,15 +1670,12 @@ function CatalogDetail({
         </View>
         <DetailInfo
           icon="chatbubble-ellipses-outline"
-          label={`Mục tiêu giao tiếp ${row.level_order ?? ""}`}
+          label={tr("Mục tiêu giao tiếp {value1}", { value1: row.level_order ?? "" })}
           text={row.task_description_zh ?? "Nguồn chưa có mô tả cho mục này."}
           color={theme.skillColors.speaking}
           theme={theme}
         />
-        <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-          Mô tả gốc tiếng Trung · không có bản dịch tiếng Việt trong dữ liệu
-          nguồn.
-        </Text>
+        <Text style={{ color: theme.textMuted, fontSize: 12 }}>{tr("Mô tả gốc tiếng Trung · không có bản dịch tiếng Việt trong dữ liệu nguồn.")}</Text>
       </View>
     );
   }
@@ -1727,13 +1698,11 @@ function CatalogDetail({
         >
           {row.character}
         </Text>
-        <Text style={{ color: theme.primaryText, fontWeight: "800" }}>
-          Hán tự · HSK {item.level}
-        </Text>
+        <Text style={{ color: theme.primaryText, fontWeight: "800" }}>{tr("Hán tự · HSK {value1}", { value1: item.level })}</Text>
       </View>
       <DetailInfo
         icon="information-circle-outline"
-        label="Dữ liệu nguồn"
+        label={tr("Dữ liệu nguồn")}
         text="Mục Hán tự này không có pinyin hoặc nghĩa riêng trong danh mục 11/2025."
         color={theme.textMuted}
         theme={theme}
@@ -1755,6 +1724,7 @@ function DetailInfo({
   color: string;
   theme: ReturnType<typeof useTheme>;
 }) {
+  const tr = useTranslate();
   return (
     <View
       style={{
@@ -1770,7 +1740,7 @@ function DetailInfo({
     >
       <Ionicons name={icon} size={19} color={color} style={{ marginTop: 1 }} />
       <View style={{ flex: 1, gap: 5 }}>
-        <Text style={{ color, fontSize: 12, fontWeight: "800" }}>{label}</Text>
+        <Text style={{ color, fontSize: 12, fontWeight: "800" }}>{tr(label)}</Text>
         <Text
           selectable
           style={{ color: theme.textPrimary, fontSize: 15, lineHeight: 22 }}
@@ -1789,6 +1759,7 @@ function ExampleCard({
   text: string;
   theme: ReturnType<typeof useTheme>;
 }) {
+  const tr = useTranslate();
   return (
     <View
       style={{
@@ -1816,7 +1787,7 @@ function ExampleCard({
       <AudioButton
         text={text}
         size={19}
-        accessibilityLabel={`Nghe ví dụ ${text}`}
+        accessibilityLabel={tr("Nghe ví dụ {value1}", { value1: text })}
       />
     </View>
   );

@@ -13,9 +13,11 @@ import {
   type WrittenAttempt,
 } from "@/db/written-practice";
 import { writtenSnapshotTitle } from '@/services/exam/written-practice';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function WrittenCenter() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const [kind, setKind] = useState<"WRITING" | "TRANSLATION">("WRITING");
@@ -50,14 +52,14 @@ export default function WrittenCenter() {
     } as unknown as Href);
   return (
     <Screen
-      title="Luyện viết và dịch"
-      subtitle="Bài tự biên soạn · kiểm tra cơ bản offline, không chấm điểm thi chính thức."
+      title={tr("Luyện viết và dịch")}
+      subtitle={tr("Bài tự biên soạn · kiểm tra cơ bản offline, không chấm điểm thi chính thức.")}
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {(
           [
-            { id: "WRITING", label: "Viết câu và đoạn" },
-            { id: "TRANSLATION", label: "Luyện dịch" },
+            { id: "WRITING", label: tr("Viết câu và đoạn") },
+            { id: "TRANSLATION", label: tr("Luyện dịch") },
           ] as const
         ).map((item) => (
           <Pressable
@@ -78,17 +80,14 @@ export default function WrittenCenter() {
                 color: kind === item.id ? theme.onPrimary : theme.textPrimary,
               }}
             >
-              {item.label}
+              {tr(item.label)}
             </Text>
           </Pressable>
         ))}
       </View>
-      <Text style={{ color: theme.textMuted }}>
-        Cấp độ là ước lượng dạy học. Nội dung chưa được kiểm chứng độc lập theo
-        syllabus.
-      </Text>
+      <Text style={{ color: theme.textMuted }}>{tr("Cấp độ là ước lượng dạy học. Nội dung chưa được kiểm chứng độc lập theo syllabus.")}</Text>
       <PrimaryButton
-        label="Luyện nói · chuẩn bị và ghi âm"
+        label={tr("Luyện nói · chuẩn bị và ghi âm")}
         variant="secondary"
         onPress={() => router.push("/exam/speaking" as Href)}
       />
@@ -102,12 +101,9 @@ export default function WrittenCenter() {
         .filter((exercise) => exercise.kind === kind)
         .map((exercise) => (
           <View key={exercise.id} style={[themedCard(theme), { gap: 12 }]}>
-            <Text style={{ color: theme.primaryText, fontWeight: "700" }}>
-              Mức HSK {exercise.level} ·{" "}
-              {exercise.answerLanguage === "ZH"
-                ? "Viết tiếng Trung"
-                : "Viết tiếng Việt"}
-            </Text>
+            <Text style={{ color: theme.primaryText, fontWeight: "700" }}>{tr("Mức HSK {value1} ·  {value2}", { value1: exercise.level, value2: exercise.answerLanguage === "ZH"
+                ? tr("Viết tiếng Trung")
+                : tr("Viết tiếng Việt") })}</Text>
             <Text
               style={{
                 color: theme.textPrimary,
@@ -121,7 +117,7 @@ export default function WrittenCenter() {
               {exercise.prompt}
             </Text>
             <PrimaryButton
-              label="Mở bài / tiếp tục bản nháp"
+              label={tr("Mở bài / tiếp tục bản nháp")}
               disabled={busy}
               onPress={() => {
                 if (lock.current) return;
@@ -143,19 +139,15 @@ export default function WrittenCenter() {
         ))}
       <Text
         style={{ color: theme.textPrimary, fontWeight: "800", fontSize: 20 }}
-      >
-        Bản nháp và bài đã tự đối chiếu
-      </Text>
+      >{tr("Bản nháp và bài đã tự đối chiếu")}</Text>
       {!loading && !attempts.length ? (
-        <Text style={{ color: theme.textMuted }}>
-          Chưa có bài viết. Mở một bài phía trên để bắt đầu.
-        </Text>
+        <Text style={{ color: theme.textMuted }}>{tr("Chưa có bài viết. Mở một bài phía trên để bắt đầu.")}</Text>
       ) : null}
       {attempts.map((attempt) => (
         <PrimaryButton
           key={attempt.id}
           variant="ghost"
-          label={`${writtenSnapshotTitle(attempt.snapshot_json)} · ${attempt.status === "DRAFT" ? "Bản nháp" : "Đã đối chiếu"}`}
+          label={tr("{value1} · {value2}", { value1: writtenSnapshotTitle(attempt.snapshot_json), value2: attempt.status === "DRAFT" ? tr("Bản nháp") : tr("Đã đối chiếu") })}
           onPress={() => open(attempt.id)}
         />
       ))}

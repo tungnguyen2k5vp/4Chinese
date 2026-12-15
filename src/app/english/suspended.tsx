@@ -7,10 +7,12 @@ import { Screen } from "@/components/Screen";
 import { EnglishPersonalWordCard } from "@/components/english/EnglishPersonalVocabulary";
 import { setEnglishCardSuspended } from "@/db/english/decks";
 import type { EnglishCard } from "@/db/english/learner";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { useTheme } from "@/theme/ThemeProvider";
 
 export default function SuspendedEnglishWords() {
+  const tr = useTranslate();
   const db = useEnglishDatabase();
   const theme = useTheme();
   const [cards, setCards] = useState<EnglishCard[]>([]);
@@ -64,8 +66,8 @@ export default function SuspendedEnglishWords() {
   };
   return (
     <Screen
-      title="Các từ đã bỏ qua"
-      subtitle="Khôi phục để tiếp tục học với cấp nhớ và lịch sử hiện có"
+      title={tr("Các từ đã bỏ qua")}
+      subtitle={tr("Khôi phục để tiếp tục học với cấp nhớ và lịch sử hiện có")}
     >
       {loading ? <ActivityIndicator color={theme.primary} /> : null}
       {error ? (
@@ -74,15 +76,13 @@ export default function SuspendedEnglishWords() {
             {error}
           </Text>
           <PrimaryButton
-            label="Thử lại danh sách"
+            label={tr("Thử lại danh sách")}
             onPress={() => setRefresh((n) => n + 1)}
           />
         </>
       ) : null}
       {!loading && !cards.length ? (
-        <Text style={{ color: theme.textPrimary }}>
-          Chưa có từ nào được bỏ qua.
-        </Text>
+        <Text style={{ color: theme.textPrimary }}>{tr("Chưa có từ nào được bỏ qua.")}</Text>
       ) : null}
       {cards.map((card) => (
         <EnglishPersonalWordCard
@@ -95,13 +95,13 @@ export default function SuspendedEnglishWords() {
       ))}
       {next ? (
         <PrimaryButton
-          label="Trang từ bỏ qua tiếp theo"
+          label={tr("Trang từ bỏ qua tiếp theo")}
           onPress={() => setAfter(next)}
         />
       ) : null}
       {after ? (
         <PrimaryButton
-          label="Về đầu danh sách"
+          label={tr("Về đầu danh sách")}
           variant="secondary"
           onPress={() => setAfter("")}
         />

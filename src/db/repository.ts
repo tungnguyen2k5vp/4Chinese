@@ -22,6 +22,7 @@ import {
 } from "@/services/review/weak-words";
 import { meaningSearchAlternatives } from "@/services/search/meaning-query";
 import { normalizeSearch } from "@/services/search/normalize";
+import { normalizeReviewSchedule, type ReviewSchedule } from "@/services/srs/review-schedule";
 import {
   applyReview,
   initialLearningSchedule,
@@ -320,6 +321,7 @@ export const defaultSettings: UserSettings = {
   onboardingCompleted: false,
   reviewStyle: "automatic",
   reviewSessionSize: 10,
+  reviewSchedule: null,
   practiceWritingEarly: false,
 };
 
@@ -537,12 +539,13 @@ export async function startLearningWord(
   db: SQLiteDatabase,
   vocabularyId: string,
 ): Promise<void> {
+  const { reviewSchedule } = await getSettings(db);
   const exists = await getProgress(db, vocabularyId);
   // This function is called after the learner has completed the one visible
   // copy/encoding step. It must never start a review or promote a level.
   if (exists && exists.status !== "NEW") return;
   const now = new Date();
-  const schedule = initialLearningSchedule(now);
+  const schedule = initialLearningSchedule(now, reviewSchedule);
   await upsertProgress(
     db,
     vocabularyId,
@@ -573,6 +576,29 @@ export async function startLearningWord(
 /** Semantic alias used by the learning screen to make the boundary explicit. */
 export const completeInitialLearning = startLearningWord;
 
+/** Explicit “Đã biết” in the new-word flow enrolls at level 1 without a learning reward.
+ * Existing learning schedules and historical KNOWN rows stay unchanged until selected. */
+export async function enrollKnownWordForReview(db: SQLiteDatabase, vocabularyId: string): Promise<void> {
+  const { reviewSchedule } = await getSettings(db);
+  const now = new Date();
+  const schedule = initialLearningSchedule(now, reviewSchedule);
+  const iso = now.toISOString();
+  await db.runAsync(
+    `INSERT INTO user_vocabulary_progress
+      (vocabulary_id,state,status,studied,due,next_review_at,memory_level,mastery_level,
+       deep_memory_stage,is_known,is_suspended,learned_at,created_at,updated_at)
+     VALUES(?,?,'LEARNING',1,?,?,?,?,?,0,0,?,?,?)
+     ON CONFLICT(vocabulary_id) DO UPDATE SET state=excluded.state,status='LEARNING',studied=1,
+       due=excluded.due,next_review_at=excluded.next_review_at,memory_level=excluded.memory_level,
+       mastery_level=excluded.mastery_level,deep_memory_stage=excluded.deep_memory_stage,
+       is_known=0,is_suspended=0,learned_at=COALESCE(user_vocabulary_progress.learned_at,excluded.learned_at),
+       updated_at=excluded.updated_at
+     WHERE NOT(user_vocabulary_progress.status='LEARNING' AND user_vocabulary_progress.studied=1)`,
+    vocabularyId, LEGACY_STATE.Learning, schedule.nextReviewAt, schedule.nextReviewAt,
+    schedule.memoryLevel, schedule.memoryLevel, schedule.deepMemoryStage, iso, iso, iso,
+  );
+}
+
 /** Records an explicit “Chưa nhớ” immediately, even if the learner leaves the
  * three-pass session before its final SRS transition is written. */
 export async function markVocabularyNeedsReinforcement(
@@ -598,6 +624,7 @@ export async function reviewWord(
   if (activeReviewWrites.has(vocabularyId)) return null;
   activeReviewWrites.add(vocabularyId);
   try {
+    const { reviewSchedule } = await getSettings(db);
     const progress = await getProgress(db, vocabularyId);
     const now = new Date();
     // Reviews are only valid for studied learning words that are actually due.
@@ -613,7 +640,7 @@ export async function reviewWord(
     ) {
       return null;
     }
-    const result = applyReview(progress, input, now);
+    const result = applyReview(progress, input, now, reviewSchedule);
     const answeredCorrect = input.rating === "again" ? false : input.correct;
     await db.withTransactionAsync(async () => {
       await upsertProgress(
@@ -689,7 +716,7 @@ export async function toggleFavorite(
     await db.runAsync(
     `INSERT INTO user_vocabulary_progress
     (vocabulary_id,state,status,studied,due,stability,difficulty,elapsed_days,scheduled_days,learning_steps,reps,lapses,last_review,mastery_level,is_known,is_favorite,is_suspended,notes,memory_level,deep_memory_stage,learned_at,next_review_at,review_count,correct_count,wrong_count,lapse_count,consecutive_correct,consecutive_wrong,hint_used_count,average_response_time_ms,last_response_time_ms,created_at,updated_at)
-    VALUES (?,0,'NEW',0,?,0,0,0,0,0,0,0,NULL,0,0,1,0,'',0,0,NULL,?,0,0,0,0,0,0,0,0,0,?,?,?)`,
+    VALUES (?,0,'NEW',0,?,0,0,0,0,0,0,0,NULL,0,0,1,0,'',0,0,NULL,?,0,0,0,0,0,0,0,0,0,?,?)`,
       vocabularyId,
       now,
       now,
@@ -1225,6 +1252,7 @@ export async function getSettings(db: SQLiteDatabase): Promise<UserSettings> {
       ...defaultSettings,
       ...saved,
       reviewSessionSize: normalizeReviewSessionSize(saved.reviewSessionSize),
+      reviewSchedule: normalizeReviewSchedule(saved.reviewSchedule),
     };
   } catch {
     return defaultSettings;
@@ -1235,12 +1263,36 @@ export async function saveSettings(
   db: SQLiteDatabase,
   settings: UserSettings,
 ): Promise<void> {
+  const reviewSchedule = validateReviewScheduleForSave(settings.reviewSchedule);
   await db.runAsync(
     `INSERT INTO user_settings(id,value,updated_at) VALUES(1,?,?)
     ON CONFLICT(id) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at`,
-    JSON.stringify(settings),
+    JSON.stringify({ ...settings, reviewSchedule }),
     new Date().toISOString(),
   );
+}
+
+export async function saveReviewSchedule(
+  db: SQLiteDatabase,
+  schedule: ReviewSchedule | null,
+): Promise<UserSettings> {
+  const reviewSchedule = validateReviewScheduleForSave(schedule);
+  await db.runAsync(
+    `INSERT INTO user_settings(id,value,updated_at) VALUES(1,?,?)
+    ON CONFLICT(id) DO UPDATE SET value=json_patch(
+      CASE WHEN json_valid(user_settings.value) THEN user_settings.value ELSE '{}' END,
+      excluded.value
+    ),updated_at=excluded.updated_at`,
+    JSON.stringify({ reviewSchedule }),
+    new Date().toISOString(),
+  );
+  return getSettings(db);
+}
+
+function validateReviewScheduleForSave(value: ReviewSchedule | null | undefined): ReviewSchedule | null {
+  const schedule = normalizeReviewSchedule(value);
+  if (value != null && !schedule) throw new Error("INVALID_REVIEW_SCHEDULE");
+  return schedule;
 }
 
 export async function getNotes(

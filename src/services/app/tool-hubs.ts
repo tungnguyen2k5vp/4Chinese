@@ -11,7 +11,7 @@ export const practiceGroups: readonly ToolGroup[] = [
   {
     title: 'Chạm, chơi và khám phá',
     tools: [
-      { id: 'interactive-scenes', title: 'Tiếng Trung quanh mình', description: 'Bốn khung cảnh tương tác, nghe từ và thử hội thoại.', href: '/practice/scenes' },
+      { id: 'interactive-scenes', title: 'Tiếng Trung quanh mình', description: 'Đoán chữ qua ảnh thật và thử hội thoại theo cảnh.', href: '/practice/scenes' },
       { id: 'sentence-tiles', title: 'Ghép câu', description: 'Kéo hoặc chạm mảnh từ để ghép câu trong khung cảnh.', href: '/practice/sentences' },
       { id: 'quick-challenges', title: 'Thử thách ngắn', description: 'Nghe đoán, tìm đôi, đáp lời và thám tử câu.', href: '/practice/challenges' },
       { id: 'scene-missions', title: 'Nhiệm vụ trong cảnh', description: 'Nghe yêu cầu rồi kéo đồ vật đến đúng nơi nhận.', href: '/practice/missions' },

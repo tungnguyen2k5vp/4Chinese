@@ -34,6 +34,7 @@ import {
 } from "@/db/english/reader-draft";
 import { useModalAnimationType } from "@/hooks/use-reduced-motion";
 import { readerLookupTarget, type EnglishReadingContext } from "@/services/english/reading-context";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { englishLocalId } from "@/services/languages/ids";
 import { useLanguageProtection } from "@/services/languages/use-language-protection";
@@ -49,6 +50,7 @@ const empty: EnglishReaderDraft = {
 };
 
 export default function EnglishReader() {
+  const tr = useTranslate();
   const modalAnimation = useModalAnimationType();
   const router = useRouter();
   const params = useLocalSearchParams<{ lesson?: string; draft?: string }>();
@@ -263,18 +265,18 @@ export default function EnglishReader() {
 
   return (
     <Screen
-      title="Đọc tiếng Anh cá nhân"
-      subtitle="Chạm từ để tra và lưu vào bộ của bạn."
+      title={tr("Đọc tiếng Anh cá nhân")}
+      subtitle={tr("Chạm từ để tra và lưu vào bộ của bạn.")}
       hideTitle
       avoidKeyboard
     >
-      {bundledLesson ? <View style={{ gap: 6 }}><Text style={{ color: palette.spelling, fontWeight: '800' }}>BÀI THỬ · CẦN DUYỆT</Text><Pressable accessibilityRole="button" accessibilityState={{ expanded: showContentInfo }} onPress={() => setShowContentInfo(value => !value)} style={{ minHeight: 44 }}><Text style={{ color: palette.textSecondary }}>Thông tin bài đọc {showContentInfo ? '−' : '+'}</Text></Pressable>{showContentInfo ? <Text style={{ color: palette.textSecondary }}>{bundledLesson.explanation}</Text> : null}</View> : null}
+      {bundledLesson ? <View style={{ gap: 6 }}><Text style={{ color: palette.spelling, fontWeight: '800' }}>{tr("BÀI THỬ · CẦN DUYỆT")}</Text><Pressable accessibilityRole="button" accessibilityState={{ expanded: showContentInfo }} onPress={() => setShowContentInfo(value => !value)} style={{ minHeight: 44 }}><Text style={{ color: palette.textSecondary }}>{tr("Thông tin bài đọc {value1}", { value1: showContentInfo ? '−' : '+' })}</Text></Pressable>{showContentInfo ? <Text style={{ color: palette.textSecondary }}>{bundledLesson.explanation}</Text> : null}</View> : null}
       {/* Visual QA Preview Toggle */}
       {__DEV__ && !bundledLesson ? (
         <View style={styles.demoBar}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bật chế độ thử nghiệm bài đọc có sẵn"
+            accessibilityLabel={tr("Bật chế độ thử nghiệm bài đọc có sẵn")}
             onPress={() => setShowDemoPreview((v) => !v)}
             style={[
               styles.demoButton,
@@ -295,7 +297,7 @@ export default function EnglishReader() {
                 { color: showDemoPreview ? "#FFFFFF" : palette.primary },
               ]}
             >
-              {showDemoPreview ? "Đang bật: PREVIEW DATA (Bài đọc mẫu)" : "Bật Preview Data để kiểm tra Reader"}
+              {showDemoPreview ? tr("Đang bật: PREVIEW DATA (Bài đọc mẫu)") : tr("Bật Preview Data để kiểm tra Reader")}
             </Text>
           </Pressable>
         </View>
@@ -305,9 +307,7 @@ export default function EnglishReader() {
       {loading ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={palette.primary} />
-          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>
-            Đang mở Reader…
-          </Text>
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>{tr("Đang mở Reader…")}</Text>
         </View>
       ) : null}
 
@@ -320,7 +320,7 @@ export default function EnglishReader() {
             onPress={() => setRetry((r) => r + 1)}
             style={[styles.smallNoticeBtn, { backgroundColor: palette.error }]}
           >
-            <Text style={styles.smallNoticeBtnText}>Thử lại</Text>
+            <Text style={styles.smallNoticeBtnText}>{tr("Thử lại")}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -337,8 +337,8 @@ export default function EnglishReader() {
         <View>
           <EnglishEmptyState
             illustration={<EmptyReaderIllustration width={150} height={120} />}
-            title="Trình đọc văn bản tiếng Anh"
-            description="Dán bất kỳ bài báo, trích đoạn sách hoặc truyện ngắn tiếng Anh nào bạn yêu thích. Chạm vào bất kỳ từ nào để tra cứu và lưu nhanh vào bộ từ vựng cá nhân."
+            title={tr("Trình đọc văn bản tiếng Anh")}
+            description={tr("Dán bất kỳ bài báo, trích đoạn sách hoặc truyện ngắn tiếng Anh nào bạn yêu thích. Chạm vào bất kỳ từ nào để tra cứu và lưu nhanh vào bộ từ vựng cá nhân.")}
             primaryActionLabel="Dán & Nhập văn bản mới"
             onPrimaryAction={() => setShowInputModal(true)}
             secondaryActionLabel="Mở kho từ vựng"
@@ -367,10 +367,10 @@ export default function EnglishReader() {
                   testID="english-reader-title"
                   style={[styles.readingTitle, { color: palette.textPrimary }]}
                 >
-                  {activeDraft.title || "Văn bản tiếng Anh cá nhân"}
+                  {activeDraft.title || tr("Văn bản tiếng Anh cá nhân")}
                 </Text>
                 <Text style={[styles.progressLabel, { color: palette.textMuted }]}>
-                  {bundledLesson && contentCompleted ? 'Đã hoàn thành bài đọc và câu hỏi · 100%' : `Đã đọc ${readingProgressPercent}% (${activeDraft.position} / ${activeDraft.text.length} ký tự)`}
+                  {bundledLesson && contentCompleted ? tr("Đã hoàn thành bài đọc và câu hỏi · 100%") : tr("Đã đọc {value1}% ({value2} / {value3} ký tự)", { value1: readingProgressPercent, value2: activeDraft.position, value3: activeDraft.text.length })}
                 </Text>
               </View>
 
@@ -378,7 +378,7 @@ export default function EnglishReader() {
               <View style={styles.headerControlButtons}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Đổi cỡ chữ"
+                  accessibilityLabel={tr("Đổi cỡ chữ")}
                   onPress={() => setFontSize((f) => (f === "standard" ? "large" : "standard"))}
                   style={[
                     styles.controlButton,
@@ -395,7 +395,7 @@ export default function EnglishReader() {
 
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Chỉnh sửa văn bản"
+                  accessibilityLabel={tr("Chỉnh sửa văn bản")}
                   disabled={!!bundledLesson}
                   onPress={() => setShowInputModal(true)}
                   style={[
@@ -453,7 +453,7 @@ export default function EnglishReader() {
                     key={token.start}
                     testID={`english-reader-token-${token.start}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`Tra từ: ${token.text}`}
+                    accessibilityLabel={tr("Tra từ: {value1}", { value1: token.text })}
                     onPress={() => {
                       if (busy || meaning.trim()) { setNotice('Hãy lưu hoặc xóa nghĩa đang nhập trước khi tra từ khác.'); return; }
                       const target = readerLookupTarget(activeDraft.text, token.start);
@@ -495,7 +495,7 @@ export default function EnglishReader() {
           <View style={styles.navControlsRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Về đầu văn bản"
+              accessibilityLabel={tr("Về đầu văn bản")}
               disabled={busy || activeDraft.position === 0 || !!meaning.trim()}
               onPress={() => void commit({ ...activeDraft, position: 0 })}
               style={[
@@ -508,14 +508,12 @@ export default function EnglishReader() {
               ]}
             >
               <Ionicons name="play-skip-back-outline" size={16} color={palette.textSecondary} />
-              <Text style={[styles.navButtonSecondaryText, { color: palette.textSecondary }]}>
-                Về đầu
-              </Text>
+              <Text style={[styles.navButtonSecondaryText, { color: palette.textSecondary }]}>{tr("Về đầu")}</Text>
             </Pressable>
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Đọc trang tiếp theo"
+              accessibilityLabel={tr("Đọc trang tiếp theo")}
               disabled={busy || readingWindow.next === null || !!meaning.trim()}
               onPress={() => {
                 if (readingWindow.next !== null)
@@ -529,7 +527,7 @@ export default function EnglishReader() {
                 },
               ]}
             >
-              <Text style={styles.navButtonPrimaryText}>Đọc tiếp</Text>
+              <Text style={styles.navButtonPrimaryText}>{tr("Đọc tiếp")}</Text>
               <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
             </Pressable>
           </View>
@@ -569,24 +567,20 @@ export default function EnglishReader() {
                 <Text style={[styles.lookupHeadword, { color: palette.textPrimary }]}>
                   {word}
                 </Text>
-                <Text style={[styles.lookupHint, { color: palette.textMuted }]}>
-                  Tra cứu trong bộ từ tiếng Anh cá nhân
-                </Text>
+                <Text style={[styles.lookupHint, { color: palette.textMuted }]}>{tr("Tra cứu trong bộ từ tiếng Anh cá nhân")}</Text>
               </View>
               <Pressable onPress={closeLookup} style={styles.closeIconBtn}>
                 <Ionicons name="close" size={22} color={palette.textMuted} />
               </Pressable>
             </View>
 
-            {word ? <Pressable accessibilityRole="button" onPress={() => { setQuickDictionaryQuery(word); setQuickDictionaryVisible(true); }} style={[styles.saveWordButton, { backgroundColor: palette.primaryLight }]}><Text style={[styles.saveWordButtonText, { color: palette.primary }]}>Tra từ điển Anh–Việt · chọn nghĩa chính xác</Text></Pressable> : null}
+            {word ? <Pressable accessibilityRole="button" onPress={() => { setQuickDictionaryQuery(word); setQuickDictionaryVisible(true); }} style={[styles.saveWordButton, { backgroundColor: palette.primaryLight }]}><Text style={[styles.saveWordButtonText, { color: palette.primary }]}>{tr("Tra từ điển Anh–Việt · chọn nghĩa chính xác")}</Text></Pressable> : null}
 
             {lookupBusy ? (
               <ActivityIndicator size="small" color={palette.primary} style={{ marginVertical: 12 }} />
             ) : matches.length > 0 ? (
               <View style={styles.matchesList}>
-                <Text style={[styles.matchedLabel, { color: palette.success }]}>
-                  ✓ Đã có trong bộ từ của bạn:
-                </Text>
+                <Text style={[styles.matchedLabel, { color: palette.success }]}>{tr("✓ Đã có trong bộ từ của bạn:")}</Text>
                 {matches.map((item) => (
                   <View
                     key={item.id}
@@ -611,13 +605,11 @@ export default function EnglishReader() {
               </View>
             ) : (
               <View style={styles.quickAddSection}>
-                <Text style={[styles.quickAddPrompt, { color: palette.textSecondary }]}>
-                  Chưa có nghĩa trong kho từ cá nhân hiện tại. Nhập nghĩa bạn chọn để lưu:
-                </Text>
+                <Text style={[styles.quickAddPrompt, { color: palette.textSecondary }]}>{tr("Chưa có nghĩa trong kho từ cá nhân hiện tại. Nhập nghĩa bạn chọn để lưu:")}</Text>
 
                 <TextInput
-                  accessibilityLabel="Nghĩa tiếng Việt của từ"
-                  placeholder="Nhập nghĩa tiếng Việt…"
+                  accessibilityLabel={tr("Nghĩa tiếng Việt của từ")}
+                  placeholder={tr("Nhập nghĩa tiếng Việt…")}
                   placeholderTextColor={palette.textMuted}
                   value={meaning}
                   onChangeText={setMeaning}
@@ -633,9 +625,7 @@ export default function EnglishReader() {
 
                 {decks.length > 0 ? (
                   <View style={styles.deckSelectRow}>
-                    <Text style={[styles.deckSelectLabel, { color: palette.textMuted }]}>
-                      Lưu vào bộ:
-                    </Text>
+                    <Text style={[styles.deckSelectLabel, { color: palette.textMuted }]}>{tr("Lưu vào bộ:")}</Text>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                       {decks.map((d) => (
                         <Pressable
@@ -665,7 +655,7 @@ export default function EnglishReader() {
 
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Lưu vào bộ từ"
+                  accessibilityLabel={tr("Lưu vào bộ từ")}
                   disabled={busy || !meaning.trim() || !deck}
                   onPress={() => void add()}
                   style={[
@@ -680,9 +670,7 @@ export default function EnglishReader() {
                       styles.saveWordButtonText,
                       { color: !meaning.trim() || !deck ? palette.textMuted : "#FFFFFF" },
                     ]}
-                  >
-                    Lưu từ vào bộ
-                  </Text>
+                  >{tr("Lưu từ vào bộ")}</Text>
                 </Pressable>
               </View>
             )}
@@ -717,20 +705,16 @@ export default function EnglishReader() {
             ]}
           >
             <View style={styles.inputModalHeader}>
-              <Text style={[styles.inputModalTitle, { color: palette.textPrimary }]}>
-                Dán văn bản tiếng Anh
-              </Text>
+              <Text style={[styles.inputModalTitle, { color: palette.textPrimary }]}>{tr("Dán văn bản tiếng Anh")}</Text>
               <Pressable onPress={() => setShowInputModal(false)}>
                 <Ionicons name="close" size={22} color={palette.textMuted} />
               </Pressable>
             </View>
 
-            <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-              Tiêu đề (tùy chọn)
-            </Text>
+            <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>{tr("Tiêu đề (tùy chọn)")}</Text>
             <TextInput
-              accessibilityLabel="Tiêu đề văn bản tiếng Anh"
-              placeholder="Ví dụ: Bài đọc báo, truyện ngắn..."
+              accessibilityLabel={tr("Tiêu đề văn bản tiếng Anh")}
+              placeholder={tr("Ví dụ: Bài đọc báo, truyện ngắn...")}
               placeholderTextColor={palette.textMuted}
               value={draft.title}
               maxLength={200}
@@ -746,12 +730,10 @@ export default function EnglishReader() {
               onChangeText={(title) => setDraft((old) => ({ ...old, title }))}
             />
 
-            <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-              Nội dung tiếng Anh (tối đa 100.000 ký tự)
-            </Text>
+            <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>{tr("Nội dung tiếng Anh (tối đa 100.000 ký tự)")}</Text>
             <TextInput
-              accessibilityLabel="Văn bản tiếng Anh để đọc"
-              placeholder="Dán bài viết hoặc văn bản tiếng Anh tại đây…"
+              accessibilityLabel={tr("Văn bản tiếng Anh để đọc")}
+              placeholder={tr("Dán bài viết hoặc văn bản tiếng Anh tại đây…")}
               placeholderTextColor={palette.textMuted}
               value={draft.text}
               multiline
@@ -775,14 +757,12 @@ export default function EnglishReader() {
                 onPress={() => setShowInputModal(false)}
                 style={[styles.modalCancelBtn, { borderColor: palette.border }]}
               >
-                <Text style={[styles.modalCancelText, { color: palette.textSecondary }]}>
-                  Hủy
-                </Text>
+                <Text style={[styles.modalCancelText, { color: palette.textSecondary }]}>{tr("Hủy")}</Text>
               </Pressable>
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Lưu và đọc ngay"
+                accessibilityLabel={tr("Lưu và đọc ngay")}
                 disabled={busy || !draft.text.trim()}
                 onPress={() => void commit(draft)}
                 style={[
@@ -797,16 +777,14 @@ export default function EnglishReader() {
                     styles.modalSaveText,
                     { color: !draft.text.trim() ? palette.textMuted : "#FFFFFF" },
                   ]}
-                >
-                  Lưu & Đọc ngay
-                </Text>
+                >{tr("Lưu & Đọc ngay")}</Text>
               </Pressable>
             </View>
           </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
-      {bundledLesson && readingWindow?.next === null ? <View style={{ gap: 12 }}>{bundledLesson.questions.map(question => <View key={question.prompt} style={{ gap: 8 }}><Text style={{ color: palette.textPrimary, fontWeight: '800' }}>{question.prompt}</Text>{question.options.map((option, index) => <Pressable key={option} accessibilityRole="button" onPress={() => { if (index !== question.answer) { setQuestionMessage('Hãy đọc lại đoạn văn rồi thử lại.'); return; } void saveEnglishContentProgress(db, bundledLesson.id, { position: contentPosition, completed: true }).then(() => { setContentCompleted(true); setQuestionMessage(question.explanation); }).catch(() => setQuestionMessage('Chưa lưu được kết quả. Hãy thử lại.')); }} style={{ minHeight: 48, padding: 14, borderWidth: 1, borderColor: palette.border, borderRadius: 12 }}><Text style={{ color: palette.textPrimary }}>{option}</Text></Pressable>)}</View>)}<Text style={{ color: palette.success }}>{contentCompleted ? 'Đã đọc và trả lời câu hỏi.' : ''} {questionMessage}</Text></View> : null}
+      {bundledLesson && readingWindow?.next === null ? <View style={{ gap: 12 }}>{bundledLesson.questions.map(question => <View key={question.prompt} style={{ gap: 8 }}><Text style={{ color: palette.textPrimary, fontWeight: '800' }}>{question.prompt}</Text>{question.options.map((option, index) => <Pressable key={option} accessibilityRole="button" onPress={() => { if (index !== question.answer) { setQuestionMessage('Hãy đọc lại đoạn văn rồi thử lại.'); return; } void saveEnglishContentProgress(db, bundledLesson.id, { position: contentPosition, completed: true }).then(() => { setContentCompleted(true); setQuestionMessage(question.explanation); }).catch(() => setQuestionMessage('Chưa lưu được kết quả. Hãy thử lại.')); }} style={{ minHeight: 48, padding: 14, borderWidth: 1, borderColor: palette.border, borderRadius: 12 }}><Text style={{ color: palette.textPrimary }}>{option}</Text></Pressable>)}</View>)}<Text style={{ color: palette.success }}>{contentCompleted ? tr("Đã đọc và trả lời câu hỏi.") : ''} {questionMessage}</Text></View> : null}
       {quickDictionaryVisible ? <EnglishQuickDictionary initialQuery={quickDictionaryQuery} readingContext={readingContext} onViewPersonal={headword => { setQuickDictionaryVisible(false); void lookup(headword, readingContext?.sourceStart ?? 0); }} onClose={() => setQuickDictionaryVisible(false)} /> : null}
     </Screen>
   );

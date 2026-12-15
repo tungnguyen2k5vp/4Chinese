@@ -14,10 +14,12 @@ import { recordLessonActivityEvidence } from '@/db/learning-path';
 import { listToneWords, saveSpeakingPractice } from '@/db/speaking';
 import { useStudySession } from '@/hooks/use-study-session';
 import { speakChinese, stopChineseSpeech } from '@/services/audio/chinese-speech';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { buildToneSamples, toneChoices, toneLabel, withoutPinyinToneMarks, type ToneWord } from '@/services/speaking/tones';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 
 export default function TonesScreen() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -83,33 +85,33 @@ export default function TonesScreen() {
     } catch { if (active.current) setNotice('Chưa lưu được kết quả. Hãy thử chọn lại.'); }
     finally { lock.current = false; setSaving(false); }
   };
-  return <Screen subtitle="Thanh 1–4, thanh nhẹ và 16 cặp thanh. Đáp án theo pinyin trong kho từ.">
-    <Disclosure title="Khám phá đường thanh">
+  return <Screen subtitle={tr("Thanh 1–4, thanh nhẹ và 16 cặp thanh. Đáp án theo pinyin trong kho từ.")}>
+    <Disclosure title={tr("Khám phá đường thanh")}>
       <View style={[card, styles.content]} testID="tone-guide">
-        <View accessibilityRole="radiogroup" accessibilityLabel="Chọn đường thanh để tìm hiểu" style={styles.choices}>
-          {[1, 2, 3, 4, 5].map(tone => <MotionPressable key={tone} accessibilityRole="radio" accessibilityLabel={`Xem ${toneLabel(String(tone)).toLowerCase()}`} accessibilityState={{ checked: tone === guide.tone }} onPress={() => setGuide(current => ({ tone, replay: current.replay + 1, animate: true }))} style={[styles.guideChoice, { backgroundColor: tone === guide.tone ? theme.primarySoft : theme.surface, borderColor: tone === guide.tone ? theme.primary : theme.border }]}><Text style={{ color: theme.textPrimary, fontWeight: '800' }}>{tone === 5 ? 'Nhẹ' : tone}</Text></MotionPressable>)}
+        <View accessibilityRole="radiogroup" accessibilityLabel={tr("Chọn đường thanh để tìm hiểu")} style={styles.choices}>
+          {[1, 2, 3, 4, 5].map(tone => <MotionPressable key={tone} accessibilityRole="radio" accessibilityLabel={`Xem ${toneLabel(String(tone)).toLowerCase()}`} accessibilityState={{ checked: tone === guide.tone }} onPress={() => setGuide(current => ({ tone, replay: current.replay + 1, animate: true }))} style={[styles.guideChoice, { backgroundColor: tone === guide.tone ? theme.primarySoft : theme.surface, borderColor: tone === guide.tone ? theme.primary : theme.border }]}><Text style={{ color: theme.textPrimary, fontWeight: '800' }}>{tone === 5 ? tr("Nhẹ") : tone}</Text></MotionPressable>)}
         </View>
-        <View accessible accessibilityRole="image" accessibilityLabel={`Mô hình tham khảo ${toneLabel(String(guide.tone)).toLowerCase()}`} style={{ alignItems: 'center' }}>
+        <View accessible accessibilityRole="image" accessibilityLabel={tr("Mô hình tham khảo {value1}", { value1: toneLabel(String(guide.tone)).toLowerCase() })} style={{ alignItems: 'center' }}>
           <ToneContour tone={guide.tone} color={theme.primaryText} width={240} height={108} revealKey={focused && guide.animate ? `${guide.tone}:${guide.replay}` : undefined} />
         </View>
         <Text style={styles.pinyin}>{['', 'Thanh 1 · đều', 'Thanh 2 · đi lên', 'Thanh 3 · xuống rồi lên', 'Thanh 4 · đi xuống', 'Thanh nhẹ · phụ thuộc âm tiết trước'][guide.tone]}</Text>
-        <Text style={styles.copy}>Mô hình thanh gốc tham khảo, không đo giọng nói và không đồng bộ với âm thanh. Thanh 3 minh họa dạng đầy đủ; đường thanh nhẹ chỉ là ký hiệu.</Text>
+        <Text style={styles.copy}>{tr("Mô hình thanh gốc tham khảo, không đo giọng nói và không đồng bộ với âm thanh. Thanh 3 minh họa dạng đầy đủ; đường thanh nhẹ chỉ là ký hiệu.")}</Text>
         <View style={[styles.row, { flexWrap: 'wrap' }]}>
-          <PrimaryButton label="Minh họa lại" variant="secondary" onPress={() => setGuide(current => ({ ...current, replay: current.replay + 1, animate: true }))} />
-          <PrimaryButton label="Hiện toàn đường" variant="ghost" onPress={() => setGuide(current => ({ ...current, animate: false }))} />
+          <PrimaryButton label={tr("Minh họa lại")} variant="secondary" onPress={() => setGuide(current => ({ ...current, replay: current.replay + 1, animate: true }))} />
+          <PrimaryButton label={tr("Hiện toàn đường")} variant="ghost" onPress={() => setGuide(current => ({ ...current, animate: false }))} />
         </View>
-        {guideSample ? <PrimaryButton label={playing ? 'Dừng âm mẫu' : `Nghe ví dụ: ${guideSample.hanzi} · ${guideSample.pinyin}`} disabled={micBusy || saving} variant="ghost" onPress={() => playing ? stop() : void play(guideSample.hanzi, false)} /> : <Text style={styles.copy}>Chưa có từ một âm tiết phù hợp để nghe minh họa thanh này.</Text>}
+        {guideSample ? <PrimaryButton label={playing ? tr("Dừng âm mẫu") : tr("Nghe ví dụ: {value1} · {value2}", { value1: guideSample.hanzi, value2: guideSample.pinyin })} disabled={micBusy || saving} variant="ghost" onPress={() => playing ? stop() : void play(guideSample.hanzi, false)} /> : <Text style={styles.copy}>{tr("Chưa có từ một âm tiết phù hợp để nghe minh họa thanh này.")}</Text>}
       </View>
     </Disclosure>
     <View style={styles.row}>
-      <PrimaryButton style={styles.flex} label={pair ? 'Cặp thanh' : 'Một thanh'} disabled={saving || micBusy} variant="secondary" onPress={() => { reset(); setIndex(0); setPair(!pair); }} />
-      <PrimaryButton style={styles.flex} label={listen ? 'Nghe rồi chọn' : 'Đọc pinyin'} disabled={saving || micBusy} variant="ghost" onPress={() => { reset(); setIndex(0); setListen(!listen); }} />
+      <PrimaryButton style={styles.flex} label={pair ? tr("Cặp thanh") : tr("Một thanh")} disabled={saving || micBusy} variant="secondary" onPress={() => { reset(); setIndex(0); setPair(!pair); }} />
+      <PrimaryButton style={styles.flex} label={listen ? tr("Nghe rồi chọn") : tr("Đọc pinyin")} disabled={saving || micBusy} variant="ghost" onPress={() => { reset(); setIndex(0); setListen(!listen); }} />
     </View>
     {loading ? <ActivityIndicator color={theme.primaryText} /> : sample ? <View style={[card, styles.content]}>
-      <Text style={styles.copy}>Bài {(index % samples.length) + 1}/{samples.length}</Text>
+      <Text style={styles.copy}>{tr("Bài {value1}/{value2}", { value1: (index % samples.length) + 1, value2: samples.length })}</Text>
       {!listen || answer ? <><Text style={styles.hanzi}>{sample.hanzi}</Text><Text style={styles.pinyin}>{answer ? sample.pinyin : withoutPinyinToneMarks(sample.pinyin)}</Text><Text style={styles.copy}>{sample.meaning}</Text></> : <Text style={styles.hanzi}>?</Text>}
-      <PrimaryButton label={playing ? 'Dừng mẫu' : 'Nghe mẫu'} disabled={micBusy || saving} onPress={() => playing ? stop() : void play(sample.hanzi)} />
-      <View accessibilityRole="radiogroup" accessibilityLabel={pair ? 'Chọn cặp thanh điệu' : 'Chọn thanh điệu'} style={styles.choices}>{toneChoices(pair).map((value) => {
+      <PrimaryButton label={playing ? tr("Dừng mẫu") : tr("Nghe mẫu")} disabled={micBusy || saving} onPress={() => playing ? stop() : void play(sample.hanzi)} />
+      <View accessibilityRole="radiogroup" accessibilityLabel={pair ? tr("Chọn cặp thanh điệu") : tr("Chọn thanh điệu")} style={styles.choices}>{toneChoices(pair).map((value) => {
         const selected = answer === value;
         const disabled = !!answer || saving || micBusy || (listen && !heard);
         const contour = value.split('-').map(Number);
@@ -120,21 +122,21 @@ export default function TonesScreen() {
         </Pressable>;
       })}</View>
       {answer ? <>
-        <Text accessibilityLiveRegion="polite" style={styles.pinyin}>{answer === sample.answer ? 'Đúng' : 'Chưa đúng'} · {toneLabel(sample.answer)}</Text>
-        <Text style={styles.copy}>{sample.listeningSafe ? 'Có thể nghe và ghi âm đối chiếu bên dưới.' : 'Đây là thanh gốc trong từ điển. Khi đọc liền có biến điệu, nên không dùng mẫu này để chấm bài nghe thanh gốc.'}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.pinyin}>{answer === sample.answer ? tr("Đúng") : tr("Chưa đúng")} · {toneLabel(sample.answer)}</Text>
+        <Text style={styles.copy}>{sample.listeningSafe ? tr("Có thể nghe và ghi âm đối chiếu bên dưới.") : tr("Đây là thanh gốc trong từ điển. Khi đọc liền có biến điệu, nên không dùng mẫu này để chấm bài nghe thanh gốc.")}</Text>
         <LocalVoiceRecorder key={`${sample.id}-${index}-${pair}-${listen}`} playbackBlocked={playing} onRecordingChange={recordingChanged} />
-        <PrimaryButton label="Bài tiếp" disabled={micBusy} onPress={() => { reset(); setIndex(index + 1); }} />
+        <PrimaryButton label={tr("Bài tiếp")} disabled={micBusy} onPress={() => { reset(); setIndex(index + 1); }} />
       </> : null}
-      {!listen && !answer ? <Text style={styles.copy}>Chọn thanh ghi trong pinyin; nghe mẫu không thay thế thanh gốc.</Text> : null}
+      {!listen && !answer ? <Text style={styles.copy}>{tr("Chọn thanh ghi trong pinyin; nghe mẫu không thay thế thanh gốc.")}</Text> : null}
       {answer && samples.find((item) => item.answer !== sample.answer && item.listeningSafe) ?
-        <PrimaryButton variant="secondary" label="Nghe một thanh khác để đối chiếu" disabled={micBusy} onPress={() => {
+        <PrimaryButton variant="secondary" label={tr("Nghe một thanh khác để đối chiếu")} disabled={micBusy} onPress={() => {
           const other = samples.find((item) => item.answer !== sample.answer && item.listeningSafe)!;
           setNotice(`Mẫu đối chiếu: ${other.hanzi} · ${other.pinyin} · ${toneLabel(other.answer)}`);
           void play(other.hanzi, false);
         }} /> : null}
-    </View> : <Text style={styles.copy}>Chưa có từ phù hợp cho kiểu bài này.</Text>}
+    </View> : <Text style={styles.copy}>{tr("Chưa có từ phù hợp cho kiểu bài này.")}</Text>}
     {notice ? <Text accessibilityLiveRegion="polite" style={styles.copy}>{notice}</Text> : null}
-    <Text style={styles.copy}>Giọng mẫu là TTS trên thiết bị, không phải bản thu chứng nhận thanh điệu. Ghi âm chỉ để tự nghe lại, không chấm điểm giọng nói.</Text>
+    <Text style={styles.copy}>{tr("Giọng mẫu là TTS trên thiết bị, không phải bản thu chứng nhận thanh điệu. Ghi âm chỉ để tự nghe lại, không chấm điểm giọng nói.")}</Text>
   </Screen>;
 }
 

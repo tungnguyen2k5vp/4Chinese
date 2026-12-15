@@ -42,6 +42,7 @@ import { useModalAnimationType } from "@/hooks/use-reduced-motion";
 import { shuffleEnglishQueue } from "@/services/english/flashcards";
 import { readEnglishContext } from "@/services/english/reading-context";
 import { buildMeaningChoices, englishClozeForCard, exerciseForQuestion, nextReviewProgress, type EnglishReviewExercise, type EnglishReviewMode } from "@/services/english/review-exercises";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import type { LearningSessionContext } from "@/services/languages/config";
@@ -86,6 +87,7 @@ function measureResponseTime(startedAt: number) {
 }
 
 export function EnglishReviewFlow({ mode, quick = false, deckId, preview = false, learn }: Props) {
+  const tr = useTranslate();
   const db = useEnglishDatabase();
   const { preferences } = useLearningLanguage();
   const theme = useTheme();
@@ -380,7 +382,7 @@ export function EnglishReviewFlow({ mode, quick = false, deckId, preview = false
   };
 
   if (phase === "WARMUP") {
-    if (loading || !roundCards.length) return <Screen hideHeader compact><View style={styles.center}>{loading ? <ActivityIndicator color={palette.primary} /> : <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text><PrimaryButton label="Thử tải lại" onPress={() => { setError(""); setLoadAttempt(value => value + 1); }} /><PrimaryButton variant="secondary" label="Quay lại chọn từ" onPress={() => router.back()} /></>}</View></Screen>;
+    if (loading || !roundCards.length) return <Screen hideHeader compact><View style={styles.center}>{loading ? <ActivityIndicator color={palette.primary} /> : <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text><PrimaryButton label={tr("Thử tải lại")} onPress={() => { setError(""); setLoadAttempt(value => value + 1); }} /><PrimaryButton variant="secondary" label={tr("Quay lại chọn từ")} onPress={() => router.back()} /></>}</View></Screen>;
     return <EnglishNewWordWarmup cards={roundCards} onExit={() => router.back()} onComplete={async () => {
       const ready = await beginEnglishNewWordReview(db, roundCards.map(item => item.id), deckId);
       setRoundCards(ready); setQueue(ready); setRoundTarget(ready.length);
@@ -391,49 +393,49 @@ export function EnglishReviewFlow({ mode, quick = false, deckId, preview = false
   }
 
   if (loading && !settingsLoaded && phase === "SETUP") {
-    return <Screen hideHeader><View style={styles.center}><ActivityIndicator color={palette.primary} /><Text style={{ color: palette.textSecondary }}>Đang tải lượt ôn…</Text></View></Screen>;
+    return <Screen hideHeader><View style={styles.center}><ActivityIndicator color={palette.primary} /><Text style={{ color: palette.textSecondary }}>{tr("Đang tải lượt ôn…")}</Text></View></Screen>;
   }
 
   if (phase === "SETUP") {
     return (
-      <Screen title="Ôn tập tiếng Anh" subtitle={deckId ? "Bộ từ riêng · chọn số từ cho lượt này" : "Ôn từ đến hạn theo từng lượt, không bỏ sót phần còn lại."}>
-        {error ? <View style={[styles.notice, { borderColor: palette.error, backgroundColor: palette.errorLight }]}><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void startRound()}><Text style={{ color: palette.primary, fontWeight: "800" }}>Thử lại</Text></Pressable></View> : null}
+      <Screen title={tr("Ôn tập tiếng Anh")} subtitle={deckId ? tr("Bộ từ riêng · chọn số từ cho lượt này") : tr("Ôn từ đến hạn theo từng lượt, không bỏ sót phần còn lại.")}>
+        {error ? <View style={[styles.notice, { borderColor: palette.error, backgroundColor: palette.errorLight }]}><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void startRound()}><Text style={{ color: palette.primary, fontWeight: "800" }}>{tr("Thử lại")}</Text></Pressable></View> : null}
         <View testID="english-review-setup" style={[styles.setupCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.eyebrow, { color: palette.primary }]}>CẦN ÔN TẬP</Text>
-          <Text accessibilityRole="header" style={[styles.setupCount, { color: palette.textPrimary }]}>{dueCount} từ đến hạn</Text>
-          {visualPreview ? <Text testID="english-review-preview-badge" style={[styles.bodySmall, { color: palette.primary, fontWeight: "800" }]}>DỮ LIỆU XEM THỬ · KHÔNG GHI VÀO LỊCH HỌC</Text> : null}
-          <Text style={[styles.body, { color: palette.textSecondary }]}>Mỗi lượt sẽ xen kẽ chọn nghĩa và nghe/điền từ. Từ trả lời sai sẽ quay lại trong lượt để bạn củng cố.</Text>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Số từ mỗi lượt</Text>
-          <View style={styles.batchRow} accessibilityLabel="Chọn số từ mỗi lượt">
+          <Text style={[styles.eyebrow, { color: palette.primary }]}>{tr("CẦN ÔN TẬP")}</Text>
+          <Text accessibilityRole="header" style={[styles.setupCount, { color: palette.textPrimary }]}>{tr("{value1} từ đến hạn", { value1: dueCount })}</Text>
+          {visualPreview ? <Text testID="english-review-preview-badge" style={[styles.bodySmall, { color: palette.primary, fontWeight: "800" }]}>{tr("DỮ LIỆU XEM THỬ · KHÔNG GHI VÀO LỊCH HỌC")}</Text> : null}
+          <Text style={[styles.body, { color: palette.textSecondary }]}>{tr("Mỗi lượt sẽ xen kẽ chọn nghĩa và nghe/điền từ. Từ trả lời sai sẽ quay lại trong lượt để bạn củng cố.")}</Text>
+          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>{tr("Số từ mỗi lượt")}</Text>
+          <View style={styles.batchRow} accessibilityLabel={tr("Chọn số từ mỗi lượt")}>
             {ENGLISH_REVIEW_BATCH_SIZES.map(size => {
               const active = settings.reviewBatchSize === size;
               return <Pressable key={size} accessibilityRole="radio" accessibilityState={{ selected: active }} disabled={settingsBusy} onPress={() => void updateSetting({ reviewBatchSize: size })} style={[styles.batchOption, { backgroundColor: active ? palette.primary : palette.surface, borderColor: active ? palette.primary : palette.border }]}><Text style={{ color: active ? "#fff" : palette.textPrimary, fontSize: 18, fontWeight: "900" }}>{size}</Text></Pressable>;
             })}
           </View>
           <Text style={[styles.bodySmall, { color: palette.textMuted }]}>
-            {dueCount === 0 ? "Hiện chưa có từ đến hạn." : `Lượt này ôn tối đa ${Math.min(settings.reviewBatchSize, dueCount)} từ; từ còn lại được giữ cho lượt tiếp theo.`}
+            {dueCount === 0 ? tr("Hiện chưa có từ đến hạn.") : tr("Lượt này ôn tối đa {value1} từ; từ còn lại được giữ cho lượt tiếp theo.", { value1: Math.min(settings.reviewBatchSize, dueCount) })}
           </Text>
           <PrimaryButton
-            label={dueCount ? `Ôn ${Math.min(settings.reviewBatchSize, dueCount)} từ ngay` : "Chưa có từ đến hạn"}
+            label={dueCount ? tr("Ôn {value1} từ ngay", { value1: Math.min(settings.reviewBatchSize, dueCount) }) : tr("Chưa có từ đến hạn")}
             disabled={!dueCount || settingsBusy}
             onPress={() => void startRound()}
           />
-          <PrimaryButton label="Ôn bằng flashcard · tự đánh giá" variant="ghost" disabled={!dueCount || settingsBusy} onPress={() => router.push({ pathname: '/english/review', params: { legacy: 'true', mode: 'MEANING', ...(deckId ? { deckId } : {}), ...(quick ? { quick: '1' } : {}), ...(visualPreview ? { preview: 'true' } : {}) } } as Href)} />
+          <PrimaryButton label={tr("Ôn bằng flashcard · tự đánh giá")} variant="ghost" disabled={!dueCount || settingsBusy} onPress={() => router.push({ pathname: '/english/review', params: { legacy: 'true', mode: 'MEANING', ...(deckId ? { deckId } : {}), ...(quick ? { quick: '1' } : {}), ...(visualPreview ? { preview: 'true' } : {}) } } as Href)} />
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backAction}><Text style={{ color: palette.textSecondary, fontWeight: "700" }}>Quay lại</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backAction}><Text style={{ color: palette.textSecondary, fontWeight: "700" }}>{tr("Quay lại")}</Text></Pressable>
       </Screen>
     );
   }
 
   if (phase === "EMPTY") {
-    return <Screen title="Ôn tập tiếng Anh"><View style={[styles.setupCard, { backgroundColor: palette.surface, borderColor: palette.border }]}><Text accessibilityRole="header" style={[styles.completionTitle, { color: palette.textPrimary }]}>Không còn từ đến hạn</Text><Text style={{ color: palette.textSecondary, lineHeight: 23 }}>Bạn đã hoàn thành các từ đang đến hạn trong bộ này. Các từ khác được giữ nguyên lịch ôn.</Text><PrimaryButton label="Về kế hoạch học" onPress={() => router.push("/english/activity" as Href)} /></View></Screen>;
+    return <Screen title={tr("Ôn tập tiếng Anh")}><View style={[styles.setupCard, { backgroundColor: palette.surface, borderColor: palette.border }]}><Text accessibilityRole="header" style={[styles.completionTitle, { color: palette.textPrimary }]}>{tr("Không còn từ đến hạn")}</Text><Text style={{ color: palette.textSecondary, lineHeight: 23 }}>{tr("Bạn đã hoàn thành các từ đang đến hạn trong bộ này. Các từ khác được giữ nguyên lịch ôn.")}</Text><PrimaryButton label={tr("Về kế hoạch học")} onPress={() => router.push("/english/activity" as Href)} /></View></Screen>;
   }
 
   if (phase === "COMPLETE") {
     return (
       <Screen hideHeader>
         <View testID="english-review-complete" style={[styles.completeScreen, { backgroundColor: palette.background }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Đóng kết quả ôn tập" onPress={() => router.back()} style={styles.closeAction}><Ionicons name="close" size={26} color={palette.textMuted} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng kết quả ôn tập")} onPress={() => router.back()} style={styles.closeAction}><Ionicons name="close" size={26} color={palette.textMuted} /></Pressable>
           <View style={[styles.celebrationGraphic, { backgroundColor: palette.primaryLight }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <View style={[styles.bar, { height: 26, backgroundColor: "#F59E0B" }]} />
             <View style={[styles.bar, { height: 54, backgroundColor: "#84CC16" }]} />
@@ -443,17 +445,17 @@ export function EnglishReviewFlow({ mode, quick = false, deckId, preview = false
             <Ionicons name="trending-up" size={36} color={palette.success} style={{ marginLeft: 5 }} />
             <Ionicons name="star" size={20} color="#FBBF24" style={styles.starIcon} />
           </View>
-          <Text accessibilityRole="header" style={[styles.celebrationTitle, { color: palette.textPrimary }]}>{newWordSession ? `Đã học xong ${roundTarget} từ mới!` : "Hoàn thành lượt ôn!"}</Text>
-          <View style={styles.scoreRow}><Ionicons name="arrow-up-circle" size={28} color={palette.success} /><Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>{reviewedCount} từ đã ôn</Text><Text style={{ color: palette.textMuted }}>·</Text><Text style={{ color: palette.success, fontWeight: "800" }}>{firstPassCorrect} đúng lần đầu</Text></View>
+          <Text accessibilityRole="header" style={[styles.celebrationTitle, { color: palette.textPrimary }]}>{newWordSession ? tr("Đã học xong {value1} từ mới!", { value1: roundTarget }) : tr("Hoàn thành lượt ôn!")}</Text>
+          <View style={styles.scoreRow}><Ionicons name="arrow-up-circle" size={28} color={palette.success} /><Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>{tr("{value1} từ đã ôn", { value1: reviewedCount })}</Text><Text style={{ color: palette.textMuted }}>·</Text><Text style={{ color: palette.success, fontWeight: "800" }}>{tr("{value1} đúng lần đầu", { value1: firstPassCorrect })}</Text></View>
           <View style={[styles.resultCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Tiến trình lượt này</Text>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>{tr("Tiến trình lượt này")}</Text>
             <Text style={[styles.progressResult, { color: palette.primary }]}>{roundTarget}/{roundTarget}</Text>
             <View style={[styles.progressTrack, { backgroundColor: palette.surfaceHighlight }]}><View style={[styles.progressFill, { width: "100%", backgroundColor: palette.primary }]} /></View>
-            <Text style={{ color: palette.textSecondary, lineHeight: 22 }}>{remainingDue > 0 ? `Bạn còn ${remainingDue} từ cần ôn. Tiến độ của chúng được giữ lại cho lượt tiếp theo.` : "Tuyệt vời — hiện không còn từ nào đến hạn."}</Text>
+            <Text style={{ color: palette.textSecondary, lineHeight: 22 }}>{remainingDue > 0 ? tr("Bạn còn {value1} từ cần ôn. Tiến độ của chúng được giữ lại cho lượt tiếp theo.", { value1: remainingDue }) : tr("Tuyệt vời — hiện không còn từ nào đến hạn.")}</Text>
           </View>
-          {newWordSession && deckId ? <PrimaryButton label="Chọn thêm từ mới" onPress={() => router.replace({ pathname: "/english/decks/[id]/learn", params: { id: deckId } } as Href)} /> : null}
-          {remainingDue > 0 ? <PrimaryButton label={newWordSession ? `Ôn ${Math.min(settings.reviewBatchSize, remainingDue)} từ đến hạn khác` : `Tiếp tục học · ôn tối đa ${Math.min(settings.reviewBatchSize, remainingDue)} từ`} onPress={() => void startRound()} /> : <PrimaryButton variant={newWordSession ? "secondary" : "primary"} label="Về kế hoạch học" onPress={() => router.push("/english/activity" as Href)} />}
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backAction}><Text style={{ color: palette.textSecondary, fontWeight: "700" }}>Dừng tại đây</Text></Pressable>
+          {newWordSession && deckId ? <PrimaryButton label={tr("Chọn thêm từ mới")} onPress={() => router.replace({ pathname: "/english/decks/[id]/learn", params: { id: deckId } } as Href)} /> : null}
+          {remainingDue > 0 ? <PrimaryButton label={newWordSession ? tr("Ôn {value1} từ đến hạn khác", { value1: Math.min(settings.reviewBatchSize, remainingDue) }) : tr("Tiếp tục học · ôn tối đa {value1} từ", { value1: Math.min(settings.reviewBatchSize, remainingDue) })} onPress={() => void startRound()} /> : <PrimaryButton variant={newWordSession ? "secondary" : "primary"} label={tr("Về kế hoạch học")} onPress={() => router.push("/english/activity" as Href)} />}
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backAction}><Text style={{ color: palette.textSecondary, fontWeight: "700" }}>{tr("Dừng tại đây")}</Text></Pressable>
         </View>
       </Screen>
     );
@@ -480,29 +482,29 @@ export function EnglishReviewFlow({ mode, quick = false, deckId, preview = false
     <Screen hideHeader scroll={false} compact avoidKeyboard safeAreaEdges={["top", "bottom"]}>
       <View style={[styles.reviewRoot, { backgroundColor: palette.background }]}>
         <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Thoát lượt ôn" onPress={() => router.back()} style={styles.iconButton}><Ionicons name="close" size={25} color={palette.textPrimary} /></Pressable>
-          <Text accessibilityRole="header" style={[styles.topTitle, { color: palette.textPrimary }]}>{newWordSession ? "Học từ mới" : exercise === "CHOICE" ? "Chọn nghĩa chính xác" : "Nghe & hoàn thiện câu"}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt lượt ôn" onPress={() => setSettingsVisible(true)} style={styles.iconButton}><Ionicons name="options-outline" size={23} color={palette.textPrimary} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr("Thoát lượt ôn")} onPress={() => router.back()} style={styles.iconButton}><Ionicons name="close" size={25} color={palette.textPrimary} /></Pressable>
+          <Text accessibilityRole="header" style={[styles.topTitle, { color: palette.textPrimary }]}>{newWordSession ? tr("Học từ mới") : exercise === "CHOICE" ? tr("Chọn nghĩa chính xác") : tr("Nghe & hoàn thiện câu")}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr("Cài đặt lượt ôn")} onPress={() => setSettingsVisible(true)} style={styles.iconButton}><Ionicons name="options-outline" size={23} color={palette.textPrimary} /></Pressable>
         </View>
         {newWordSession ? <EnglishLearningProgress completed={roundTarget * 2 + progress} total={roundTarget * 3} /> : <View style={styles.progressHeader}>
-          <AnimatedProgressBar testID="english-review-progress" progress={roundTarget ? progress / roundTarget : 0} height={12} color={palette.primary} trackColor={palette.surfaceHighlight} accessibilityLabel="Tiến trình lượt ôn" accessibilityValue={{ min: 0, max: roundTarget, now: progress }} />
-          <Text testID="english-review-progress-caption" style={[styles.progressCaption, { color: palette.textMuted }]}>{progress}/{roundTarget} · {reviewedCount}/{roundTarget} từ đã gặp · {Math.floor(activeSeconds / 60)}:{String(activeSeconds % 60).padStart(2, "0")}</Text>
+          <AnimatedProgressBar testID="english-review-progress" progress={roundTarget ? progress / roundTarget : 0} height={12} color={palette.primary} trackColor={palette.surfaceHighlight} accessibilityLabel={tr("Tiến trình lượt ôn")} accessibilityValue={{ min: 0, max: roundTarget, now: progress }} />
+          <Text testID="english-review-progress-caption" style={[styles.progressCaption, { color: palette.textMuted }]}>{tr("{value1}/{value2} · {value3}/{value4} từ đã gặp · {value5}:{value6}", { value1: progress, value2: roundTarget, value3: reviewedCount, value4: roundTarget, value5: Math.floor(activeSeconds / 60), value6: String(activeSeconds % 60).padStart(2, "0") })}</Text>
         </View>}
-        {visualPreview ? <Text testID="english-review-preview-badge" style={{ color: palette.primary, fontSize: 12, fontWeight: "800", textAlign: "center" }}>DỮ LIỆU XEM THỬ · KHÔNG GHI VÀO LỊCH HỌC</Text> : null}
+        {visualPreview ? <Text testID="english-review-preview-badge" style={{ color: palette.primary, fontSize: 12, fontWeight: "800", textAlign: "center" }}>{tr("DỮ LIỆU XEM THỬ · KHÔNG GHI VÀO LỊCH HỌC")}</Text> : null}
 
-        {error ? <View style={[styles.notice, { borderColor: palette.error, backgroundColor: palette.errorLight }]}><Text accessibilityRole="alert" style={{ color: palette.error, flex: 1 }}>{error}</Text><Pressable accessibilityRole="button" disabled={busy} onPress={() => { if (pendingAnswer.current) void recordAnswer(pendingAnswer.current.correct, "", true); else void startRound(); }}><Text style={{ color: palette.primary, fontWeight: "800" }}>Thử lại</Text></Pressable></View> : null}
+        {error ? <View style={[styles.notice, { borderColor: palette.error, backgroundColor: palette.errorLight }]}><Text accessibilityRole="alert" style={{ color: palette.error, flex: 1 }}>{error}</Text><Pressable accessibilityRole="button" disabled={busy} onPress={() => { if (pendingAnswer.current) void recordAnswer(pendingAnswer.current.correct, "", true); else void startRound(); }}><Text style={{ color: palette.primary, fontWeight: "800" }}>{tr("Thử lại")}</Text></Pressable></View> : null}
 
         {activeCard ? (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.questionContent, compact && styles.questionContentCompact]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <StudyTransition turnKey={`${questionIndex}:${activeCard.id}:${exercise}`} style={[styles.exerciseCard, { backgroundColor: palette.surface, borderColor: palette.border }]} testID="english-review-card">
               <View style={styles.cardMetaRow}>
-                <View style={[styles.badge, { backgroundColor: palette.primaryLight }]}><Text style={{ color: palette.primary, fontWeight: "800" }}>{activeCard.pos || "TỪ VỰNG"}</Text></View>
-                <Text style={{ color: palette.textMuted }}>{quick ? "ÔN NHANH" : `${Math.min(roundTarget, reviewedCount + 1)}/${roundTarget}`}</Text>
+                <View style={[styles.badge, { backgroundColor: palette.primaryLight }]}><Text style={{ color: palette.primary, fontWeight: "800" }}>{activeCard.pos || tr("TỪ VỰNG")}</Text></View>
+                <Text style={{ color: palette.textMuted }}>{quick ? tr("ÔN NHANH") : `${Math.min(roundTarget, reviewedCount + 1)}/${roundTarget}`}</Text>
               </View>
 
               {exercise === "CHOICE" ? (
                 <>
-                  <Text style={[styles.questionLabel, { color: palette.textSecondary }]}>Chọn nghĩa tiếng Việt đúng</Text>
+                  <Text style={[styles.questionLabel, { color: palette.textSecondary }]}>{tr("Chọn nghĩa tiếng Việt đúng")}</Text>
                   <Text testID="english-review-question" style={[styles.headword, { color: palette.textPrimary }]}>{activeCard.headword}</Text>
                   {activeCard.ipa ? <Text style={[styles.ipa, { color: palette.textMuted }]}>{activeCard.ipa}</Text> : null}
                   <EnglishAudioButton text={activeCard.headword} defaultAccent={context.pronunciationVariant === "en-GB" ? "en-GB" : "en-US"} />
@@ -515,19 +517,19 @@ export function EnglishReviewFlow({ mode, quick = false, deckId, preview = false
                 </>
               ) : (
                 <>
-                  <Text style={[styles.questionLabel, { color: palette.textSecondary }]}>Nghe từ, rồi điền vào câu</Text>
+                  <Text style={[styles.questionLabel, { color: palette.textSecondary }]}>{tr("Nghe từ, rồi điền vào câu")}</Text>
                   <View style={[styles.audioPrompt, { backgroundColor: palette.surfaceSubtle, borderColor: palette.border }]}>
-                    <Text style={[styles.audioPromptTitle, { color: palette.textPrimary }]}>{cloze ? "Câu ví dụ" : "Từ cần ôn"}</Text>
-                    {cloze ? <Text testID="english-review-cloze" style={[styles.clozeText, { color: palette.textPrimary }]}>{cloze.sentence}</Text> : <Text style={[styles.body, { color: palette.textSecondary }]}>Từ này chưa có câu ví dụ được lưu. Nghe phát âm, dựa vào nghĩa và điền từ.</Text>}
-                    <Text style={[styles.meaningCue, { color: palette.textMuted }]}>Nghĩa: {activeCard.meaning_vi}</Text>
+                    <Text style={[styles.audioPromptTitle, { color: palette.textPrimary }]}>{cloze ? tr("Câu ví dụ") : tr("Từ cần ôn")}</Text>
+                    {cloze ? <Text testID="english-review-cloze" style={[styles.clozeText, { color: palette.textPrimary }]}>{cloze.sentence}</Text> : <Text style={[styles.body, { color: palette.textSecondary }]}>{tr("Từ này chưa có câu ví dụ được lưu. Nghe phát âm, dựa vào nghĩa và điền từ.")}</Text>}
+                    <Text style={[styles.meaningCue, { color: palette.textMuted }]}>{tr("Nghĩa: {value1}", { value1: activeCard.meaning_vi })}</Text>
                     <EnglishAudioButton text={activeCard.headword} defaultAccent={context.pronunciationVariant === "en-GB" ? "en-GB" : "en-US"} />
                   </View>
                   <TextInput
-                    accessibilityLabel="Điền từ tiếng Anh còn thiếu"
+                    accessibilityLabel={tr("Điền từ tiếng Anh còn thiếu")}
                     testID="english-review-answer"
                     value={answerText}
                     onChangeText={setAnswerText}
-                    placeholder="Nhập từ còn thiếu"
+                    placeholder={tr("Nhập từ còn thiếu")}
                     placeholderTextColor={palette.textMuted}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -536,45 +538,45 @@ export function EnglishReviewFlow({ mode, quick = false, deckId, preview = false
                     editable={!busy}
                     style={[styles.answerInput, { backgroundColor: palette.surface, color: palette.textPrimary, borderColor: palette.border }]}
                   />
-                  {hintVisible ? <StudyTransition turnKey={`${questionIndex}:hint`} effect="reveal" animateOnMount accessibilityLiveRegion="polite" style={[styles.hintCard, { backgroundColor: palette.primaryLight }]}><Text style={{ color: palette.primary, fontWeight: "900" }}>Gợi ý</Text><Text style={[styles.hintText, { color: palette.textPrimary }]}>{maskedAnswer(answerKey)}</Text></StudyTransition> : null}
+                  {hintVisible ? <StudyTransition turnKey={`${questionIndex}:hint`} effect="reveal" animateOnMount accessibilityLiveRegion="polite" style={[styles.hintCard, { backgroundColor: palette.primaryLight }]}><Text style={{ color: palette.primary, fontWeight: "900" }}>{tr("Gợi ý")}</Text><Text style={[styles.hintText, { color: palette.textPrimary }]}>{maskedAnswer(answerKey)}</Text></StudyTransition> : null}
                   <View style={styles.hintActions}>
-                    <Pressable accessibilityRole="button" onPress={openHint} disabled={hintVisible || busy} style={[styles.secondaryAction, { borderColor: palette.border }]}><Text style={{ color: palette.primary, fontWeight: "800" }}>{hintVisible ? "Đã hiện gợi ý" : "Gợi ý"}</Text></Pressable>
-                    <Pressable accessibilityRole="button" onPress={dontKnow} disabled={busy} style={[styles.secondaryAction, { borderColor: palette.border }]}><Text style={{ color: palette.error, fontWeight: "800" }}>Không biết</Text></Pressable>
+                    <Pressable accessibilityRole="button" onPress={openHint} disabled={hintVisible || busy} style={[styles.secondaryAction, { borderColor: palette.border }]}><Text style={{ color: palette.primary, fontWeight: "800" }}>{hintVisible ? tr("Đã hiện gợi ý") : tr("Gợi ý")}</Text></Pressable>
+                    <Pressable accessibilityRole="button" onPress={dontKnow} disabled={busy} style={[styles.secondaryAction, { borderColor: palette.border }]}><Text style={{ color: palette.error, fontWeight: "800" }}>{tr("Không biết")}</Text></Pressable>
                   </View>
                 </>
               )}
             </StudyTransition>
-            <PrimaryButton label="Kiểm tra" disabled={busy || (exercise === "CHOICE" ? !selectedChoice : !answerText.trim())} onPress={exercise === "CHOICE" ? selectChoice : answerFill} />
+            <PrimaryButton label={tr("Kiểm tra")} disabled={busy || (exercise === "CHOICE" ? !selectedChoice : !answerText.trim())} onPress={exercise === "CHOICE" ? selectChoice : answerFill} />
           </ScrollView>
-        ) : <View style={styles.center}><ActivityIndicator color={palette.primary} /><Text style={{ color: palette.textSecondary }}>Đang chuẩn bị câu tiếp theo…</Text></View>}
+        ) : <View style={styles.center}><ActivityIndicator color={palette.primary} /><Text style={{ color: palette.textSecondary }}>{tr("Đang chuẩn bị câu tiếp theo…")}</Text></View>}
       </View>
 
       <Modal visible={!!feedback} transparent animationType={modalAnimation} onRequestClose={dismissFeedback}>
         <View style={styles.sheetOverlay}>
-          <Pressable accessibilityLabel="Đóng phản hồi" onPress={dismissFeedback} style={styles.scrim} />
+          <Pressable accessibilityLabel={tr("Đóng phản hồi")} onPress={dismissFeedback} style={styles.scrim} />
           <ScrollView style={[styles.feedbackSheet, { backgroundColor: palette.surface, borderColor: palette.border }]} contentContainerStyle={styles.feedbackContent} keyboardShouldPersistTaps="handled">
             <View style={styles.handle} />
-            {feedback ? <StudyTransition turnKey={`${questionIndex}:${feedback.card.id}:${feedback.correct}`} effect={feedback.correct ? 'success' : 'error'} durationMs={feedback.correct ? 280 : 240} animateOnMount testID="english-answer-feedback" accessibilityLiveRegion="polite" style={[styles.feedbackHeader, { borderColor: palette.border }]}><Ionicons name={feedback.correct ? "checkmark-circle" : "refresh-outline"} size={34} color={feedback.correct ? palette.success : palette.error} /><Text accessibilityRole="header" style={{ color: feedback.correct ? palette.success : palette.error, fontSize: 22, fontWeight: "900" }}>{feedback.correct ? "Chính xác!" : "Cùng xem lại nhé"}</Text></StudyTransition> : null}
+            {feedback ? <StudyTransition turnKey={`${questionIndex}:${feedback.card.id}:${feedback.correct}`} effect={feedback.correct ? 'success' : 'error'} durationMs={feedback.correct ? 280 : 240} animateOnMount testID="english-answer-feedback" accessibilityLiveRegion="polite" style={[styles.feedbackHeader, { borderColor: palette.border }]}><Ionicons name={feedback.correct ? "checkmark-circle" : "refresh-outline"} size={34} color={feedback.correct ? palette.success : palette.error} /><Text accessibilityRole="header" style={{ color: feedback.correct ? palette.success : palette.error, fontSize: 22, fontWeight: "900" }}>{feedback.correct ? tr("Chính xác!") : tr("Cùng xem lại nhé")}</Text></StudyTransition> : null}
             {feedback ? <>
-              {!feedback.correct ? <Text style={{ color: palette.textSecondary }}>Bạn đã trả lời: {feedback.answer}</Text> : null}
-              <View style={styles.resultLabels}><Text style={[styles.resultBadge, { backgroundColor: palette.surfaceSubtle, color: palette.primary }]}>{feedback.card.pos || "TỪ VỰNG"}</Text><Text style={[styles.resultBadge, { backgroundColor: palette.surfaceSubtle, color: palette.textSecondary }]}>{feedback.exercise === "CHOICE" ? "CHỌN NGHĨA" : "NGHE & ĐIỀN"}</Text></View>
+              {!feedback.correct ? <Text style={{ color: palette.textSecondary }}>{tr("Bạn đã trả lời: {value1}", { value1: feedback.answer })}</Text> : null}
+              <View style={styles.resultLabels}><Text style={[styles.resultBadge, { backgroundColor: palette.surfaceSubtle, color: palette.primary }]}>{feedback.card.pos || tr("TỪ VỰNG")}</Text><Text style={[styles.resultBadge, { backgroundColor: palette.surfaceSubtle, color: palette.textSecondary }]}>{feedback.exercise === "CHOICE" ? tr("CHỌN NGHĨA") : tr("NGHE & ĐIỀN")}</Text></View>
               <Text style={[styles.feedbackWord, { color: palette.textPrimary }]}>{feedback.answer === "Không biết" || !feedback.correct ? (feedback.exercise === "LISTEN_CLOZE" ? answerKeyForFeedback(feedback) : feedback.card.headword) : feedback.card.headword}</Text>
               {feedback.card.ipa ? <Text style={[styles.ipa, { color: palette.textMuted }]}>{feedback.card.ipa}</Text> : null}
               <EnglishAudioButton text={feedback.card.headword} defaultAccent={context.pronunciationVariant === "en-GB" ? "en-GB" : "en-US"} />
               <View style={[styles.definitionCard, { backgroundColor: palette.surfaceSubtle }]}><Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>{feedback.card.meaning_vi}</Text>{feedback.card.notes ? <Text style={{ color: palette.textSecondary, lineHeight: 21 }}>{feedback.card.notes.split("\n[4Chinese English context v1]\n")[0]}</Text> : null}</View>
-              <Text style={{ color: palette.textMuted, lineHeight: 20 }}>{feedback.correct ? "Tiến trình tăng một bước màu xanh." : `Đáp án: ${feedback.exercise === "LISTEN_CLOZE" ? answerKeyForFeedback(feedback) : feedback.card.headword}. Tiến trình lùi một bước; từ này sẽ quay lại để ôn thêm.`}</Text>
-              <View style={styles.feedbackActions}><Pressable accessibilityRole="button" disabled={busy} onPress={repeatFeedbackCard} style={[styles.repeatButton, { borderColor: palette.border }]}><Text style={{ color: palette.textPrimary, fontWeight: "800", textAlign: "center" }}>Nhắc lại từ này</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={() => void continueAfterFeedback()} style={[styles.continueButton, { backgroundColor: palette.primary }]}><Text style={{ color: "#fff", fontWeight: "900", textAlign: "center" }}>Tiếp tục</Text></Pressable></View>
+              <Text style={{ color: palette.textMuted, lineHeight: 20 }}>{feedback.correct ? tr("Tiến trình tăng một bước màu xanh.") : tr("Đáp án: {value1}. Tiến trình lùi một bước; từ này sẽ quay lại để ôn thêm.", { value1: feedback.exercise === "LISTEN_CLOZE" ? answerKeyForFeedback(feedback) : feedback.card.headword })}</Text>
+              <View style={styles.feedbackActions}><Pressable accessibilityRole="button" disabled={busy} onPress={repeatFeedbackCard} style={[styles.repeatButton, { borderColor: palette.border }]}><Text style={{ color: palette.textPrimary, fontWeight: "800", textAlign: "center" }}>{tr("Nhắc lại từ này")}</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={() => void continueAfterFeedback()} style={[styles.continueButton, { backgroundColor: palette.primary }]}><Text style={{ color: "#fff", fontWeight: "900", textAlign: "center" }}>{tr("Tiếp tục")}</Text></Pressable></View>
             </> : null}
           </ScrollView>
         </View>
       </Modal>
 
       <Modal visible={settingsVisible} transparent animationType={modalAnimation} onRequestClose={() => setSettingsVisible(false)}>
-        <View style={styles.sheetOverlay}><Pressable accessibilityLabel="Đóng cài đặt" onPress={() => setSettingsVisible(false)} style={styles.scrim} /><ScrollView style={[styles.settingsSheet, { backgroundColor: palette.surface, borderColor: palette.border }]} contentContainerStyle={{ gap: 15 }}><View style={styles.handle} /><View style={styles.settingsHeading}><View style={{ flex: 1 }}><Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Cài đặt lượt ôn</Text><Text style={{ color: palette.textMuted }}>Số từ chọn được áp dụng từ lượt kế tiếp.</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={() => setSettingsVisible(false)} style={styles.iconButton}><Ionicons name="close" size={23} color={palette.textPrimary} /></Pressable></View>
-          <Text style={{ color: palette.textPrimary, fontWeight: "900" }}>Số từ mỗi lượt</Text><View style={styles.batchRow}>{ENGLISH_REVIEW_BATCH_SIZES.map(size => <Pressable key={size} accessibilityRole="radio" accessibilityState={{ selected: settings.reviewBatchSize === size }} disabled={settingsBusy} onPress={() => void updateSetting({ reviewBatchSize: size })} style={[styles.batchOption, { backgroundColor: settings.reviewBatchSize === size ? palette.primary : palette.surface, borderColor: settings.reviewBatchSize === size ? palette.primary : palette.border }]}><Text style={{ color: settings.reviewBatchSize === size ? "#fff" : palette.textPrimary, fontSize: 18, fontWeight: "900" }}>{size}</Text></Pressable>)}</View>
-          <SettingSwitch label="Trộn thứ tự ở lượt mới" value={settings.shuffleOnStart} onChange={value => void updateSetting({ shuffleOnStart: value })} palette={palette} />
-          <SettingSwitch label="Tự phát âm khi hiện câu nghe" value={settings.autoPlayOnShow} onChange={value => void updateSetting({ autoPlayOnShow: value })} palette={palette} />
-          <SettingSwitch label="Hiện câu ngữ cảnh đã lưu" value={settings.showContext !== false} onChange={value => void updateSetting({ showContext: value })} palette={palette} />
+        <View style={styles.sheetOverlay}><Pressable accessibilityLabel={tr("Đóng cài đặt")} onPress={() => setSettingsVisible(false)} style={styles.scrim} /><ScrollView style={[styles.settingsSheet, { backgroundColor: palette.surface, borderColor: palette.border }]} contentContainerStyle={{ gap: 15 }}><View style={styles.handle} /><View style={styles.settingsHeading}><View style={{ flex: 1 }}><Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>{tr("Cài đặt lượt ôn")}</Text><Text style={{ color: palette.textMuted }}>{tr("Số từ chọn được áp dụng từ lượt kế tiếp.")}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={tr("Đóng")} onPress={() => setSettingsVisible(false)} style={styles.iconButton}><Ionicons name="close" size={23} color={palette.textPrimary} /></Pressable></View>
+          <Text style={{ color: palette.textPrimary, fontWeight: "900" }}>{tr("Số từ mỗi lượt")}</Text><View style={styles.batchRow}>{ENGLISH_REVIEW_BATCH_SIZES.map(size => <Pressable key={size} accessibilityRole="radio" accessibilityState={{ selected: settings.reviewBatchSize === size }} disabled={settingsBusy} onPress={() => void updateSetting({ reviewBatchSize: size })} style={[styles.batchOption, { backgroundColor: settings.reviewBatchSize === size ? palette.primary : palette.surface, borderColor: settings.reviewBatchSize === size ? palette.primary : palette.border }]}><Text style={{ color: settings.reviewBatchSize === size ? "#fff" : palette.textPrimary, fontSize: 18, fontWeight: "900" }}>{size}</Text></Pressable>)}</View>
+          <SettingSwitch label={tr("Trộn thứ tự ở lượt mới")} value={settings.shuffleOnStart} onChange={value => void updateSetting({ shuffleOnStart: value })} palette={palette} />
+          <SettingSwitch label={tr("Tự phát âm khi hiện câu nghe")} value={settings.autoPlayOnShow} onChange={value => void updateSetting({ autoPlayOnShow: value })} palette={palette} />
+          <SettingSwitch label={tr("Hiện câu ngữ cảnh đã lưu")} value={settings.showContext !== false} onChange={value => void updateSetting({ showContext: value })} palette={palette} />
           {settingsMessage ? <Text accessibilityLiveRegion="polite" style={{ color: palette.textSecondary }}>{settingsMessage}</Text> : null}<PrimaryButton label="Xong" onPress={() => setSettingsVisible(false)} /></ScrollView></View>
       </Modal>
     </Screen>
@@ -587,7 +589,8 @@ function answerKeyForFeedback(feedback: Feedback) {
 }
 
 function SettingSwitch({ label, value, onChange, palette }: { label: string; value: boolean; onChange: (value: boolean) => void; palette: ReturnType<typeof getEnglishPalette> }) {
-  return <View style={[styles.settingRow, { borderColor: palette.border }]}><Text style={{ flex: 1, color: palette.textPrimary, fontWeight: "700" }}>{label}</Text><Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: palette.primary }} /></View>;
+  const tr = useTranslate();
+  return <View style={[styles.settingRow, { borderColor: palette.border }]}><Text style={{ flex: 1, color: palette.textPrimary, fontWeight: "700" }}>{tr(label)}</Text><Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: palette.primary }} /></View>;
 }
 
 const styles = StyleSheet.create({

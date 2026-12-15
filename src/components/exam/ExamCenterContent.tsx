@@ -10,6 +10,7 @@ import { listExamAttempts } from "@/db/exam";
 import { listVocabulary } from "@/db/repository";
 import { originalPracticeBank, practiceDurations, type PracticeDuration } from "@/services/exam/practice-bank";
 import { getExamRemaining, getExamResult, type ExamAttempt } from "@/services/exam/session";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import type { HskBand, Vocabulary } from "@/types/models";
 
@@ -17,6 +18,7 @@ const bands: HskBand[] = [1, 2, 3, 4, 5, 6, "7-9"];
 const timeLabel = (seconds: number) => seconds === 0 ? "Đã hết giờ · chờ nộp" : `Còn ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 export function ExamCenterContent({ initialBand = 1, onBandChange }: { initialBand?: HskBand; onBandChange?: (band: HskBand) => void }) {
+  const tr = useTranslate();
   const db = useSQLiteContext(); const theme = useTheme();
   const [localBand, setBand] = useState(initialBand);
   const band = onBandChange ? initialBand : localBand;
@@ -50,49 +52,49 @@ export function ExamCenterContent({ initialBand = 1, onBandChange }: { initialBa
   const heading = { color: theme.textPrimary, fontSize: 18, fontWeight: "800" as const };
   const chip = (selected: boolean) => ({ minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: selected ? theme.primary : theme.border, backgroundColor: selected ? theme.primary : theme.surface, justifyContent: "center" as const });
   const skills = [
-    { label: "Nghe", hint: "Nghe và ghép nghĩa", icon: "headset-outline", route: "/listening" },
-    { label: "Đọc", hint: "Truyện và đọc hiểu", icon: "book-outline", route: "/stories" },
-    { label: "Viết & dịch", hint: "Tự luyện câu, đoạn", icon: "create-outline", route: "/exam/skills" },
-    { label: "Nói", hint: "Giao tiếp, phát âm", icon: "mic-outline", route: "/speaking" },
+    { label: "Nghe", hint: tr("Nghe và ghép nghĩa"), icon: "headset-outline", route: "/listening" },
+    { label: tr("Đọc"), hint: tr("Truyện và đọc hiểu"), icon: "book-outline", route: "/stories" },
+    { label: tr("Viết & dịch"), hint: tr("Tự luyện câu, đoạn"), icon: "create-outline", route: "/exam/skills" },
+    { label: tr("Nói"), hint: tr("Giao tiếp, phát âm"), icon: "mic-outline", route: "/speaking" },
   ] as const;
   return <View style={{ gap: 16 }}>
     {active.length > 0 ? <View style={{ ...themedCard(theme), gap: 10 }}>
-      <Text style={heading}>Tiếp tục bài đang làm · {active.length}</Text>
+      <Text style={heading}>{tr("Tiếp tục bài đang làm · {value1}", { value1: active.length })}</Text>
       {(showAllActive ? active : active.slice(0, 3)).map(attempt => {
         const answered = Object.keys(attempt.snapshot.answers).length; const total = attempt.snapshot.questions.length;
         return <Pressable key={attempt.id} accessibilityRole="button" onPress={() => open(attempt)} style={{ gap: 6, paddingVertical: 10, borderBottomWidth: 1, borderColor: theme.border, minHeight: 64 }}>
           <Text style={{ ...text, fontWeight: "700" }}>{attempt.snapshot.profile.name} ›</Text>
-          <Text style={muted}>HSK {attempt.snapshot.profile.level} · {answered}/{total} câu · {timeLabel(getExamRemaining(attempt, now))}</Text>
+          <Text style={muted}>{tr("HSK {value1} · {value2}/{value3} câu · {value4}", { value1: attempt.snapshot.profile.level, value2: answered, value3: total, value4: timeLabel(getExamRemaining(attempt, now)) })}</Text>
           <View style={{ height: 5, backgroundColor: theme.border, borderRadius: 3 }}><View style={{ height: 5, borderRadius: 3, backgroundColor: theme.primary, width: `${total ? Math.min(100, answered / total * 100) : 0}%` }} /></View>
         </Pressable>;
       })}
-      {active.length > 3 ? <PrimaryButton variant="ghost" label={showAllActive ? "Thu gọn" : "Xem tất cả bài đang làm"} onPress={() => setShowAllActive(value => !value)} /> : null}
+      {active.length > 3 ? <PrimaryButton variant="ghost" label={showAllActive ? tr("Thu gọn") : tr("Xem tất cả bài đang làm")} onPress={() => setShowAllActive(value => !value)} /> : null}
     </View> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {bands.map(value => <Pressable key={String(value)} accessibilityRole="radio" accessibilityState={{ checked: band === value }} accessibilityLabel={`HSK ${value}`} onPress={() => { setBand(value); onBandChange?.(value); }} style={chip(band === value)}><Text style={{ ...text, color: band === value ? theme.onPrimary : theme.textPrimary, fontWeight: "700" }}>HSK {value}</Text></Pressable>)}
     </ScrollView>
     <View style={{ gap: 8 }}>
-      <Text style={heading}>Luyện ngắn theo thời gian của bạn</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{practiceDurations.map(value => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: minutes === value }} onPress={() => setMinutes(value)} style={chip(minutes === value)}><Text style={{ ...text, color: minutes === value ? theme.onPrimary : theme.textPrimary }}>{value} phút</Text></Pressable>)}</View>
-      <Text style={muted}>Đây là giới hạn thời gian bài luyện, không phải đề HSK chính thức.</Text>
+      <Text style={heading}>{tr("Luyện ngắn theo thời gian của bạn")}</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{practiceDurations.map(value => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: minutes === value }} onPress={() => setMinutes(value)} style={chip(minutes === value)}><Text style={{ ...text, color: minutes === value ? theme.onPrimary : theme.textPrimary }}>{tr("{value1} phút", { value1: value })}</Text></Pressable>)}</View>
+      <Text style={muted}>{tr("Đây là giới hạn thời gian bài luyện, không phải đề HSK chính thức.")}</Text>
     </View>
-    <Text style={heading}>Bài luyện HSK {band}</Text>
-    {loading ? <ActivityIndicator accessibilityLabel="Đang tải bài luyện" color={theme.primary} /> : null}
-    {error ? <View style={{ gap: 8 }}><Text accessibilityRole="alert" style={{ ...text, color: theme.error }}>{error}</Text><PrimaryButton variant="secondary" label="Thử tải lại" onPress={() => setRefresh(value => value + 1)} /></View> : null}
+    <Text style={heading}>{tr("Bài luyện HSK {value1}", { value1: band })}</Text>
+    {loading ? <ActivityIndicator accessibilityLabel={tr("Đang tải bài luyện")} color={theme.primary} /> : null}
+    {error ? <View style={{ gap: 8 }}><Text accessibilityRole="alert" style={{ ...text, color: theme.error }}>{error}</Text><PrimaryButton variant="secondary" label={tr("Thử tải lại")} onPress={() => setRefresh(value => value + 1)} /></View> : null}
     {bank ? <Pressable accessibilityRole="button" disabled={loading || !!error} onPress={() => setup("context")} style={{ ...themedCard(theme), gap: 6, minHeight: 72 }}>
       <Text style={{ ...text, fontWeight: "800" }}>{bank.profile.name} ›</Text>
-      <Text style={muted}>{bank.questions.length} câu · đọc hiểu & ngữ pháp trong ngữ cảnh · {minutes} phút</Text>
-    </Pressable> : <Text style={muted}>Chưa có bài đọc cho cấp độ này.</Text>}
+      <Text style={muted}>{tr("{value1} câu · đọc hiểu & ngữ pháp trong ngữ cảnh · {value2} phút", { value1: bank.questions.length, value2: minutes })}</Text>
+    </Pressable> : <Text style={muted}>{tr("Chưa có bài đọc cho cấp độ này.")}</Text>}
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !vocabularyCount || loading || !!error }} disabled={!vocabularyCount || loading || !!error} onPress={() => setup("vocabulary")} style={{ ...themedCard(theme), gap: 6, minHeight: 72 }}>
-      <Text style={{ ...text, fontWeight: "800" }}>Từ vựng và nghĩa ›</Text>
-      <Text style={muted}>{loading ? "Đang kiểm tra kho từ…" : vocabularyCount ? `${vocabularyCount} câu · chọn nghĩa · ${minutes} phút` : "Chưa đủ từ có nghĩa riêng biệt để tạo bài."}</Text>
+      <Text style={{ ...text, fontWeight: "800" }}>{tr("Từ vựng và nghĩa ›")}</Text>
+      <Text style={muted}>{loading ? tr("Đang kiểm tra kho từ…") : vocabularyCount ? tr("{value1} câu · chọn nghĩa · {value2} phút", { value1: vocabularyCount, value2: minutes }) : tr("Chưa đủ từ có nghĩa riêng biệt để tạo bài.")}</Text>
     </Pressable>
-    <Text style={heading}>Tự luyện từng kỹ năng</Text>
+    <Text style={heading}>{tr("Tự luyện từng kỹ năng")}</Text>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{skills.map(skill => <Pressable key={skill.label} accessibilityRole="button" accessibilityLabel={`${skill.label}: ${skill.hint}`} onPress={() => router.push(skill.route as Href)} style={{ ...themedCard(theme), flexBasis: "46%", flexGrow: 1, gap: 6, minHeight: 88 }}><Ionicons name={skill.icon} size={23} color={theme.primaryText} /><Text style={{ ...text, fontWeight: "800" }}>{skill.label}</Text><Text style={muted}>{skill.hint}</Text></Pressable>)}</View>
-    <View style={{ gap: 8 }}><Text style={heading}>Kết quả gần đây</Text>
-      {!loading && !submitted.length ? <Text style={muted}>Chưa có bài đã nộp. Kết quả sẽ xuất hiện sau bài đầu tiên.</Text> : submitted.slice(0, 3).map(attempt => { const result = getExamResult(attempt); return <Pressable key={attempt.id} accessibilityRole="button" onPress={() => open(attempt)} style={{ minHeight: 56, paddingVertical: 8, gap: 3, borderBottomWidth: 1, borderColor: theme.border }}><Text style={text}>HSK {attempt.snapshot.profile.level} · {result.correct}/{result.total} đúng · {result.percent}% ›</Text><Text style={muted}>{new Date(attempt.startedAtMs).toLocaleDateString("vi-VN")} · {attempt.snapshot.profile.name}</Text></Pressable>; })}
-      <PrimaryButton variant="ghost" label="Lịch sử bài luyện" onPress={() => router.push("/exam/history" as Href)} />
-      <PrimaryButton variant="secondary" label="Xem kỹ năng cần luyện thêm" onPress={() => router.push("/exam/readiness" as Href)} />
+    <View style={{ gap: 8 }}><Text style={heading}>{tr("Kết quả gần đây")}</Text>
+      {!loading && !submitted.length ? <Text style={muted}>{tr("Chưa có bài đã nộp. Kết quả sẽ xuất hiện sau bài đầu tiên.")}</Text> : submitted.slice(0, 3).map(attempt => { const result = getExamResult(attempt); return <Pressable key={attempt.id} accessibilityRole="button" onPress={() => open(attempt)} style={{ minHeight: 56, paddingVertical: 8, gap: 3, borderBottomWidth: 1, borderColor: theme.border }}><Text style={text}>{tr("HSK {value1} · {value2}/{value3} đúng · {value4}% ›", { value1: attempt.snapshot.profile.level, value2: result.correct, value3: result.total, value4: result.percent })}</Text><Text style={muted}>{new Date(attempt.startedAtMs).toLocaleDateString(getIntlLocale())} · {attempt.snapshot.profile.name}</Text></Pressable>; })}
+      <PrimaryButton variant="ghost" label={tr("Lịch sử bài luyện")} onPress={() => router.push("/exam/history" as Href)} />
+      <PrimaryButton variant="secondary" label={tr("Xem kỹ năng cần luyện thêm")} onPress={() => router.push("/exam/readiness" as Href)} />
     </View>
   </View>;
 }

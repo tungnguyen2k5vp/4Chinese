@@ -17,9 +17,14 @@ describe("review exercise definitions", () => {
     expect(exerciseForReviewMode("audio-hanzi")).toMatchObject({ answer: "hanzi", requiresHanziInput: true, playsAudio: true });
   });
 
-  it("exposes all nine review exercise modes", () => {
+  it('adds meaning recognition without changing handwriting or persisted skill types', () => {
+    expect(exerciseForReviewMode('meaning-hanzi-choice')).toMatchObject({ type: 'meaning_to_hanzi', answer: 'hanzi', requiresHanziInput: false, playsAudio: false });
+    expect(exerciseForReviewMode('meaning-hanzi').requiresHanziInput).toBe(true);
+  });
+  it("exposes all ten review exercise modes", () => {
     expect(standardReviewModes).toEqual([
       "meaning-hanzi",
+      "meaning-hanzi-choice",
       "hanzi-meaning",
       "pinyin-hanzi",
       "audio-hanzi",

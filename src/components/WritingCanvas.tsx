@@ -4,6 +4,7 @@ import Svg, { G, Line, Path, Polyline, Text as SvgText } from "react-native-svg"
 
 import { radius, spacing } from "@/constants/design";
 import { getStrokePaths } from '@/services/handwriting/stroke-data';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
 
@@ -11,6 +12,7 @@ type Point = { x: number; y: number };
 const PAPER_INK = "#172033";
 
 export function WritingCanvas({ character, size = 300, onFirstStroke }: { character: string; size?: number; onFirstStroke?: () => void }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { width: windowWidth } = useWindowDimensions();
@@ -45,15 +47,15 @@ export function WritingCanvas({ character, size = 300, onFirstStroke }: { charac
   return (
     <View onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)} style={styles.wrapper}>
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Tự viết" accessibilityState={{ selected: !guided }} onPress={() => setGuided(false)} style={styles.button}><Text style={styles.text}>Tự viết</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Tô theo nét mẫu" accessibilityState={{ selected: guided, disabled: !paths.length }} disabled={!paths.length}
-          onPress={() => setGuided(true)} style={[styles.button, !paths.length && styles.disabled]}><Text style={styles.text}>Tô theo nét</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Tự viết")} accessibilityState={{ selected: !guided }} onPress={() => setGuided(false)} style={styles.button}><Text style={styles.text}>{tr("Tự viết")}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr("Tô theo nét mẫu")} accessibilityState={{ selected: guided, disabled: !paths.length }} disabled={!paths.length}
+          onPress={() => setGuided(true)} style={[styles.button, !paths.length && styles.disabled]}><Text style={styles.text}>{tr("Tô theo nét")}</Text></Pressable>
       </View>
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Vùng giấy viết chữ ${character}`}
-        accessibilityHint="Dùng ngón tay để viết chữ Hán trên vùng giấy này. Các nút bên dưới cho phép xóa nét hoặc bật gợi ý."
+        accessibilityLabel={tr("Vùng giấy viết chữ {value1}", { value1: character })}
+        accessibilityHint={tr("Dùng ngón tay để viết chữ Hán trên vùng giấy này. Các nút bên dưới cho phép xóa nét hoặc bật gợi ý.")}
         style={[styles.canvas, { width: canvasSize, height: canvasSize }]}
         {...responder.panHandlers}
       >
@@ -78,24 +80,24 @@ export function WritingCanvas({ character, size = 300, onFirstStroke }: { charac
         </Svg>
       </View>
       {guided ? <>
-        <Text style={styles.tip}>Tô theo nét {guideIndex + 1}/{paths.length}, rồi tự chuyển nét. Mẫu tham khảo, không chấm đúng/sai.</Text>
+        <Text style={styles.tip}>{tr("Tô theo nét {value1}/{value2}, rồi tự chuyển nét. Mẫu tham khảo, không chấm đúng/sai.", { value1: guideIndex + 1, value2: paths.length })}</Text>
         <View style={styles.actions}>
           <Pressable accessibilityRole="button" disabled={guideIndex === 0} style={[styles.button, guideIndex === 0 && styles.disabled]}
-            onPress={() => setGuideIndex((index) => Math.max(0, index - 1))}><Text style={styles.text}>Nét trước</Text></Pressable>
+            onPress={() => setGuideIndex((index) => Math.max(0, index - 1))}><Text style={styles.text}>{tr("Nét trước")}</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={guideIndex >= paths.length - 1} style={[styles.button, guideIndex >= paths.length - 1 && styles.disabled]}
-            onPress={() => setGuideIndex((index) => Math.min(paths.length - 1, index + 1))}><Text style={styles.text}>Nét tiếp</Text></Pressable>
+            onPress={() => setGuideIndex((index) => Math.min(paths.length - 1, index + 1))}><Text style={styles.text}>{tr("Nét tiếp")}</Text></Pressable>
         </View>
-      </> : !paths.length ? <Text style={styles.tip}>Chưa có mẫu nét chính xác ngoại tuyến. Bạn vẫn tự viết hoặc bật gợi ý hình.</Text> : null}
-      <Text style={styles.tip}>Viết từng nét riêng để có thể tẩy nét vừa viết khi cần.</Text>
+      </> : !paths.length ? <Text style={styles.tip}>{tr("Chưa có mẫu nét chính xác ngoại tuyến. Bạn vẫn tự viết hoặc bật gợi ý hình.")}</Text> : null}
+      <Text style={styles.tip}>{tr("Viết từng nét riêng để có thể tẩy nét vừa viết khi cần.")}</Text>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" disabled={!lines.length} onPress={() => setLines((value) => value.slice(0, -1))} style={[styles.button, !lines.length && styles.disabled]}>
-          <Text style={styles.text}>Tẩy nét cuối</Text>
+          <Text style={styles.text}>{tr("Tẩy nét cuối")}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => { setLines([]); setGuideIndex(0); }} style={styles.button}>
-          <Text style={styles.text}>Xóa hết</Text>
+          <Text style={styles.text}>{tr("Xóa hết")}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => setHint((value) => !value)} style={styles.button}>
-          <Text style={styles.text}>{hint ? "Ẩn gợi ý" : "Gợi ý hình"}</Text>
+          <Text style={styles.text}>{hint ? tr("Ẩn gợi ý") : tr("Gợi ý hình")}</Text>
         </Pressable>
       </View>
     </View>

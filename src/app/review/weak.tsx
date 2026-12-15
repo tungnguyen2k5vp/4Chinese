@@ -9,12 +9,14 @@ import { PrimaryButton } from "@/components/PrimaryButton";
 import { VocabularyCard } from "@/components/VocabularyCard";
 import { radius, spacing, themedCard } from "@/constants/design";
 import { getSettings, getWeakVocabulary, type WeakVocabulary } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { normalizeReviewSessionSize } from "@/services/review/session-size";
 import { useAppStore } from "@/stores/app-store";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
 
 export default function WeakWordsScreen() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const db = useSQLiteContext();
@@ -48,25 +50,23 @@ export default function WeakWordsScreen() {
 
   return (
     <Screen
-      title="Từ cần củng cố"
-      subtitle="Dựa trên lỗi, lần quên lại và số gợi ý bạn đã dùng. Danh sách này không thay đổi lịch SRS."
+      title={tr("Từ cần củng cố")}
+      subtitle={tr("Dựa trên lỗi, lần quên lại và số gợi ý bạn đã dùng. Danh sách này không thay đổi lịch SRS.")}
     >
       <View style={[themedCard(theme), styles.hero]}>
         <View style={styles.heroTop}>
           <View>
-            <Text style={styles.eyebrow}>SỔ LỖI CÁ NHÂN</Text>
-            <Text style={styles.title}>{items.length} từ cần chú ý</Text>
+            <Text style={styles.eyebrow}>{tr("SỔ LỖI CÁ NHÂN")}</Text>
+            <Text style={styles.title}>{tr("{value1} từ cần chú ý", { value1: items.length })}</Text>
           </View>
           <View style={styles.countBubble}>
             <Text style={styles.count}>{dueItems.length}</Text>
-            <Text style={styles.countLabel}>đến hạn</Text>
+            <Text style={styles.countLabel}>{tr("đến hạn")}</Text>
           </View>
         </View>
-        <Text style={styles.copy}>
-          Chỉ những từ vừa cần củng cố vừa đến hạn mới có thể vào phiên ôn, để giữ đúng lịch nhắc lại của từng từ.
-        </Text>
+        <Text style={styles.copy}>{tr("Chỉ những từ vừa cần củng cố vừa đến hạn mới có thể vào phiên ôn, để giữ đúng lịch nhắc lại của từng từ.")}</Text>
         <PrimaryButton
-          label={dueItems.length ? `Ôn ${Math.min(dueItems.length, size)} từ yếu đến hạn` : "Chưa có từ yếu đến hạn"}
+          label={dueItems.length ? tr("Ôn {value1} từ yếu đến hạn", { value1: Math.min(dueItems.length, size) }) : tr("Chưa có từ yếu đến hạn")}
           disabled={!dueItems.length}
           onPress={startDueReview}
         />
@@ -78,7 +78,7 @@ export default function WeakWordsScreen() {
           icon="✓"
           variant="review"
           scene="mistakes"
-          title="Chưa có từ cần củng cố"
+          title={tr("Chưa có từ cần củng cố")}
           message="Khi một từ bị sai, quên lại hoặc cần nhiều gợi ý, nó sẽ xuất hiện ở đây để bạn theo dõi."
         />
       ) : null}
@@ -90,7 +90,7 @@ export default function WeakWordsScreen() {
           onPress={() => router.push(`/word/${item.word.id}`)}
           footerAccessibilityLabel={`Cần củng cố: ${reason}`}
           footer={<View style={styles.reasonRow}>
-            <Text style={styles.reasonLabel}>Cần củng cố</Text>
+            <Text style={styles.reasonLabel}>{tr("Cần củng cố")}</Text>
             <Text style={styles.reasonText}>{reason}</Text>
           </View>}
         />;

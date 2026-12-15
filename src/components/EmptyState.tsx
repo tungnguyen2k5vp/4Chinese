@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { EmptyIllustration, type EmptyScene } from '@/components/visual/EmptyIllustration';
 import { spacing } from '@/constants/design';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 
 type EmptyVariant = 'general' | keyof ReturnType<typeof useTheme>['skillColors'];
@@ -11,6 +12,7 @@ type EmptyAction = { label: string; onPress: () => void; disabled?: boolean };
 export function EmptyState({ title, message, variant = 'general', scene, primaryAction, secondaryAction }: {
   icon?: string; title: string; message: string; variant?: EmptyVariant; scene?: EmptyScene; primaryAction?: EmptyAction; secondaryAction?: EmptyAction;
 }) {
+  const tr = useTranslate();
   const styles = useThemeStyles(createStyles);
   const illustrationScene = scene ?? (variant === 'review' ? 'review' : variant === 'listening' || variant === 'speaking' ? 'recordings' : variant === 'reading' ? 'stories' : variant === 'vocabulary' ? 'deck' : 'search');
   return <View style={styles.container}>
@@ -18,7 +20,7 @@ export function EmptyState({ title, message, variant = 'general', scene, primary
       <EmptyIllustration scene={illustrationScene} />
     </View>
     <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-    <Text style={styles.message}>{message}</Text>
+    <Text style={styles.message}>{tr(message)}</Text>
     {primaryAction || secondaryAction ? <View style={styles.actions}>
       {primaryAction ? <PrimaryButton label={primaryAction.label} onPress={primaryAction.onPress} disabled={primaryAction.disabled} /> : null}
       {secondaryAction ? <PrimaryButton label={secondaryAction.label} variant="secondary" onPress={secondaryAction.onPress} disabled={secondaryAction.disabled} /> : null}

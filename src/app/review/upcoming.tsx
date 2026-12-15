@@ -7,11 +7,13 @@ import { ChineseScreen as Screen } from "@/components/ChineseScreen";
 import { EmptyState } from "@/components/EmptyState";
 import { spacing, themedCard } from "@/constants/design";
 import { getLearnedReviewPage, LEARNED_REVIEW_PAGE_SIZE, type LearnedReviewPage } from "@/db/repository";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { formatReviewCountdown } from "@/services/review/review-countdown";
 import { useTheme, useThemeStyles } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
 
 export default function UpcomingReviewScreen() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
   const db = useSQLiteContext();
@@ -53,7 +55,7 @@ export default function UpcomingReviewScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
   const pagination = <View style={styles.pagination}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Trang trước" disabled={loading || data.page <= 1} onPress={() => movePage(data.page - 1)} style={[styles.pageButton, (loading || data.page <= 1) && styles.disabled]}><Text style={styles.pageButtonText}>‹ Trước</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr("Trang trước")} disabled={loading || data.page <= 1} onPress={() => movePage(data.page - 1)} style={[styles.pageButton, (loading || data.page <= 1) && styles.disabled]}><Text style={styles.pageButtonText}>{tr("‹ Trước")}</Text></Pressable>
     <Text style={styles.pageLabel}>Trang {data.page}/{data.totalPages}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="Trang sau" disabled={loading || data.page >= data.totalPages} onPress={() => movePage(data.page + 1)} style={[styles.pageButton, (loading || data.page >= data.totalPages) && styles.disabled]}><Text style={styles.pageButtonText}>Sau ›</Text></Pressable>
   </View>;
@@ -61,16 +63,16 @@ export default function UpcomingReviewScreen() {
 
   return (
     <Screen
-      title="Lịch ôn sắp tới"
+      title={tr("Lịch ôn sắp tới")}
       hideTitle
-      subtitle="Tất cả từ đã học · 50 từ/trang · cập nhật mỗi phút"
+      subtitle={tr("Tất cả từ đã học · 50 từ/trang · cập nhật mỗi phút")}
       scrollRef={scrollRef}
     >
       <View style={[themedCard(theme), styles.summary]}>
-        <Text style={styles.eyebrow}>THEO DÕI LỊCH ÔN</Text>
+        <Text style={styles.eyebrow}>{tr("THEO DÕI LỊCH ÔN")}</Text>
         <Text style={styles.count}>{data.total}</Text>
-        <Text style={styles.countLabel}>từ đã học</Text>
-        {data.total > 0 ? <Text style={styles.countLabel}>Đang xem {(data.page - 1) * LEARNED_REVIEW_PAGE_SIZE + 1}–{(data.page - 1) * LEARNED_REVIEW_PAGE_SIZE + words.length} / {data.total} từ</Text> : null}
+        <Text style={styles.countLabel}>{tr("từ đã học")}</Text>
+        {data.total > 0 ? <Text style={styles.countLabel}>{tr("Đang xem {value1}–{value2} / {value3} từ", { value1: (data.page - 1) * LEARNED_REVIEW_PAGE_SIZE + 1, value2: (data.page - 1) * LEARNED_REVIEW_PAGE_SIZE + words.length, value3: data.total })}</Text> : null}
       </View>
 
       {loading ? <ActivityIndicator color={theme.primaryText} style={styles.loader} /> : null}
@@ -80,7 +82,7 @@ export default function UpcomingReviewScreen() {
           icon="✓"
           variant="review"
           scene="history"
-          title="Chưa có lịch ôn"
+          title={tr("Chưa có lịch ôn")}
           message="Học và đánh giá thêm từ để hệ thống tự xếp lịch ôn cho bạn."
         />
       ) : null}
@@ -102,7 +104,7 @@ export default function UpcomingReviewScreen() {
                 <Text numberOfLines={1} style={styles.meta}>
                   {word.pinyin} · {word.primaryMeaningVi}
                 </Text>
-                {word.status === "LEARNING" ? <Text style={styles.meta}>Cấp nhớ {word.masteryLevel ?? 0}</Text> : null}
+                {word.status === "LEARNING" ? <Text style={styles.meta}>{tr("Cấp nhớ {value1}", { value1: word.masteryLevel ?? 0 })}</Text> : null}
               </View>
               <Text style={styles.time}>
                 {countdown}

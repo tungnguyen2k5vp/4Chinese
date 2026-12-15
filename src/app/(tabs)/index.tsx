@@ -30,6 +30,7 @@ import {
   getUnlearnedVocabulary,
 } from "@/db/repository";
 import { featureFlags } from "@/services/feature-flags/feature-flags";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import { EnglishAvailability } from "@/services/languages/LanguageRuntime";
 import {
@@ -86,6 +87,7 @@ export default function Home() {
 }
 
 function ChineseHome() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const focused = useIsFocused();
@@ -179,11 +181,17 @@ function ChineseHome() {
     todayKey,
     stats?.due ?? 0,
   );
-  const heroTitle = nextAction.title;
+  const heroTitle = nextAction.kind === 'review'
+    ? tr('Ôn {value1} từ đến hạn', { value1: stats?.due ?? 0 })
+    : nextAction.kind === 'course' && activeCourse
+      ? tr('Tiếp tục {value1}', { value1: activeCourse.title })
+      : tr(nextAction.title);
   const heroSubtitle =
     nextAction.kind === "course" && activeCourse
-      ? `Bài ${Math.min(activeCourse.completed_lessons + 1, activeCourse.total_lessons)} · khoảng 15 phút · ${activeCourse.earned_xp} XP đã nhận`
-      : nextAction.subtitle;
+      ? tr('Bài {value1} · khoảng 15 phút · {value2} XP đã nhận', { value1: Math.min(activeCourse.completed_lessons + 1, activeCourse.total_lessons), value2: activeCourse.earned_xp })
+      : nextAction.kind === 'new-words'
+        ? tr('{value1} từ còn lại theo mục tiêu hôm nay.', { value1: Math.max(0, newGoal - (stats?.newToday ?? 0)) })
+        : tr(nextAction.subtitle);
   const heroProgress =
     nextAction.kind === "course"
       ? courseProgress
@@ -198,37 +206,37 @@ function ChineseHome() {
           : Math.min(1, studyMinutes / Math.max(1, studyGoalMinutes));
   const heroProgressLabel =
     nextAction.kind === "course" && activeCourse
-      ? `${activeCourse.completed_lessons}/${activeCourse.total_lessons} bài`
+      ? tr('{value1}/{value2} bài', { value1: activeCourse.completed_lessons, value2: activeCourse.total_lessons })
       : nextAction.kind === "review"
-        ? `${stats?.reviewedToday ?? 0} đã ôn hôm nay`
+        ? tr('{value1} đã ôn hôm nay', { value1: stats?.reviewedToday ?? 0 })
         : nextAction.kind === "new-words"
-          ? `${stats?.newToday ?? 0}/${newGoal} từ mới`
-          : `${studyMinutes}/${studyGoalMinutes} phút học`;
+          ? tr('{value1}/{value2} từ mới', { value1: stats?.newToday ?? 0, value2: newGoal })
+          : tr('{value1}/{value2} phút học', { value1: studyMinutes, value2: studyGoalMinutes });
   const heroAction = () => router.push(nextAction.href as Href);
   const quests: DailyQuestItem[] = [
     {
       id: "review",
-      label: "Ôn theo lịch SRS",
+      label: tr("Ôn theo lịch SRS"),
       detail:
         (stats?.due ?? 0) > 0
-          ? `${stats?.due ?? 0} từ đang chờ ôn`
-          : "Không còn từ đến hạn",
+          ? tr("{value1} từ đang chờ ôn", { value1: (stats?.due ?? 0) })
+          : tr("Không còn từ đến hạn"),
       complete: (stats?.due ?? 0) === 0,
       icon: "repeat",
       onPress: () => router.push("/review"),
     },
     {
       id: "new-words",
-      label: "Học từ mới",
-      detail: `${stats?.newToday ?? 0}/${newGoal} từ hôm nay`,
+      label: tr("Học từ mới"),
+      detail: tr("{value1}/{value2} từ hôm nay", { value1: (stats?.newToday ?? 0), value2: (newGoal) }),
       complete: (stats?.newToday ?? 0) >= newGoal,
       icon: "add-circle",
       onPress: () => router.push("/daily" as Href),
     },
     {
       id: "study-time",
-      label: "Giữ nhịp học",
-      detail: `${studyMinutes}/${studyGoalMinutes} phút tập trung`,
+      label: tr("Giữ nhịp học"),
+      detail: tr("{value1}/{value2} phút tập trung", { value1: (studyMinutes), value2: (studyGoalMinutes) }),
       complete: studyMinutes >= studyGoalMinutes,
       icon: "time",
       onPress: () =>
@@ -247,12 +255,10 @@ function ChineseHome() {
     <Screen safeAreaEdges={["top"]}>
       <View style={styles.top}>
         <View style={styles.topLine}>
-          <Text style={styles.hello}>Xin chào</Text>
+          <Text style={styles.hello}>{tr("Xin chào")}</Text>
           <View style={styles.rewardRow}>
             <View style={styles.streak}>
-              <Text style={styles.streakText}>
-                🔥 {stats?.streak ?? 0} ngày
-              </Text>
+              <Text style={styles.streakText}>{tr("🔥 {value1} ngày", { value1: stats?.streak ?? 0 })}</Text>
             </View>
             <View style={styles.xp}>
               <Text style={styles.xpText}>
@@ -263,9 +269,9 @@ function ChineseHome() {
         </View>
         <View style={styles.welcome}>
           <View style={styles.welcomeCopy}>
-            <Text style={styles.welcomeLabel}>你好 · CHÀO BẠN</Text>
-            <Text style={styles.question}>Học vui, nhớ lâu.</Text>
-            <Text style={styles.welcomeHint}>Cùng khám phá tiếng Trung nhé!</Text>
+            <Text style={styles.welcomeLabel}>{tr("你好 · CHÀO BẠN")}</Text>
+            <Text style={styles.question}>{tr("Học vui, nhớ lâu.")}</Text>
+            <Text style={styles.welcomeHint}>{tr("Cùng khám phá tiếng Trung nhé!")}</Text>
           </View>
           <LearningGuide mood="welcome" size={128} active={focused} interactive />
         </View>
@@ -277,13 +283,13 @@ function ChineseHome() {
           <LearningLandscape mood="journey" height={82} />
           <View style={styles.sceneCaption}>
             <Text style={styles.sceneCaptionChinese}>学</Text>
-            <Text style={styles.sceneCaptionText}>MỖI NGÀY MỘT BƯỚC</Text>
+            <Text style={styles.sceneCaptionText}>{tr("MỖI NGÀY MỘT BƯỚC")}</Text>
           </View>
         </View>
         <View style={styles.heroContent}>
           <View style={styles.heroTop}>
             <View style={styles.heroCopy}>
-              <Text style={styles.eyebrow}>GỢI Ý CHO HÔM NAY</Text>
+              <Text style={styles.eyebrow}>{tr("GỢI Ý CHO HÔM NAY")}</Text>
               <Text style={styles.heroTitle}>{heroTitle}</Text>
               <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
             </View>
@@ -292,32 +298,30 @@ function ChineseHome() {
             progress={heroProgress}
             color={theme.success}
             trackColor={theme.backgroundSecondary}
-            accessibilityLabel="Tiến độ phiên học gợi ý"
+            accessibilityLabel={tr("Tiến độ phiên học gợi ý")}
           />
           <View style={styles.heroMeta}>
             <Text style={styles.heroMetaText}>{heroProgressLabel}</Text>
-            <Text style={styles.heroMetaText}>
-              {studyMinutes}/{studyGoalMinutes} phút
-            </Text>
+            <Text style={styles.heroMetaText}>{tr("{value1}/{value2} phút", { value1: studyMinutes, value2: studyGoalMinutes })}</Text>
           </View>
           <PrimaryButton
-            label={nextAction.kind === "stats" ? "Xem thống kê" : nextAction.kind === "review" ? `Ôn ${Math.min(reviewSessionSize, stats?.due ?? 0)} từ ngay` : "Tiếp tục học"}
+            label={nextAction.kind === "stats" ? tr("Xem thống kê") : nextAction.kind === "review" ? tr("Ôn {value1} từ ngay", { value1: Math.min(reviewSessionSize, stats?.due ?? 0) }) : tr("Tiếp tục học")}
             onPress={heroAction}
           />
         </View>
       </View>
 
-      <MotionPressable haptic accessibilityLabel="Khám phá Tiếng Trung quanh mình" onPress={() => router.push('/practice/scenes' as Href)} style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface, overflow: 'hidden' }}>
+      <MotionPressable haptic accessibilityLabel={tr("Khám phá Tiếng Trung quanh mình")} onPress={() => router.push('/practice/scenes' as Href)} style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface, overflow: 'hidden' }}>
         <View style={{ height: 108 }}><PracticeArt scene="market" /></View>
-        <View style={{ padding: spacing.md, gap: 5 }}><Text style={[styles.eyebrow, { color: theme.skillColors.speaking }]}>MỘT CÁCH HỌC MỚI</Text><Text style={styles.heroTitle}>Tiếng Trung quanh mình</Text><Text style={styles.muted}>Chạm đồ vật · nghe từ · thử hội thoại →</Text></View>
+        <View style={{ padding: spacing.md, gap: 5 }}><Text style={styles.heroTitle}>{tr("Tiếng Trung quanh mình")}</Text><Text style={styles.muted}>{tr("Đoán chữ qua ảnh thật và thử hội thoại theo cảnh.")}</Text></View>
       </MotionPressable>
 
       {daily ? (
         <View>
-          <Text style={styles.section}>Từ hôm nay</Text>
+          <Text style={styles.section}>{tr("Từ hôm nay")}</Text>
           <MotionPressable
             haptic
-            accessibilityLabel={`Mở từ hôm nay: ${daily.simplified}`}
+            accessibilityLabel={tr("Mở từ hôm nay: {value1}", { value1: daily.simplified })}
             onPress={() => router.push(`/word/${daily.id}`)}
             style={styles.daily}
           >
@@ -337,17 +341,15 @@ function ChineseHome() {
       {featureFlags.enabled("quickSessions") ? (
         <View style={styles.quickSession}>
           <View>
-            <Text style={styles.quickSessionTitle}>Phiên học nhanh</Text>
-            <Text style={styles.quickSessionCopy}>
-              3, 5 hoặc 10 phút có đếm ngược · ưu tiên từ đến hạn
-            </Text>
+            <Text style={styles.quickSessionTitle}>{tr("Phiên học nhanh")}</Text>
+            <Text style={styles.quickSessionCopy}>{tr("3, 5 hoặc 10 phút có đếm ngược · ưu tiên từ đến hạn")}</Text>
           </View>
           <View style={styles.quickSessionOptions}>
             {([3, 5, 10] as const).map((minutes, index) => (
               <MotionPressable
                 key={minutes}
                 haptic
-                accessibilityLabel={`Lập phiên học nhanh ${minutes} phút`}
+                accessibilityLabel={tr("Lập phiên học nhanh {value1} phút", { value1: minutes })}
                 onPress={() =>
                   router.push({
                     pathname: "/daily",
@@ -357,7 +359,7 @@ function ChineseHome() {
                 style={[styles.quickSessionOption, { backgroundColor: theme.skillSurfaces[(['reading', 'speaking', 'listening'] as const)[index]!] }]}
               >
                 <Text style={[styles.quickSessionValue, { color: theme.skillColors[(['reading', 'speaking', 'listening'] as const)[index]!] }]}>{minutes}</Text>
-                <Text style={styles.quickSessionUnit}>phút</Text>
+                <Text style={styles.quickSessionUnit}>{tr("phút")}</Text>
               </MotionPressable>
             ))}
           </View>
@@ -367,7 +369,7 @@ function ChineseHome() {
       {featureFlags.enabled("comebackPrompt") && comeback ? (
         <MotionPressable
           haptic
-          accessibilityLabel={`${comeback.title}. ${comeback.message} Bắt đầu phiên ${comeback.minutes} phút.`}
+          accessibilityLabel={tr("{value1}. {value2} Bắt đầu phiên {value3} phút.", { value1: comeback.title, value2: comeback.message, value3: comeback.minutes })}
           onPress={() =>
             router.push({
               pathname: "/daily",
@@ -377,28 +379,24 @@ function ChineseHome() {
           style={styles.comeback}
         >
           <View style={styles.comebackCopy}>
-            <Text style={styles.comebackTitle}>
-              {comeback.title} · {comeback.daysAway} ngày
-            </Text>
+            <Text style={styles.comebackTitle}>{tr("{value1} · {value2} ngày", { value1: comeback.title, value2: comeback.daysAway })}</Text>
             <Text style={styles.comebackMessage}>
-              {comeback.message.trim()}
+              {tr(comeback.message.trim())}
             </Text>
           </View>
           <View style={styles.comebackAction}>
-            <Text style={styles.comebackActionText}>
-              {comeback.minutes} phút
-            </Text>
+            <Text style={styles.comebackActionText}>{tr("{value1} phút", { value1: comeback.minutes })}</Text>
           </View>
         </MotionPressable>
       ) : null}
 
       <View style={{ gap: spacing.sm }}>
-        <Text style={styles.section}>Hôm nay</Text>
+        <Text style={styles.section}>{tr("Hôm nay")}</Text>
         {visibleQuests.map(quest => <MotionPressable key={quest.id} haptic accessibilityLabel={`${quest.label}: ${quest.detail}`} onPress={() => quest.onPress?.()} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingVertical: 8, borderBottomWidth: 1, borderColor: theme.border }}><Ionicons name={quest.complete ? "checkmark-circle" : "ellipse-outline"} size={22} color={quest.complete ? theme.success : theme.textMuted} /><View style={{ flex: 1 }}><Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: "700" }}>{quest.label}</Text><Text style={{ color: theme.textMuted, fontSize: 13 }}>{quest.detail}</Text></View><Ionicons name="chevron-forward" size={18} color={theme.textMuted} /></MotionPressable>)}
       </View>
 
       <View>
-        <Text style={styles.section}>Bắt đầu nhanh</Text>
+        <Text style={styles.section}>{tr("Bắt đầu nhanh")}</Text>
         <View style={styles.quickGrid}>
           {primaryQuick.map(([label, icon, href, skill]) => (
             <MotionPressable
@@ -411,13 +409,11 @@ function ChineseHome() {
               <View style={styles.quickIcon}>
                 <Ionicons name={icon} size={26} color={theme.skillColors[skill]} />
               </View>
-              <Text style={[styles.quickText, { color: theme.skillColors[skill] }]}>{label}</Text>
+              <Text style={[styles.quickText, { color: theme.skillColors[skill] }]}>{tr(label)}</Text>
             </MotionPressable>
           ))}
         </View>
-        <Text style={[styles.section, { marginTop: spacing.lg }]}>
-          Khám phá theo nhu cầu
-        </Text>
+        <Text style={[styles.section, { marginTop: spacing.lg }]}>{tr("Khám phá theo nhu cầu")}</Text>
         <View style={styles.toolGrid}>
           {toolHubs.map(([label, icon, href, detail, skill]) => (
             <MotionPressable
@@ -431,7 +427,7 @@ function ChineseHome() {
                 <Ionicons name={icon} size={25} color={theme.skillColors[skill]} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.hubTitle}>{label}</Text>
+                <Text style={styles.hubTitle}>{tr(label)}</Text>
                 <Text style={styles.hubDetail}>{detail}</Text>
               </View>
               <Ionicons

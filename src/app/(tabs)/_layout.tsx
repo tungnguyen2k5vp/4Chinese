@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StudyTransition } from '@/components/ui/StudyTransition';
 import { webLayout } from '@/constants/design';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from '@/services/languages/LanguageProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -16,6 +17,7 @@ const largeTextChineseLabels: Record<string, string> = { index: 'Nhà', hsk: 'HS
 const largeTextEnglishLabels: Record<string, string> = { index: 'Nhà', vocabulary: 'Từ vựng', 'english-speaking': 'Nói', explore: 'Khám phá', entertainment: 'Chơi', profile: 'Cài đặt' };
 
 export default function TabsLayout() {
+  const tr = useTranslate();
   const { preferences } = useLearningLanguage();
   const english = preferences.learningLanguage === 'en';
   const segments = useSegments();
@@ -38,8 +40,8 @@ export default function TabsLayout() {
   const tabLabelFontSize = largeText ? Math.max(8.5, Math.min(10, 15 / fontScale)) : 10;
   return <Tabs screenOptions={({ route }) => ({
     headerShown: false, tabBarActiveTintColor: theme.primaryText, tabBarInactiveTintColor: theme.textMuted,
-    tabBarLabel: largeText ? compactLabels[route.name] : labels[route.name],
-    tabBarAccessibilityLabel: labels[route.name],
+    tabBarLabel: tr((largeText ? compactLabels[route.name] : labels[route.name]) ?? route.name),
+    tabBarAccessibilityLabel: tr(labels[route.name] ?? route.name),
     tabBarHideOnKeyboard: true,
     tabBarStyle: {
       height: 60 + bottomInset,
@@ -60,13 +62,13 @@ export default function TabsLayout() {
     tabBarItemStyle: { paddingVertical: 2 },
     tabBarLabelStyle: { fontSize: tabLabelFontSize, lineHeight: Math.round(tabLabelFontSize * 1.3), fontWeight: '800' }, tabBarIcon: ({ color, size, focused }) => <StudyTransition key={focused ? 'active' : 'rest'} turnKey={route.name} effect="bounce" animateOnMount={focused}><Ionicons name={icons[route.name] ?? 'ellipse'} color={color} size={size} /></StudyTransition>,
   })}>
-    <Tabs.Screen name="index" options={{ title: 'Trang chủ' }} />
+    <Tabs.Screen name="index" options={{ title: tr("Trang chủ") }} />
     <Tabs.Screen name="hsk" options={{ title: english ? 'CEFR' : 'HSK', href: english ? null : undefined }} />
-    <Tabs.Screen name="vocabulary" options={{ title: 'Từ vựng' }} />
-    <Tabs.Screen name="stats" options={{ title: 'Thống kê', href: english ? null : undefined }} />
-    <Tabs.Screen name="english-speaking" options={{ title: 'Nói', href: english ? undefined : null }} />
-    <Tabs.Screen name="explore" options={{ title: 'Khám phá', href: english ? undefined : null }} />
-    <Tabs.Screen name="entertainment" options={{ title: 'Giải trí', href: null }} />
-    <Tabs.Screen name="profile" options={{ title: 'Cài đặt', href: undefined }} />
+    <Tabs.Screen name="vocabulary" options={{ title: tr("Từ vựng") }} />
+    <Tabs.Screen name="stats" options={{ title: tr("Thống kê"), href: english ? null : undefined }} />
+    <Tabs.Screen name="english-speaking" options={{ title: tr("Nói"), href: english ? undefined : null }} />
+    <Tabs.Screen name="explore" options={{ title: tr("Khám phá"), href: english ? undefined : null }} />
+    <Tabs.Screen name="entertainment" options={{ title: tr("Giải trí"), href: null }} />
+    <Tabs.Screen name="profile" options={{ title: tr("Cài đặt"), href: undefined }} />
   </Tabs>;
 }

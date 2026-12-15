@@ -1,11 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { radius, spacing } from "@/constants/design";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 const levelColors = ["#F6A134", "#F7D34A", "#9FD66D", "#35BE79", "#3BC0D9", "#3475EB"];
 
 export function MasteryChart({ values, selectedLevel, onLevelPress }: { values: number[]; selectedLevel?: number | null; onLevelPress?: (level: number) => void }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = createStyles(theme);
   const relevant = values.slice(1, 7);
@@ -16,16 +18,16 @@ export function MasteryChart({ values, selectedLevel, onLevelPress }: { values: 
       {relevant.map((value, index) => {
         const level = index + 1;
         const selected = selectedLevel === level;
-        return <Pressable key={level} disabled={!onLevelPress} accessibilityRole={onLevelPress ? "button" : undefined} accessibilityLabel={`Cấp ${level}, ${value} từ`} accessibilityState={{ selected }} onPress={() => onLevelPress?.(level)} style={({ pressed }) => [styles.column, selected && styles.selected, pressed && onLevelPress && styles.pressed]}>
+        return <Pressable key={level} disabled={!onLevelPress} accessibilityRole={onLevelPress ? "button" : undefined} accessibilityLabel={tr("Cấp {value1}, {value2} từ", { value1: level, value2: value })} accessibilityState={{ selected }} onPress={() => onLevelPress?.(level)} style={({ pressed }) => [styles.column, selected && styles.selected, pressed && onLevelPress && styles.pressed]}>
           <Text style={[styles.value, selected && styles.valueSelected]}>{value}</Text>
           <View style={styles.barTrack}><View style={[styles.bar, { height: 10 + value / max * 70, backgroundColor: levelColors[index] }]} /></View>
-          <Text style={[styles.label, selected && styles.selectedLabel]}>{level === 6 ? "Nhớ sâu" : level}</Text>
+          <Text style={[styles.label, selected && styles.selectedLabel]}>{level === 6 ? tr("Nhớ sâu") : level}</Text>
         </Pressable>;
       })}
     </View>
     <View style={styles.legendRow}>
       <View style={styles.legendRule} />
-      <Text style={styles.legend}>{onLevelPress ? selectedLevel ? `Đang lọc cấp ${selectedLevel === 6 ? "Nhớ sâu" : selectedLevel}` : "Chạm cột để lọc danh sách" : `${total} từ đã phân cấp`}</Text>
+      <Text style={styles.legend}>{onLevelPress ? selectedLevel ? tr("Đang lọc cấp {value1}", { value1: selectedLevel === 6 ? tr("Nhớ sâu") : selectedLevel }) : tr("Chạm cột để lọc danh sách") : tr("{value1} từ đã phân cấp", { value1: total })}</Text>
       <View style={styles.legendRule} />
     </View>
   </View>;

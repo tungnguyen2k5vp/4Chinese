@@ -11,12 +11,14 @@ import { StudyTransition } from '@/components/ui/StudyTransition';
 import { LearningLandscape } from '@/components/visual/LearningLandscape';
 import { radius, spacing } from '@/constants/design';
 import { listLearningCourses, type LearningCourse } from '@/db/learning-path';
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { hskPathVocabulary } from '@/services/learning/lesson-path-presentation';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function courseLevel(course: LearningCourse, index: number) { return course.hsk_band || String(index + 1); }
 
 export default function LearningPathScreen() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const focused = useIsFocused();
@@ -30,41 +32,41 @@ export default function LearningPathScreen() {
   const activeCourse = courses[activeIndex >= 0 ? activeIndex : 0];
   const remainingCourses = courses.filter((course) => course.id !== activeCourse?.id);
 
-  return <Screen title="Lộ trình học" hideTitle>
-    <View style={{ gap: 5 }}><Text style={[styles.eyebrow, { color: theme.primaryText }]}>HỌC TỪNG BƯỚC</Text><Text style={styles.worldTitle}>Lộ trình tiếng Trung</Text><Text style={styles.note}>HSK 1–6 và 7–9 · 11.000 mục từ theo đề cương 3.0</Text></View>
-    {loadState === 'loading' ? <ActivityIndicator accessibilityLabel="Đang tải khóa học" color={theme.primary} /> : null}
-    {loadState === 'error' ? <PrimaryButton label="Thử tải lại khóa học" onPress={() => { setLoadState('loading'); setRetry(value => value + 1); }} /> : null}
+  return <Screen title={tr("Lộ trình học")} hideTitle>
+    <View style={{ gap: 5 }}><Text style={[styles.eyebrow, { color: theme.primaryText }]}>{tr("HỌC TỪNG BƯỚC")}</Text><Text style={styles.worldTitle}>{tr("Lộ trình tiếng Trung")}</Text><Text style={styles.note}>{tr("HSK 1–6 và 7–9 · 11.000 mục từ theo đề cương 3.0")}</Text></View>
+    {loadState === 'loading' ? <ActivityIndicator accessibilityLabel={tr("Đang tải khóa học")} color={theme.primary} /> : null}
+    {loadState === 'error' ? <PrimaryButton label={tr("Thử tải lại khóa học")} onPress={() => { setLoadState('loading'); setRetry(value => value + 1); }} /> : null}
     {activeCourse ? (() => {
       const index = courses.findIndex((item) => item.id === activeCourse.id);
       const color = theme.hsk[index % theme.hsk.length] ?? theme.primary;
       const progress = activeCourse.total_lessons > 0 ? activeCourse.completed_lessons / activeCourse.total_lessons : 0;
       const isComplete = activeCourse.completed_lessons >= activeCourse.total_lessons && activeCourse.total_lessons > 0;
       const syllabus = hskPathVocabulary(activeCourse.hsk_band);
-      return <StudyTransition active={focused} turnKey={activeCourse.id} effect="reveal" durationMs={240} animateOnMount><MotionPressable haptic accessibilityLabel={`Tiếp tục ${activeCourse.title}, ${activeCourse.completed_lessons} trên ${activeCourse.total_lessons} bài`} style={styles.activeWorld} onPress={() => router.push(`/path/${activeCourse.id}` as Href)}>
+      return <StudyTransition active={focused} turnKey={activeCourse.id} effect="reveal" durationMs={240} animateOnMount><MotionPressable haptic accessibilityLabel={tr("Tiếp tục {value1}, {value2} trên {value3} bài", { value1: activeCourse.title, value2: activeCourse.completed_lessons, value3: activeCourse.total_lessons })} style={styles.activeWorld} onPress={() => router.push(`/path/${activeCourse.id}` as Href)}>
         <View style={styles.worldArt}><LearningLandscape mood="journey" scene="hsk" height={84} /><View style={[styles.worldLevel, { backgroundColor: color }]}><Text style={styles.levelTop}>HSK</Text><Text style={styles.levelNumber}>{courseLevel(activeCourse, index)}</Text></View><Text style={styles.worldChinese}>山 · 路 · 学</Text></View>
         <View style={styles.worldBody}>
-          <Text style={[styles.eyebrow, { color }]}>CHẶNG ĐANG MỞ</Text>
+          <Text style={[styles.eyebrow, { color }]}>{tr("CHẶNG ĐANG MỞ")}</Text>
           <Text style={styles.worldTitle}>{activeCourse.title}</Text>
-          {syllabus ? <Text style={styles.note}>{syllabus.added.toLocaleString('vi-VN')} mục mới · {syllabus.cumulative.toLocaleString('vi-VN')} lũy kế theo đề cương</Text> : <Text style={styles.note}>{activeCourse.description}</Text>}
-          <AnimatedProgressBar progress={progress} color={color} trackColor={theme.border} accessibilityLabel={`${activeCourse.title}: ${Math.round(progress * 100)} phần trăm`} />
-          <View style={styles.metaRow}><Text style={styles.meta}>{activeCourse.completed_lessons}/{activeCourse.total_lessons} bài</Text><Text style={[styles.meta, { color }]}>{isComplete ? 'Hoàn thành' : `${activeCourse.earned_xp} XP đã nhận`}</Text><Text style={[styles.continue, { color }]}>MỞ CHẶNG →</Text></View>
+          {syllabus ? <Text style={styles.note}>{tr("{value1} mục mới · {value2} lũy kế theo đề cương", { value1: syllabus.added.toLocaleString(getIntlLocale()), value2: syllabus.cumulative.toLocaleString(getIntlLocale()) })}</Text> : <Text style={styles.note}>{activeCourse.description}</Text>}
+          <AnimatedProgressBar progress={progress} color={color} trackColor={theme.border} accessibilityLabel={tr("{value1}: {value2} phần trăm", { value1: activeCourse.title, value2: Math.round(progress * 100) })} />
+          <View style={styles.metaRow}><Text style={styles.meta}>{tr("{value1}/{value2} bài", { value1: activeCourse.completed_lessons, value2: activeCourse.total_lessons })}</Text><Text style={[styles.meta, { color }]}>{isComplete ? tr("Hoàn thành") : tr("{value1} XP đã nhận", { value1: activeCourse.earned_xp })}</Text><Text style={[styles.continue, { color }]}>{tr("MỞ CHẶNG →")}</Text></View>
         </View>
       </MotionPressable></StudyTransition>;
-    })() : loadState === 'ready' ? <View style={styles.empty}><Text style={styles.emptyTitle}>Chưa có lộ trình học</Text><Text style={styles.note}>Các chặng sẽ xuất hiện khi nội dung học được chuẩn bị trên thiết bị.</Text></View> : null}
+    })() : loadState === 'ready' ? <View style={styles.empty}><Text style={styles.emptyTitle}>{tr("Chưa có lộ trình học")}</Text><Text style={styles.note}>{tr("Các chặng sẽ xuất hiện khi nội dung học được chuẩn bị trên thiết bị.")}</Text></View> : null}
     {remainingCourses.length ? <View style={styles.otherWorlds}>
-      <View style={styles.sectionHead}><Text style={styles.sectionTitle}>CÁC CHẶNG KHÁC</Text><Text style={styles.sectionHint}>Chọn cấp độ phù hợp</Text></View>
+      <View style={styles.sectionHead}><Text style={styles.sectionTitle}>{tr("CÁC CHẶNG KHÁC")}</Text><Text style={styles.sectionHint}>{tr("Chọn cấp độ phù hợp")}</Text></View>
       <View style={styles.courseGrid}>{remainingCourses.map((course) => {
         const index = courses.findIndex((item) => item.id === course.id);
         const color = theme.hsk[index % theme.hsk.length] ?? theme.primary;
         const progress = course.total_lessons > 0 ? course.completed_lessons / course.total_lessons : 0;
         const syllabus = hskPathVocabulary(course.hsk_band);
-        return <MotionPressable key={course.id} haptic accessibilityLabel={`Mở ${course.title}, ${course.completed_lessons} trên ${course.total_lessons} bài`} style={styles.courseTile} onPress={() => router.push(`/path/${course.id}` as Href)}>
+        return <MotionPressable key={course.id} haptic accessibilityLabel={tr("Mở {value1}, {value2} trên {value3} bài", { value1: course.title, value2: course.completed_lessons, value3: course.total_lessons })} style={styles.courseTile} onPress={() => router.push(`/path/${course.id}` as Href)}>
           <View style={[styles.tileSeal, { borderColor: color }]}><Text style={[styles.tileBand, { color }]}>HSK</Text><Text style={[styles.tileLevel, { color }]}>{courseLevel(course, index)}</Text></View>
-          <View style={styles.tileCopy}><Text style={styles.tileTitle}>{course.title}</Text>{syllabus ? <Text style={styles.tileMeta}>{syllabus.added.toLocaleString('vi-VN')} mục mới · {syllabus.cumulative.toLocaleString('vi-VN')} lũy kế</Text> : null}<Text style={styles.tileMeta}>{course.completed_lessons}/{course.total_lessons} bài · {course.earned_xp} XP</Text><View style={styles.track}><View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: color }]} /></View></View>
+          <View style={styles.tileCopy}><Text style={styles.tileTitle}>{course.title}</Text>{syllabus ? <Text style={styles.tileMeta}>{tr("{value1} mục mới · {value2} lũy kế", { value1: syllabus.added.toLocaleString(getIntlLocale()), value2: syllabus.cumulative.toLocaleString(getIntlLocale()) })}</Text> : null}<Text style={styles.tileMeta}>{tr("{value1}/{value2} bài · {value3} XP", { value1: course.completed_lessons, value2: course.total_lessons, value3: course.earned_xp })}</Text><View style={styles.track}><View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: color }]} /></View></View>
         </MotionPressable>;
       })}</View>
     </View> : null}
-    <Text style={styles.note}>Số mục từ theo đề cương 11/2025. HSK 7–9 dùng chung danh sách nâng cao; tiến độ bài học được hiển thị riêng.</Text>
+    <Text style={styles.note}>{tr("Số mục từ theo đề cương 11/2025. HSK 7–9 dùng chung danh sách nâng cao; tiến độ bài học được hiển thị riêng.")}</Text>
   </Screen>;
 }
 

@@ -6,6 +6,7 @@ import { PrimaryButton } from './PrimaryButton';
 
 import { spacing } from '@/constants/design';
 import { recordGrammarAnswer } from '@/db/grammar';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { isGrammarAnswerCorrect, type GrammarExercise } from '@/services/learning/grammar-exercises';
 import { useTheme, useThemeStyles } from '@/theme/ThemeProvider';
 
@@ -14,6 +15,7 @@ export function GrammarExerciseCard({ grammarId, exercise, initialResult = null,
   grammarId?: string; exercise: GrammarExercise; initialResult?: boolean | null;
   onRecorded?: (correct: boolean) => void | Promise<void>; onBusyChange?: (busy: boolean) => void;
 }) {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -54,29 +56,29 @@ export function GrammarExerciseCard({ grammarId, exercise, initialResult = null,
   return <View style={styles.block}>
     <Text style={styles.label}>{exercise.label}</Text>
     <Text style={styles.prompt}>{exercise.prompt}</Text>
-    {exercise.kind === 'fill_blank' ? <TextInput accessibilityLabel="Điền từ tiếng Trung vào chỗ trống"
-      editable={!locked} value={value} onChangeText={setValue} placeholder="Nhập Hán tự" placeholderTextColor={theme.textMuted} maxLength={200}
+    {exercise.kind === 'fill_blank' ? <TextInput accessibilityLabel={tr("Điền từ tiếng Trung vào chỗ trống")}
+      editable={!locked} value={value} onChangeText={setValue} placeholder={tr("Nhập Hán tự")} placeholderTextColor={theme.textMuted} maxLength={200}
       style={styles.input} onSubmitEditing={() => void submit()} /> : null}
     {exercise.kind === 'reorder' ? <>
-      <Text accessibilityLabel={`Câu đã sắp xếp: ${answer || 'chưa chọn từ'}`} style={styles.assembled}>{answer || 'Chạm các từ theo thứ tự'}</Text>
+      <Text accessibilityLabel={tr("Câu đã sắp xếp: {value1}", { value1: answer || tr("chưa chọn từ") })} style={styles.assembled}>{answer || tr("Chạm các từ theo thứ tự")}</Text>
       <View style={styles.options}>{exercise.tokens.map((token, index) => <Pressable key={`${index}-${token}`}
-        accessibilityRole="button" accessibilityLabel={`Chọn ${token}, vị trí ${index + 1}`} accessibilityState={{ disabled: locked || order.includes(index) }} disabled={locked || order.includes(index)}
+        accessibilityRole="button" accessibilityLabel={tr("Chọn {value1}, vị trí {value2}", { value1: token, value2: index + 1 })} accessibilityState={{ disabled: locked || order.includes(index) }} disabled={locked || order.includes(index)}
         onPress={() => setOrder(items => [...items, index])}
         style={[styles.option, order.includes(index) && styles.disabled]}><Text style={styles.optionText}>{token}</Text></Pressable>)}</View>
-      <PrimaryButton variant="ghost" label="Bỏ từ cuối" disabled={locked || !order.length} onPress={() => setOrder(items => items.slice(0, -1))} />
+      <PrimaryButton variant="ghost" label={tr("Bỏ từ cuối")} disabled={locked || !order.length} onPress={() => setOrder(items => items.slice(0, -1))} />
     </> : null}
     {exercise.options.length > 0 ? <View style={styles.options}>{exercise.options.map(option => <Pressable
-      key={option} accessibilityRole="button" accessibilityLabel={`Chọn ${option}`} accessibilityState={{ disabled: locked, selected: value === option }} disabled={locked}
+      key={option} accessibilityRole="button" accessibilityLabel={tr("Chọn {value1}", { value1: option })} accessibilityState={{ disabled: locked, selected: value === option }} disabled={locked}
       onPress={() => void submit(option)} style={[styles.option, value === option && styles.selected]}>
       <Text style={styles.optionText}>{option}</Text></Pressable>)}</View> : null}
-    {!exercise.options.length ? <PrimaryButton label={saving ? 'Đang lưu…' : 'Kiểm tra'} loading={saving}
+    {!exercise.options.length ? <PrimaryButton label={saving ? tr("Đang lưu…") : tr("Kiểm tra")} loading={saving}
       disabled={locked || !answer.trim() || (exercise.kind === 'reorder' && order.length !== exercise.tokens.length)} onPress={() => void submit()} /> : null}
-    {saving ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{grammarId ? 'Đang lưu kết quả…' : 'Đang kiểm tra…'}</Text> : null}
-    {notice ? <><Text accessibilityRole="alert" style={styles.notice}>{notice}</Text><PrimaryButton label="Thử lưu lại" variant="secondary" disabled={saving} onPress={() => void submit(pendingAnswer.current ?? answer)} /></> : null}
+    {saving ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{grammarId ? tr("Đang lưu kết quả…") : tr("Đang kiểm tra…")}</Text> : null}
+    {notice ? <><Text accessibilityRole="alert" style={styles.notice}>{notice}</Text><PrimaryButton label={tr("Thử lưu lại")} variant="secondary" disabled={saving} onPress={() => void submit(pendingAnswer.current ?? answer)} /></> : null}
     {result !== null ? <>
-      <Text accessibilityRole="alert" style={[styles.feedback, { color: result ? theme.success : theme.error }]}>{result ? 'Chính xác!' : `Đáp án: ${exercise.answer}`}</Text>
+      <Text accessibilityRole="alert" style={[styles.feedback, { color: result ? theme.success : theme.error }]}>{result ? tr("Chính xác!") : tr("Đáp án: {value1}", { value1: exercise.answer })}</Text>
       <Text style={styles.notice}>{exercise.explanation}</Text>
-      <Text style={styles.notice}>{grammarId ? 'Đã lưu kết quả ngữ pháp.' : 'Kết quả chỉ trong phiên này, không lưu điểm hay tiến độ bài học.'}</Text>
+      <Text style={styles.notice}>{grammarId ? tr("Đã lưu kết quả ngữ pháp.") : tr("Kết quả chỉ trong phiên này, không lưu điểm hay tiến độ bài học.")}</Text>
     </> : null}
   </View>;
 }

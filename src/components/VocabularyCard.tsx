@@ -7,6 +7,7 @@ import { AudioButton } from "@/components/AudioButton";
 import { HskBadge, MasteryBadge } from "@/components/Badges";
 import { PinyinText } from "@/components/PinyinText";
 import { radius, spacing } from "@/constants/design";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { formatDueInterval } from "@/services/srs/scheduler";
 import { primaryEnglishMeaning } from "@/services/vocabulary/bilingual-meanings";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -15,9 +16,10 @@ import type { Vocabulary } from "@/types/models";
 const masteryColors = ["#D9DEE9", "#F6A134", "#F7D34A", "#9FD66D", "#35BE79", "#3BC0D9", "#3475EB"];
 
 export const VocabularyCard = memo(function VocabularyCard({ word, onPress, onLongPress, onFavorite, onRestore, footer, footerAccessibilityLabel }: { word: Vocabulary; onPress: () => void; onLongPress?: () => void; onFavorite?: () => void; onRestore?: () => void; footer?: ReactNode; footerAccessibilityLabel?: string }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = createStyles(theme);
-  const dueLabel = word.status === "LEARNING" && word.nextReviewAt ? formatDueInterval(word.nextReviewAt) : null;
+  const dueLabel = word.status === "LEARNING" && word.nextReviewAt ? formatDueInterval(word.nextReviewAt, undefined, getIntlLocale()) : null;
   return <Pressable accessibilityRole="button" accessibilityLabel={[word.simplified, word.pinyin, word.primaryMeaningVi, footerAccessibilityLabel].filter(Boolean).join(", ")} onPress={onPress} onLongPress={onLongPress} delayLongPress={550} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
     <View style={[styles.levelAccent, { backgroundColor: masteryColors[word.masteryLevel ?? 0] ?? masteryColors[0] }]} />
     <View style={styles.main}>
@@ -33,14 +35,14 @@ export const VocabularyCard = memo(function VocabularyCard({ word, onPress, onLo
           <MasteryBadge level={word.masteryLevel} status={word.status} />
           {word.pos[0] ? <Text style={styles.pos}>{word.pos[0]}</Text> : null}
         </View>
-        {dueLabel ? <Text style={styles.due}>{dueLabel === "Đến hạn ôn" ? dueLabel : `Ôn lại sau ${dueLabel}`}</Text> : null}
+        {dueLabel ? <Text style={styles.due}>{dueLabel === "Đến hạn ôn" ? tr(dueLabel) : tr("Ôn lại sau {value1}", { value1: dueLabel })}</Text> : null}
       </View>
       <View style={styles.actions}>
         <AudioButton text={word.simplified} />
-        {onFavorite ? <Pressable accessibilityRole="button" accessibilityLabel="Yêu thích" onPress={(event) => { event.stopPropagation(); onFavorite(); }} hitSlop={8} style={styles.favorite}>
+        {onFavorite ? <Pressable accessibilityRole="button" accessibilityLabel={tr("Yêu thích")} onPress={(event) => { event.stopPropagation(); onFavorite(); }} hitSlop={8} style={styles.favorite}>
           <Ionicons name={word.isFavorite ? "bookmark" : "bookmark-outline"} size={22} color={word.isFavorite ? theme.accent : theme.textMuted} />
         </Pressable> : null}
-        {onRestore ? <Pressable accessibilityRole="button" accessibilityLabel="Khôi phục từ" onPress={(event) => { event.stopPropagation(); onRestore(); }} hitSlop={8} style={styles.favorite}>
+        {onRestore ? <Pressable accessibilityRole="button" accessibilityLabel={tr("Khôi phục từ")} onPress={(event) => { event.stopPropagation(); onRestore(); }} hitSlop={8} style={styles.favorite}>
           <Ionicons name="refresh" size={22} color={theme.primaryText} />
         </Pressable> : null}
       </View>

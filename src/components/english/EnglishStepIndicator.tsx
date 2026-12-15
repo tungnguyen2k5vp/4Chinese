@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
@@ -18,6 +19,7 @@ export function EnglishStepIndicator({
   steps,
   currentStep,
 }: EnglishStepIndicatorProps) {
+  const tr = useTranslate();
   const theme = useTheme();
   const isDark = theme.mode === "dark";
   const palette = getEnglishPalette(isDark);
@@ -82,7 +84,7 @@ export function EnglishStepIndicator({
                   },
                 ]}
               >
-                {step.title}
+                {tr(step.title)}
               </Text>
             </View>
 

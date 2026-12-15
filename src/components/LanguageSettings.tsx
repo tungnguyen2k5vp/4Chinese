@@ -2,12 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useLearningLanguage } from "@/services/languages/LanguageProvider";
 import type { LanguagePreferences } from "@/services/languages/controller";
-import { getEnglishPalette } from "@/theme/english-tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { getEnglishPalette } from "@/theme/english-tokens";
 
 export function LanguageSettings() {
+  const tr = useTranslate();
   const { preferences, controller } = useLearningLanguage();
   const theme = useTheme();
   const isDark = theme.mode === "dark";
@@ -61,27 +63,23 @@ export function LanguageSettings() {
           <Text
             accessibilityRole="header"
             style={[styles.headerTitle, { color: palette.textPrimary }]}
-          >
-            Ngôn ngữ học tập
-          </Text>
+          >{tr("Ngôn ngữ học tập")}</Text>
         </View>
         <View style={[styles.activePill, { backgroundColor: palette.primaryLight }]}>
           <Text style={[styles.activePillText, { color: palette.primary }]}>
-            {isEn ? "Đang học: Tiếng Anh" : "Đang học: Tiếng Trung"}
+            {isEn ? tr("Đang học: Tiếng Anh") : tr("Đang học: Tiếng Trung")}
           </Text>
         </View>
       </View>
 
-      <Text style={[styles.subText, { color: palette.textMuted }]}>
-        Giao diện vẫn dùng tiếng Việt. Hai ngôn ngữ lưu trữ bộ từ, lịch ôn và tiến độ XP độc lập.
-      </Text>
+      <Text style={[styles.subText, { color: palette.textMuted }]}>{tr("Chọn ngôn ngữ bạn muốn học. Bộ từ, lịch ôn và tiến độ XP của mỗi ngôn ngữ được lưu riêng.")}</Text>
 
       {/* Language Switcher Cards (Tiếng Trung vs Tiếng Anh) */}
       <View style={styles.selectorRow}>
         {/* Chinese Option Card */}
         <Pressable
           accessibilityRole="radio"
-          accessibilityLabel="Chọn học Tiếng Trung"
+          accessibilityLabel={tr("Chọn học Tiếng Trung")}
           accessibilityState={{ selected: !isEn }}
           disabled={busy}
           onPress={() => void update({ learningLanguage: "zh" })}
@@ -113,18 +111,14 @@ export function LanguageSettings() {
               color={!isEn ? "#EA580C" : palette.textMuted}
             />
           </View>
-          <Text style={[styles.langTitle, { color: palette.textPrimary }]}>
-            Tiếng Trung
-          </Text>
-          <Text style={[styles.langDesc, { color: palette.textMuted }]}>
-            HSK 1–6, HSK 3.0, Pinyin, Chữ Hán
-          </Text>
+          <Text style={[styles.langTitle, { color: palette.textPrimary }]}>{tr("Tiếng Trung")}</Text>
+          <Text style={[styles.langDesc, { color: palette.textMuted }]}>{tr("HSK 1–6, HSK 3.0, Pinyin, Chữ Hán")}</Text>
         </Pressable>
 
         {/* English Option Card */}
         <Pressable
           accessibilityRole="radio"
-          accessibilityLabel="Chọn học Tiếng Anh"
+          accessibilityLabel={tr("Chọn học Tiếng Anh")}
           accessibilityState={{ selected: isEn }}
           disabled={busy}
           onPress={() => void update({ learningLanguage: "en" })}
@@ -156,12 +150,8 @@ export function LanguageSettings() {
               color={isEn ? palette.primary : palette.textMuted}
             />
           </View>
-          <Text style={[styles.langTitle, { color: palette.textPrimary }]}>
-            Tiếng Anh
-          </Text>
-          <Text style={[styles.langDesc, { color: palette.textMuted }]}>
-            Bộ từ cá nhân, Flashcard, Reader, CEFR
-          </Text>
+          <Text style={[styles.langTitle, { color: palette.textPrimary }]}>{tr("Tiếng Anh")}</Text>
+          <Text style={[styles.langDesc, { color: palette.textMuted }]}>{tr("Bộ từ cá nhân, Flashcard, Reader, CEFR")}</Text>
         </Pressable>
       </View>
 
@@ -177,9 +167,7 @@ export function LanguageSettings() {
       >
         <View style={styles.voiceHeader}>
           <Ionicons name="volume-medium-outline" size={18} color={palette.primary} />
-          <Text style={[styles.voiceLabel, { color: palette.textPrimary }]}>
-            Giọng tiếng Anh mặc định:
-          </Text>
+          <Text style={[styles.voiceLabel, { color: palette.textPrimary }]}>{tr("Giọng tiếng Anh mặc định:")}</Text>
         </View>
 
         <View style={styles.voiceChipsRow}>
@@ -206,9 +194,7 @@ export function LanguageSettings() {
                   fontWeight: preferences.englishVariant === "en-US" ? "700" : "500",
                 },
               ]}
-            >
-              Anh – Mỹ (en-US)
-            </Text>
+            >{tr("Anh – Mỹ (en-US)")}</Text>
           </Pressable>
 
           <Pressable
@@ -235,7 +221,7 @@ export function LanguageSettings() {
                 },
               ]}
             >
-              Anh – Anh (en-GB)
+              {tr('Anh – Anh (en-GB)')}
             </Text>
           </Pressable>
         </View>
@@ -247,7 +233,7 @@ export function LanguageSettings() {
           accessibilityLiveRegion="polite"
           style={[styles.messageText, { color: palette.primary }]}
         >
-          {message}
+          {tr(message)}
         </Text>
       ) : null}
     </View>

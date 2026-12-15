@@ -11,10 +11,12 @@ import { radius, spacing, themedCard } from "@/constants/design";
 import { findCommonRadical } from "@/data/common-radicals";
 import { recordLessonActivityEvidence } from "@/db/learning-path";
 import { useStudySession } from "@/hooks/use-study-session";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 import type { ThemeTokens } from "@/theme/tokens";
 
 export default function WritingScreen() {
+  const tr = useTranslate();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const db = useSQLiteContext();
@@ -26,18 +28,16 @@ export default function WritingScreen() {
   return (
     <Screen
       subtitle={
-        radical
-          ? `Bộ ${radical.name} · ${radical.meaningVi}`
-          : "Quan sát thứ tự nét rồi tự viết trong ô 田字格."
+        radical ? tr("Bộ {value1} · {value2}", { value1: radical.name, value2: radical.meaningVi }) : tr("Quan sát thứ tự nét rồi tự viết trong ô 田字格.")
       }
-      title={`Luyện viết ${character}`}
+      title={tr("Luyện viết {value1}", { value1: character })}
     >
       {radical ? (
         <View style={[themedCard(theme), styles.lesson]}>
           <View style={styles.lessonTop}>
             <View style={styles.radicalBadge}><Text style={styles.radical}>{radical.character}</Text></View>
             <View style={styles.lessonCopy}>
-              <Text style={styles.eyebrow}>BỘ THỦ</Text>
+              <Text style={styles.eyebrow}>{tr("BỘ THỦ")}</Text>
               <Text style={styles.lessonTitle}>{radical.name}</Text>
               <Text style={styles.lessonMeaning}>{radical.meaningVi}</Text>
             </View>
@@ -46,7 +46,7 @@ export default function WritingScreen() {
             <Ionicons color={theme.primary} name="bulb-outline" size={19} />
             <Text style={styles.usage}>{radical.usage}</Text>
           </View>
-          <Text style={styles.examplesLabel}>TỪ GỢI Ý LIÊN QUAN</Text>
+          <Text style={styles.examplesLabel}>{tr("TỪ GỢI Ý LIÊN QUAN")}</Text>
           <View style={styles.examples}>
             {radical.examples.map((example) => (
               <View key={example} style={styles.exampleChip}>
@@ -60,7 +60,7 @@ export default function WritingScreen() {
       <View style={[themedCard(theme), styles.sectionCard]}>
         <View style={styles.sectionHeading}>
           <View style={styles.sectionIcon}><Ionicons color={theme.primary} name="play" size={17} /></View>
-          <View><Text accessibilityRole="header" style={styles.section}>Thứ tự nét</Text><Text style={styles.sectionHint}>Xem từng nét, sau đó phát lại để quan sát nhịp viết.</Text></View>
+          <View><Text accessibilityRole="header" style={styles.section}>{tr("Thứ tự nét")}</Text><Text style={styles.sectionHint}>{tr("Xem từng nét, sau đó phát lại để quan sát nhịp viết.")}</Text></View>
         </View>
         <StrokeWriter character={character} key={character} />
       </View>
@@ -68,7 +68,7 @@ export default function WritingScreen() {
       <View style={[themedCard(theme), styles.sectionCard]}>
         <View style={styles.sectionHeading}>
           <View style={styles.sectionIcon}><Ionicons color={theme.primary} name="brush" size={18} /></View>
-          <View><Text accessibilityRole="header" style={styles.section}>Tự luyện trong ô 田字格</Text><Text style={styles.sectionHint}>Bật gợi ý khi quên hình, xóa từng nét để sửa chính xác.</Text></View>
+          <View><Text accessibilityRole="header" style={styles.section}>{tr("Tự luyện trong ô 田字格")}</Text><Text style={styles.sectionHint}>{tr("Bật gợi ý khi quên hình, xóa từng nét để sửa chính xác.")}</Text></View>
         </View>
         <WritingCanvas character={character} key={character} onFirstStroke={() => { if (lessonActivityId) void recordLessonActivityEvidence(db, lessonActivityId, "HANZI_STROKE_DRAWN", character).catch(() => undefined); }} />
       </View>

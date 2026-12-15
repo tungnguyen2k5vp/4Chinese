@@ -16,6 +16,7 @@ import { budgetedRoleplayTransport, deleteRoleplayHistory, getRoleplayAiLimits, 
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useStudySession } from "@/hooks/use-study-session";
 import { speakChinese, stopChineseSpeech } from "@/services/audio/chinese-speech";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { sendGeminiConversationTurn } from "@/services/speaking/gemini-conversation";
 import { beginRoleplayTurn, cancelRoleplayTurn, createRoleplaySession, currentRoleplayGoal, finishRoleplayTurn,
   requestRoleplayReply, resetRoleplaySession, ROLEPLAY_CONSENT_COPY, ROLEPLAY_MAX_INPUT, ROLEPLAY_SCENES,
@@ -35,6 +36,7 @@ const nativeSpeech = requireOptionalNativeModule<NativeSpeechModule>("ExpoSpeech
 const newSessionId = () => `rp-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
 
 export default function AiSpeakingScreen() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -271,10 +273,10 @@ export default function AiSpeakingScreen() {
 
   const explainMicrophone = () => {
     void ask({
-      title: 'Nhận lời nói thành chữ',
-      message: 'Dịch vụ nhận giọng nói của hệ thống có thể dùng mạng theo cài đặt thiết bị. Ứng dụng không gửi tệp âm thanh tới Gemini. Bản chép lời chỉ điền vào ô để bạn kiểm tra; không tự gửi và không chấm điểm phát âm.',
-      acceptLabel: 'Bật micro',
-      cancelLabel: 'Hủy',
+      title: tr("Nhận lời nói thành chữ"),
+      message: tr("Dịch vụ nhận giọng nói của hệ thống có thể dùng mạng theo cài đặt thiết bị. Ứng dụng không gửi tệp âm thanh tới Gemini. Bản chép lời chỉ điền vào ô để bạn kiểm tra; không tự gửi và không chấm điểm phát âm."),
+      acceptLabel: tr("Bật micro"),
+      cancelLabel: tr("Hủy"),
     }).then((accepted) => { if (accepted) void beginListening(); });
   };
 
@@ -314,7 +316,7 @@ export default function AiSpeakingScreen() {
     finally { setHistoryBusy(false); }
   };
   const removeHistory = async (id: string) => {
-    const confirmed = await ask({ title: 'Xóa tóm tắt tại máy?', message: 'Không hoàn tác. Giới hạn AI đã dùng không được đặt lại.', acceptLabel: 'Xóa tóm tắt', cancelLabel: 'Giữ lại', acceptVariant: 'danger' });
+    const confirmed = await ask({ title: tr("Xóa tóm tắt tại máy?"), message: tr("Không hoàn tác. Giới hạn AI đã dùng không được đặt lại."), acceptLabel: tr("Xóa tóm tắt"), cancelLabel: tr("Giữ lại"), acceptVariant: 'danger' });
     if (!confirmed || !active.current) return;
     setHistoryBusy(true);
     void deleteRoleplayHistory(db, id, true).then(refreshHistory)
@@ -338,21 +340,21 @@ export default function AiSpeakingScreen() {
   };
 
   return (
-    <Screen scroll={false} avoidKeyboard hideTitle hideHeader title="Luyện nói với AI">
+    <Screen scroll={false} avoidKeyboard hideTitle hideHeader title={tr("Luyện nói với AI")}>
       {dialog}
       <View style={styles.keyboard}>
         <View style={styles.body}>
           <ScrollView ref={scrollRef} style={styles.messages} contentContainerStyle={styles.messageList} keyboardShouldPersistTaps="handled">
           {!conversationStarted ? <>
           <View style={styles.studioHero}>
-            <View style={styles.studioArt}><LearningLandscape mood="voice" scene="speak" height={122} /><View style={styles.studioSeal}><Ionicons name="mic" size={20} color="#FFFFFF" /></View><Text style={styles.studioArtLabel}>HỘI THOẠI TÌNH HUỐNG</Text></View>
-            <View style={styles.studioHeroBody}><Text style={styles.studioEyebrow}>TÌNH HUỐNG ĐANG CHỌN</Text><Text style={styles.studioTitle}>{practiceScene.label}</Text><Text style={styles.studioCopy}>{practiceScene.setting}</Text><View style={styles.studioMeta}><Text style={styles.studioMetaText}>HSK {session.level}</Text><Text style={styles.metaBullet}>·</Text><Text style={styles.studioMetaText}>{session.turnLimit} lượt tối đa</Text><Text style={styles.metaBullet}>·</Text><Text style={[styles.studioMode, session.mode === 'AI' && styles.studioModeAi]}>{session.mode === 'AI' ? 'AI TÙY CHỌN' : 'OFFLINE'}</Text></View></View>
+            <View style={styles.studioArt}><LearningLandscape mood="voice" scene="speak" height={122} /><View style={styles.studioSeal}><Ionicons name="mic" size={20} color="#FFFFFF" /></View><Text style={styles.studioArtLabel}>{tr("HỘI THOẠI TÌNH HUỐNG")}</Text></View>
+            <View style={styles.studioHeroBody}><Text style={styles.studioEyebrow}>{tr("TÌNH HUỐNG ĐANG CHỌN")}</Text><Text style={styles.studioTitle}>{practiceScene.label}</Text><Text style={styles.studioCopy}>{practiceScene.setting}</Text><View style={styles.studioMeta}><Text style={styles.studioMetaText}>HSK {session.level}</Text><Text style={styles.metaBullet}>·</Text><Text style={styles.studioMetaText}>{tr("{value1} lượt tối đa", { value1: session.turnLimit })}</Text><Text style={styles.metaBullet}>·</Text><Text style={[styles.studioMode, session.mode === 'AI' && styles.studioModeAi]}>{session.mode === 'AI' ? tr("AI TÙY CHỌN") : 'OFFLINE'}</Text></View></View>
           </View>
           <View style={[styles.card, styles.setupCard]}>
             <View style={styles.optionHeader}>
-              <Text style={styles.sectionTitle}>Chủ đề</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Xóa cuộc trò chuyện" disabled={busy} onPress={clearConversation} style={styles.clearButton}>
-                <Text style={styles.link}>Làm mới</Text>
+              <Text style={styles.sectionTitle}>{tr("Chủ đề")}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("Xóa cuộc trò chuyện")} disabled={busy} onPress={clearConversation} style={styles.clearButton}>
+                <Text style={styles.link}>{tr("Làm mới")}</Text>
               </Pressable>
             </View>
             <View style={styles.chips}>
@@ -364,7 +366,7 @@ export default function AiSpeakingScreen() {
                 </Pressable>;
               })}
             </View>
-            <View style={styles.optionHeader}><Text style={styles.sectionTitle}>Trình độ HSK</Text><Text style={styles.noteInline}>1–6</Text></View>
+            <View style={styles.optionHeader}><Text style={styles.sectionTitle}>{tr("Trình độ HSK")}</Text><Text style={styles.noteInline}>1–6</Text></View>
             <View style={styles.levels}>
               {[1, 2, 3, 4, 5, 6].map((value) => {
                 const selected = session.level === value;
@@ -375,173 +377,173 @@ export default function AiSpeakingScreen() {
               })}
             </View>
             <Text style={styles.bodyCopy}>{practiceScene.setting}</Text>
-            <Text style={styles.noteInline}>Mức luyện gợi ý: {practiceScene.recommendedLevel}. Tiêu chí thành công là checklist tự đánh giá bên dưới.</Text>
-            <Text style={styles.bodyCopy}>Từ gợi ý: {practiceScene.targetWords.join(' · ')}</Text>
-            <Text style={styles.bodyCopy}>Cấu trúc: {practiceScene.targetGrammar.join(' · ')}</Text>
-            <Text style={styles.noteInline}>Trình độ là mức luyện mong muốn, không phải chứng nhận đề HSK. Đổi chủ đề/trình độ sẽ mở phiên offline mới và xóa chat tại màn hình.</Text>
-            <Text style={styles.sectionTitle}>Giới hạn phiên</Text>
+            <Text style={styles.noteInline}>{tr("Mức luyện gợi ý: {value1}. Tiêu chí thành công là checklist tự đánh giá bên dưới.", { value1: practiceScene.recommendedLevel })}</Text>
+            <Text style={styles.bodyCopy}>{tr("Từ gợi ý: {value1}", { value1: practiceScene.targetWords.join(' · ') })}</Text>
+            <Text style={styles.bodyCopy}>{tr("Cấu trúc: {value1}", { value1: practiceScene.targetGrammar.join(' · ') })}</Text>
+            <Text style={styles.noteInline}>{tr("Trình độ là mức luyện mong muốn, không phải chứng nhận đề HSK. Đổi chủ đề/trình độ sẽ mở phiên offline mới và xóa chat tại màn hình.")}</Text>
+            <Text style={styles.sectionTitle}>{tr("Giới hạn phiên")}</Text>
             <View style={styles.chips}>{ROLEPLAY_TURN_LIMITS.map((limit) => <Pressable key={limit} accessibilityRole="button"
-              accessibilityLabel={`${limit} lượt mỗi phiên`} accessibilityState={{ selected: session.turnLimit === limit, disabled: busy || session.attemptsUsed > 0 }}
+              accessibilityLabel={tr("{value1} lượt mỗi phiên", { value1: limit })} accessibilityState={{ selected: session.turnLimit === limit, disabled: busy || session.attemptsUsed > 0 }}
               disabled={busy || session.attemptsUsed > 0} onPress={() => changePractice(session.scene, session.level, limit)}
               style={[styles.chip, session.turnLimit === limit && styles.chipSelected]}>
-              <Text style={[styles.chipText, session.turnLimit === limit && styles.chipTextSelected]}>{limit} lượt</Text>
+              <Text style={[styles.chipText, session.turnLimit === limit && styles.chipTextSelected]}>{tr("{value1} lượt", { value1: limit })}</Text>
             </Pressable>)}</View>
-            <Text style={styles.bodyCopy}>Đã dùng {session.attemptsUsed}/{session.turnLimit} lượt · tối đa {ROLEPLAY_MAX_INPUT} ký tự/lượt. Lượt lỗi/hủy vẫn tính; không tự thử lại.</Text>
-            <Text style={styles.sectionTitle}>Ngân sách AI tại máy</Text>
-            <Text style={styles.bodyCopy}>{limits ? `${limits.daily_limit} lượt/ngày UTC · ${limits.session_limit} lượt AI/phiên. Lỗi/hủy vẫn tính sau khi giữ lượt; làm mới/xóa lịch sử không xóa quota ngày.` : 'Chưa đọc được quota: AI sẽ không gửi. Offline vẫn dùng được.'}</Text>
+            <Text style={styles.bodyCopy}>{tr("Đã dùng {value1}/{value2} lượt · tối đa {value3} ký tự/lượt. Lượt lỗi/hủy vẫn tính; không tự thử lại.", { value1: session.attemptsUsed, value2: session.turnLimit, value3: ROLEPLAY_MAX_INPUT })}</Text>
+            <Text style={styles.sectionTitle}>{tr("Ngân sách AI tại máy")}</Text>
+            <Text style={styles.bodyCopy}>{limits ? tr("{value1} lượt/ngày UTC · {value2} lượt AI/phiên. Lỗi/hủy vẫn tính sau khi giữ lượt; làm mới/xóa lịch sử không xóa quota ngày.", { value1: limits.daily_limit, value2: limits.session_limit }) : tr("Chưa đọc được quota: AI sẽ không gửi. Offline vẫn dùng được.")}</Text>
             {limits ? <>
-              <View style={styles.chips}>{[10, 20, 40].map((daily) => <PrimaryButton key={daily} label={`${daily}/ngày`}
+              <View style={styles.chips}>{[10, 20, 40].map((daily) => <PrimaryButton key={daily} label={tr("{value1}/ngày", { value1: daily })}
                 variant={limits.daily_limit === daily ? 'primary' : 'secondary'} disabled={busy}
                 onPress={() => void configureLimits({ ...limits, daily_limit: daily })} />)}</View>
-              <View style={styles.chips}>{ROLEPLAY_TURN_LIMITS.map((cap) => <PrimaryButton key={cap} label={`${cap} AI/phiên`}
+              <View style={styles.chips}>{ROLEPLAY_TURN_LIMITS.map((cap) => <PrimaryButton key={cap} label={tr("{value1} AI/phiên", { value1: cap })}
                 variant={limits.session_limit === cap ? 'primary' : 'secondary'} disabled={busy}
                 onPress={() => void configureLimits({ ...limits, session_limit: cap })} />)}</View>
             </> : null}
             <View style={styles.chips}>
-              <PrimaryButton label="Kịch bản offline" variant={session.mode === 'OFFLINE' ? 'primary' : 'secondary'} disabled={busy} onPress={useOffline} />
-              <PrimaryButton label="Dùng AI tùy chọn" variant={session.mode === 'AI' ? 'primary' : 'secondary'} disabled={busy || !session.consent}
+              <PrimaryButton label={tr("Kịch bản offline")} variant={session.mode === 'OFFLINE' ? 'primary' : 'secondary'} disabled={busy} onPress={useOffline} />
+              <PrimaryButton label={tr("Dùng AI tùy chọn")} variant={session.mode === 'AI' ? 'primary' : 'secondary'} disabled={busy || !session.consent}
                 onPress={() => { publish(setRoleplayMode(sessionRef.current, 'AI')); setNotice(null); setNoticeCode(null); }} />
             </View>
           </View>
           <View style={[styles.card, styles.setupCard]}>
-            <Text style={styles.sectionTitle}>Tóm tắt tại máy · {history.length} bản lưu</Text>
-            <Text style={styles.bodyCopy}>Chỉ lưu chủ đề, mức luyện, lượt đã dùng, checklist và từ mục tiêu đã xuất hiện. Không lưu chat/audio. Không phải điểm hay xác nhận AI.</Text>
-            <View style={styles.voiceRow}><Text style={styles.voiceLabel}>Cho phép lưu ghi chú tóm tắt</Text>
-              <Switch accessibilityLabel="Cho phép lưu ghi chú tóm tắt riêng, không lưu toàn bộ transcript" disabled={busy} value={summaryOptIn}
+            <Text style={styles.sectionTitle}>{tr("Tóm tắt tại máy · {value1} bản lưu", { value1: history.length })}</Text>
+            <Text style={styles.bodyCopy}>{tr("Chỉ lưu chủ đề, mức luyện, lượt đã dùng, checklist và từ mục tiêu đã xuất hiện. Không lưu chat/audio. Không phải điểm hay xác nhận AI.")}</Text>
+            <View style={styles.voiceRow}><Text style={styles.voiceLabel}>{tr("Cho phép lưu ghi chú tóm tắt")}</Text>
+              <Switch accessibilityLabel={tr("Cho phép lưu ghi chú tóm tắt riêng, không lưu toàn bộ transcript")} disabled={busy} value={summaryOptIn}
                 onValueChange={(value) => { setSummaryOptIn(value); if (!value) setSummaryDraft(''); }} /></View>
-            {summaryOptIn ? <TextInput accessibilityLabel="Tóm tắt tự viết, tránh thông tin riêng tư" editable={!busy} multiline maxLength={600}
-              placeholder="Tự viết tóm tắt ngắn, không chép toàn bộ hội thoại" style={styles.input} value={summaryDraft} onChangeText={setSummaryDraft} /> : null}
-            <PrimaryButton label="Lưu tóm tắt phiên" disabled={busy || session.attemptsUsed === 0} onPress={() => void saveSummary()} />
-            {historyError ? <><Text style={styles.bodyCopy}>Chưa đọc được lịch sử tại máy.</Text><PrimaryButton label="Đọc lại lịch sử" variant="secondary" disabled={busy} onPress={() => void refreshHistory()} /></> : null}
-            {!historyError && !history.length ? <Text style={styles.bodyCopy}>Chưa có tóm tắt được lưu.</Text> : null}
+            {summaryOptIn ? <TextInput accessibilityLabel={tr("Tóm tắt tự viết, tránh thông tin riêng tư")} editable={!busy} multiline maxLength={600}
+              placeholder={tr("Tự viết tóm tắt ngắn, không chép toàn bộ hội thoại")} style={styles.input} value={summaryDraft} onChangeText={setSummaryDraft} /> : null}
+            <PrimaryButton label={tr("Lưu tóm tắt phiên")} disabled={busy || session.attemptsUsed === 0} onPress={() => void saveSummary()} />
+            {historyError ? <><Text style={styles.bodyCopy}>{tr("Chưa đọc được lịch sử tại máy.")}</Text><PrimaryButton label={tr("Đọc lại lịch sử")} variant="secondary" disabled={busy} onPress={() => void refreshHistory()} /></> : null}
+            {!historyError && !history.length ? <Text style={styles.bodyCopy}>{tr("Chưa có tóm tắt được lưu.")}</Text> : null}
             {history.map((row) => <View key={row.id} style={styles.coachNote}>
-              <Text style={styles.bodyCopy}>{roleplayHistoryLabel(row)} · mức {row.level} · {row.saved_at.slice(0, 10)} · {row.attempts} lượt · tự đánh dấu {row.completed_goals}/{row.total_goals}</Text>
+              <Text style={styles.bodyCopy}>{tr("{value1} · mức {value2} · {value3} · {value4} lượt · tự đánh dấu {value5}/{value6}", { value1: roleplayHistoryLabel(row), value2: row.level, value3: row.saved_at.slice(0, 10), value4: row.attempts, value5: row.completed_goals, value6: row.total_goals })}</Text>
               {row.transcript_summary ? <Text style={styles.bodyCopy}>{row.transcript_summary}</Text> : null}
-              <PrimaryButton label="Xóa tóm tắt này" variant="ghost" disabled={busy} onPress={() => removeHistory(row.id)} />
+              <PrimaryButton label={tr("Xóa tóm tắt này")} variant="ghost" disabled={busy} onPress={() => removeHistory(row.id)} />
             </View>)}
           </View>
           <View style={[styles.card, styles.setupCard]}>
-            <Text style={styles.sectionTitle}>Tự đánh giá mục tiêu: {summary.completedGoals}/{summary.totalGoals}</Text>
-            <Text style={styles.bodyCopy}>Bạn tự đánh dấu sau khi luyện. Checklist không phải AI xác nhận, điểm thi hay điểm phát âm.</Text>
+            <Text style={styles.sectionTitle}>{tr("Tự đánh giá mục tiêu: {value1}/{value2}", { value1: summary.completedGoals, value2: summary.totalGoals })}</Text>
+            <Text style={styles.bodyCopy}>{tr("Bạn tự đánh dấu sau khi luyện. Checklist không phải AI xác nhận, điểm thi hay điểm phát âm.")}</Text>
             {practiceScene.goals.map((item) => <Pressable key={item.id} accessibilityRole="checkbox" accessibilityLabel={item.label}
               accessibilityState={{ checked: session.checkedGoals.includes(item.id), disabled: busy }} disabled={busy}
               style={styles.goalRow} onPress={() => publish(toggleRoleplayGoal(sessionRef.current, item.id))}>
               <Text style={styles.bodyCopy}>{session.checkedGoals.includes(item.id) ? '☑' : '☐'} {item.label}</Text>
             </Pressable>)}
-            <Text style={styles.sectionTitle}>Mục tiêu hiện tại: {goal.label}</Text>
+            <Text style={styles.sectionTitle}>{tr("Mục tiêu hiện tại: {value1}", { value1: goal.label })}</Text>
             <Text selectable style={styles.starter}>{goal.learnerChinese}</Text>
-            <PrimaryButton variant="secondary" label="Dùng câu mẫu để luyện" disabled={busy || exhausted} onPress={() => setDraft(goal.learnerChinese)} />
-            <Text style={styles.bodyCopy}>Từ đã dùng (đối chiếu chữ, không chấm nói): {summary.usedWords.join(' · ') || 'Chưa có'}</Text>
+            <PrimaryButton variant="secondary" label={tr("Dùng câu mẫu để luyện")} disabled={busy || exhausted} onPress={() => setDraft(goal.learnerChinese)} />
+            <Text style={styles.bodyCopy}>{tr("Từ đã dùng (đối chiếu chữ, không chấm nói): {value1}", { value1: summary.usedWords.join(' · ') || tr("Chưa có") })}</Text>
           </View>
           <View style={[styles.card, styles.setupCard]}>
-            <Text style={styles.sectionTitle}>Đồng ý trước khi gửi AI</Text>
+            <Text style={styles.sectionTitle}>{tr("Đồng ý trước khi gửi AI")}</Text>
             <Text style={styles.bodyCopy}>{ROLEPLAY_CONSENT_COPY}</Text>
-            <Text style={styles.noteInline}>Kịch bản cố định không gọi mạng. Câu mẫu soạn sẵn, không phải phản hồi AI hay nội dung thi chính thức.</Text>
-            {session.consent ? <PrimaryButton variant="ghost" label="Rút đồng ý · quay về offline" onPress={withdrawConsent} />
-              : <PrimaryButton variant="secondary" label="Tôi đồng ý gửi chữ tối thiểu khi dùng AI" disabled={busy}
+            <Text style={styles.noteInline}>{tr("Kịch bản cố định không gọi mạng. Câu mẫu soạn sẵn, không phải phản hồi AI hay nội dung thi chính thức.")}</Text>
+            {session.consent ? <PrimaryButton variant="ghost" label={tr("Rút đồng ý · quay về offline")} onPress={withdrawConsent} />
+              : <PrimaryButton variant="secondary" label={tr("Tôi đồng ý gửi chữ tối thiểu khi dùng AI")} disabled={busy}
                 onPress={() => publish(setRoleplayConsent(sessionRef.current, true))} />}
           </View>
           </> : <View style={[styles.card, styles.sessionBar]}>
             <View style={styles.sessionArt}><LearningLandscape mood="voice" scene="speak" height={76} /><View style={styles.sessionArtBadge}><Ionicons name="mic" size={15} color="#FFFFFF" /></View></View>
             <View style={styles.sessionHeader}>
               <View style={styles.sessionCopy}>
-                <Text style={styles.sessionEyebrow}>ĐANG LUYỆN · {session.mode === 'AI' ? 'AI TÙY CHỌN' : 'OFFLINE'}</Text>
+                <Text style={styles.sessionEyebrow}>{tr("ĐANG LUYỆN · {value1}", { value1: session.mode === 'AI' ? tr("AI TÙY CHỌN") : 'OFFLINE' })}</Text>
                 <Text style={styles.sessionTitle}>{practiceScene.label}</Text>
-                <Text style={styles.bodyCopy}>HSK {session.level} · Tự đánh dấu {summary.completedGoals}/{summary.totalGoals} mục tiêu</Text>
+                <Text style={styles.bodyCopy}>{tr("HSK {value1} · Tự đánh dấu {value2}/{value3} mục tiêu", { value1: session.level, value2: summary.completedGoals, value3: summary.totalGoals })}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Mở thiết lập tình huống" disabled={busy} onPress={() => setConversationStarted(false)} style={styles.clearButton}>
-                <Text style={styles.link}>Thiết lập</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("Mở thiết lập tình huống")} disabled={busy} onPress={() => setConversationStarted(false)} style={styles.clearButton}>
+                <Text style={styles.link}>{tr("Thiết lập")}</Text>
               </Pressable>
             </View>
-            <Text style={styles.sessionGoal}>Mục tiêu hiện tại: {goal.label}</Text>
+            <Text style={styles.sessionGoal}>{tr("Mục tiêu hiện tại: {value1}", { value1: goal.label })}</Text>
           </View>}
             {conversationStarted && session.exchanges.length === 0 ? (
               <View style={[styles.card, styles.welcomeCard]}>
                 <Ionicons color={theme.primaryText} name="chatbubbles-outline" size={29} />
-                <Text style={styles.welcomeTitle}>Mình bắt đầu nhé</Text>
-                <Text style={styles.bodyCopy}>{practiceScene.setting} · Nhập câu của bạn, hoặc dùng câu mẫu rồi tự sửa theo tình huống.</Text>
-                <Text style={styles.starter}>Gợi ý: {goal.learnerChinese}</Text>
+                <Text style={styles.welcomeTitle}>{tr("Mình bắt đầu nhé")}</Text>
+                <Text style={styles.bodyCopy}>{tr("{value1} · Nhập câu của bạn, hoặc dùng câu mẫu rồi tự sửa theo tình huống.", { value1: practiceScene.setting })}</Text>
+                <Text style={styles.starter}>{tr("Gợi ý: {value1}", { value1: goal.learnerChinese })}</Text>
               </View>
             ) : null}
             {conversationStarted ? session.exchanges.map((item) => <View key={item.id} style={styles.exchange}>
               <View style={[styles.bubble, styles.userBubble]}>
-                <Text style={styles.userLabel}>BẠN</Text>
+                <Text style={styles.userLabel}>{tr("BẠN")}</Text>
                 <Text style={styles.userText}>{item.text}</Text>
               </View>
               <View style={[styles.card, styles.assistantBubble]}>
                 <View style={styles.aiHeader}>
-                  <Text style={styles.aiLabel}>{item.origin === 'AI' ? 'BẠN LUYỆN AI · CẦN TỰ KIỂM TRA' : 'KỊCH BẢN OFFLINE · CỐ ĐỊNH'}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={speakingId === String(item.id) ? "Dừng phát câu trả lời" : "Nghe câu trả lời tiếng Trung"}
+                  <Text style={styles.aiLabel}>{item.origin === 'AI' ? tr("BẠN LUYỆN AI · CẦN TỰ KIỂM TRA") : tr("KỊCH BẢN OFFLINE · CỐ ĐỊNH")}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={speakingId === String(item.id) ? tr("Dừng phát câu trả lời") : tr("Nghe câu trả lời tiếng Trung")}
                     disabled={listening} onPress={() => speakingId === String(item.id) ? void stopChineseSpeech() : void playReply(item.reply.replyChinese, String(item.id))}
                     style={styles.replayButton}>
                     <Ionicons color={theme.primaryText} name={speakingId === String(item.id) ? "stop" : "volume-high"} size={21} />
-                    <Text style={styles.replayText}>{speakingId === String(item.id) ? "Dừng" : "Nghe lại"}</Text>
+                    <Text style={styles.replayText}>{speakingId === String(item.id) ? tr("Dừng") : tr("Nghe lại")}</Text>
                   </Pressable>
                 </View>
                 <Text style={styles.replyChinese}>{item.reply.replyChinese}</Text>
                 <Text style={styles.replyPinyin}>{item.reply.pinyin}</Text>
                 <Text style={styles.replyMeaning}>{item.reply.translationVi}</Text>
                 <View style={styles.coachNote}>
-                  <Text style={styles.coachLabel}>{item.origin === 'AI' ? 'GỢI Ý VỀ CHỮ · KHÔNG CHẤM PHÁT ÂM' : 'CÁCH TỰ LUYỆN'}</Text>
+                  <Text style={styles.coachLabel}>{item.origin === 'AI' ? tr("GỢI Ý VỀ CHỮ · KHÔNG CHẤM PHÁT ÂM") : tr("CÁCH TỰ LUYỆN")}</Text>
                   <Text style={styles.bodyCopy}>{item.reply.correctionVi}</Text>
                 </View>
-                {item.reply.suggestedChinese ? <Text style={styles.suggestion}>Bạn có thể đáp: {item.reply.suggestedChinese}</Text> : null}
+                {item.reply.suggestedChinese ? <Text style={styles.suggestion}>{tr("Bạn có thể đáp: {value1}", { value1: item.reply.suggestedChinese })}</Text> : null}
               </View>
             </View>) : null}
             {conversationStarted && exhausted && session.attemptsUsed > 0 ? <View style={[styles.card, styles.resultCard]}>
-              <Text style={styles.resultEyebrow}>KẾT THÚC PHIÊN</Text>
+              <Text style={styles.resultEyebrow}>{tr("KẾT THÚC PHIÊN")}</Text>
               <Text style={styles.sessionTitle}>{practiceScene.label}</Text>
-              <Text style={styles.bodyCopy}>{summary.completedGoals}/{summary.totalGoals} mục tiêu do bạn tự đánh dấu · {session.attemptsUsed} lượt đã dùng.</Text>
-              <Text style={styles.bodyCopy}>Từ mục tiêu xuất hiện: {summary.usedWords.join(' · ') || 'Chưa phát hiện từ mục tiêu trong nội dung đã nhập.'}</Text>
-              <Text style={styles.noteInline}>Đây không phải điểm phát âm, điểm AI hay chứng nhận HSK. Nội dung chat và âm thanh không được lưu.</Text>
-              <View style={styles.voiceRow}><Text style={styles.voiceLabel}>Cho phép lưu ghi chú tóm tắt riêng</Text>
-                <Switch accessibilityLabel="Cho phép lưu ghi chú tóm tắt riêng, không lưu toàn bộ transcript" disabled={busy} value={summaryOptIn}
+              <Text style={styles.bodyCopy}>{tr("{value1}/{value2} mục tiêu do bạn tự đánh dấu · {value3} lượt đã dùng.", { value1: summary.completedGoals, value2: summary.totalGoals, value3: session.attemptsUsed })}</Text>
+              <Text style={styles.bodyCopy}>{tr("Từ mục tiêu xuất hiện: {value1}", { value1: summary.usedWords.join(' · ') || tr("Chưa phát hiện từ mục tiêu trong nội dung đã nhập.") })}</Text>
+              <Text style={styles.noteInline}>{tr("Đây không phải điểm phát âm, điểm AI hay chứng nhận HSK. Nội dung chat và âm thanh không được lưu.")}</Text>
+              <View style={styles.voiceRow}><Text style={styles.voiceLabel}>{tr("Cho phép lưu ghi chú tóm tắt riêng")}</Text>
+                <Switch accessibilityLabel={tr("Cho phép lưu ghi chú tóm tắt riêng, không lưu toàn bộ transcript")} disabled={busy} value={summaryOptIn}
                   onValueChange={(value) => { setSummaryOptIn(value); if (!value) setSummaryDraft(''); }} /></View>
-              {summaryOptIn ? <TextInput accessibilityLabel="Tóm tắt tự viết, tránh thông tin riêng tư" editable={!busy} multiline maxLength={600}
-                placeholder="Tự viết tóm tắt ngắn, không chép toàn bộ hội thoại" style={styles.input} value={summaryDraft} onChangeText={setSummaryDraft} /> : null}
-              <PrimaryButton label="Lưu tóm tắt tại máy" disabled={busy || session.attemptsUsed === 0} onPress={() => void saveSummary()} />
-              <PrimaryButton label="Chọn tình huống khác" variant="secondary" disabled={busy} onPress={() => setConversationStarted(false)} />
+              {summaryOptIn ? <TextInput accessibilityLabel={tr("Tóm tắt tự viết, tránh thông tin riêng tư")} editable={!busy} multiline maxLength={600}
+                placeholder={tr("Tự viết tóm tắt ngắn, không chép toàn bộ hội thoại")} style={styles.input} value={summaryDraft} onChangeText={setSummaryDraft} /> : null}
+              <PrimaryButton label={tr("Lưu tóm tắt tại máy")} disabled={busy || session.attemptsUsed === 0} onPress={() => void saveSummary()} />
+              <PrimaryButton label={tr("Chọn tình huống khác")} variant="secondary" disabled={busy} onPress={() => setConversationStarted(false)} />
             </View> : null}
-            {requesting ? <View style={[styles.card, styles.pending]}><ActivityIndicator color={theme.primary} /><Text style={styles.bodyCopy}>Đang chuẩn bị lời đáp {session.mode === 'AI' ? 'AI' : 'offline'}…</Text></View> : null}
+            {requesting ? <View style={[styles.card, styles.pending]}><ActivityIndicator color={theme.primary} /><Text style={styles.bodyCopy}>{tr("Đang chuẩn bị lời đáp {value1}…", { value1: session.mode === 'AI' ? 'AI' : 'offline' })}</Text></View> : null}
 
           {notice ? <View accessibilityLiveRegion="polite" style={[styles.noticeBox, (noticeCode === "login-required" || noticeCode === "unauthorized") && styles.noticeWarning]}>
             <Text style={styles.noticeText}>{notice}</Text>
             {noticeCode === "login-required" || noticeCode === "unauthorized"
-              ? <PrimaryButton label="Đăng nhập Cloud" variant="secondary" onPress={() => router.push("/cloud" as Href)} />
+              ? <PrimaryButton label={tr("Đăng nhập Cloud")} variant="secondary" onPress={() => router.push("/cloud" as Href)} />
               : null}
-            {noticeCode && noticeCode !== 'cancelled' ? <PrimaryButton label="Tiếp tục bằng kịch bản offline" variant="secondary" onPress={useOffline} /> : null}
+            {noticeCode && noticeCode !== 'cancelled' ? <PrimaryButton label={tr("Tiếp tục bằng kịch bản offline")} variant="secondary" onPress={useOffline} /> : null}
           </View> : null}
 
           {conversationStarted ? <>
             <View style={styles.privacyRow}>
-              <Text style={styles.privacyCopy}>Micro dùng dịch vụ nhận giọng nói hệ thống (có thể dùng mạng); transcript luôn chờ bạn kiểm tra và bấm Gửi. Không suy ra điểm phát âm từ chữ. Chat chỉ giữ trong màn hình; Làm mới để xóa. Tóm tắt chỉ lưu khi bấm Lưu; ghi chú riêng cần bật đồng ý. Không lưu audio.</Text>
+              <Text style={styles.privacyCopy}>{tr("Micro dùng dịch vụ nhận giọng nói hệ thống (có thể dùng mạng); transcript luôn chờ bạn kiểm tra và bấm Gửi. Không suy ra điểm phát âm từ chữ. Chat chỉ giữ trong màn hình; Làm mới để xóa. Tóm tắt chỉ lưu khi bấm Lưu; ghi chú riêng cần bật đồng ý. Không lưu audio.")}</Text>
             </View>
             <View style={styles.voiceRow}>
-              <Text style={styles.voiceLabel}>Đọc câu trả lời</Text>
-              <Switch accessibilityLabel="Tự đọc câu trả lời của AI" value={readReplies} onValueChange={setReadReplies}
+              <Text style={styles.voiceLabel}>{tr("Đọc câu trả lời")}</Text>
+              <Switch accessibilityLabel={tr("Tự đọc câu trả lời của AI")} value={readReplies} onValueChange={setReadReplies}
                 trackColor={{ false: theme.border, true: theme.primary }} thumbColor={theme.surface} />
             </View>
           </> : null}
-          {exhausted ? <View style={[styles.card, styles.setupCard]}><Text accessibilityLiveRegion="polite" style={styles.bodyCopy}>Đã hết lượt phiên. Tự xem lại checklist/câu mẫu; bấm Làm mới nếu muốn bắt đầu lại. Không có điểm phát âm/HSK được tính.</Text></View> : null}
+          {exhausted ? <View style={[styles.card, styles.setupCard]}><Text accessibilityLiveRegion="polite" style={styles.bodyCopy}>{tr("Đã hết lượt phiên. Tự xem lại checklist/câu mẫu; bấm Làm mới nếu muốn bắt đầu lại. Không có điểm phát âm/HSK được tính.")}</Text></View> : null}
           </ScrollView>
           <SafeBottomAction style={styles.actionDock}>
           {!conversationStarted ? <PrimaryButton
-            label={session.exchanges.length ? 'Quay lại cuộc hội thoại' : `Bắt đầu luyện ${practiceScene.label.toLowerCase()}`}
+            label={session.exchanges.length ? tr("Quay lại cuộc hội thoại") : tr("Bắt đầu luyện {value1}", { value1: practiceScene.label.toLowerCase() })}
             disabled={busy || (session.mode === 'AI' && !session.consent)} onPress={startConversation} /> : <>
-            {busy ? <PrimaryButton label={listening ? 'Dừng nhận giọng nói' : 'Hủy lượt đang chờ'} variant="ghost"
+            {busy ? <PrimaryButton label={listening ? tr("Dừng nhận giọng nói") : tr("Hủy lượt đang chờ")} variant="ghost"
               onPress={() => { stopVoice(); cancelPending(); }} /> : null}
-            <Text style={styles.noteInline}>{session.mode === 'AI' ? 'AI tùy chọn' : 'Kịch bản offline'} · {draft.length}/{ROLEPLAY_MAX_INPUT} ký tự · {session.attemptsUsed}/{session.turnLimit} lượt</Text>
+            <Text style={styles.noteInline}>{tr("{value1} · {value2}/{value3} ký tự · {value4}/{value5} lượt", { value1: session.mode === 'AI' ? tr("AI tùy chọn") : tr("Kịch bản offline"), value2: draft.length, value3: ROLEPLAY_MAX_INPUT, value4: session.attemptsUsed, value5: session.turnLimit })}</Text>
             <View style={styles.composer}>
-              <TextInput accessibilityLabel="Câu tiếng Trung để luyện vai" editable={!busy && !exhausted} multiline maxLength={ROLEPLAY_MAX_INPUT}
-                onChangeText={setDraft} onSubmitEditing={submitTyped} placeholder="Nhập câu tiếng Trung…"
+              <TextInput accessibilityLabel={tr("Câu tiếng Trung để luyện vai")} editable={!busy && !exhausted} multiline maxLength={ROLEPLAY_MAX_INPUT}
+                onChangeText={setDraft} onSubmitEditing={submitTyped} placeholder={tr("Nhập câu tiếng Trung…")}
                 placeholderTextColor={theme.textMuted} returnKeyType="send" selectionColor={theme.primary}
                 style={styles.input} value={draft} />
-              <Pressable accessibilityRole="button" accessibilityLabel={listening ? "Đang nghe tiếng Trung" : "Nhận tiếng Trung thành bản nháp, không tự gửi"}
+              <Pressable accessibilityRole="button" accessibilityLabel={listening ? tr("Đang nghe tiếng Trung") : tr("Nhận tiếng Trung thành bản nháp, không tự gửi")}
                 accessibilityState={{ disabled: busy || exhausted || Platform.OS === "web" }} disabled={busy || exhausted || Platform.OS === "web"}
                 onPress={explainMicrophone} style={({ pressed }) => [styles.actionButton, styles.micButton, listening && styles.micActive, pressed && !busy && styles.pressed]}>
                 <Ionicons color={listening ? theme.onPrimary : theme.primaryText} name={listening ? "radio" : "mic"} size={22} />
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={session.mode === 'AI' ? 'Gửi chữ đã kiểm tra lên AI' : 'Luyện với kịch bản offline'} disabled={!canSend}
+              <Pressable accessibilityRole="button" accessibilityLabel={session.mode === 'AI' ? tr("Gửi chữ đã kiểm tra lên AI") : tr("Luyện với kịch bản offline")} disabled={!canSend}
                 onPress={submitTyped} style={({ pressed }) => [styles.actionButton, styles.sendButton, !canSend && styles.disabled, pressed && !busy && styles.pressed]}>
                 {requesting ? <ActivityIndicator color={theme.onPrimary} /> : <Ionicons color={theme.onPrimary} name="send" size={19} />}
               </Pressable>

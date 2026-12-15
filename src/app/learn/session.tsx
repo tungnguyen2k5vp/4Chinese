@@ -20,7 +20,7 @@ import { radius, spacing, themedCard } from "@/constants/design";
 import {
   completeInitialLearning,
   getSettings,
-  setKnown,
+  enrollKnownWordForReview,
   setSkipped,
   saveSettings,
 } from "@/db/repository";
@@ -28,8 +28,10 @@ import { useNewWordAudio } from "@/hooks/use-new-word-audio";
 import { useQuickSessionClock } from "@/hooks/use-quick-session-clock";
 import { useStudySession } from "@/hooks/use-study-session";
 import { playFeedback } from "@/services/feedback/feedback-service";
+import { getIntlLocale, useTranslate } from '@/services/i18n/use-translate';
 import { normalizeQuickSessionMinutes } from "@/services/learning/next-best-action";
 import type { PinyinHanziCandidate } from "@/services/pinyin-ime/candidateSearch";
+import { formatDueInterval, initialLearningSchedule } from '@/services/srs/scheduler';
 import { useAppStore } from "@/stores/app-store";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { UserSettings } from "@/types/models";
@@ -50,6 +52,7 @@ function secondsSince(startedAt: number): number {
  * meaning-and-pinyin-to-Hanzi recalls. SRS starts only after all three are correct.
  */
 export default function LearnSession() {
+  const tr = useTranslate();
   const db = useSQLiteContext();
   const theme = useTheme();
   const focused = useIsFocused();
@@ -206,7 +209,7 @@ export default function LearnSession() {
     setSaving(true);
     setSaveError(false);
     try {
-      await setKnown(db, word.id, true);
+      await enrollKnownWordForReview(db, word.id);
       await feedbackHaptic(true);
       if (mounted.current) { submittedTurn.current = turnKey; advance("known"); }
     } catch {
@@ -293,9 +296,9 @@ export default function LearnSession() {
           {index + 1}/{queue.length}
         </Text>
         <AnimatedProgressBar variant="stream" active={focused} height={12} testID="chinese-learn-progress" progress={progress} color={theme.primary} trackColor={theme.border}
-          accessibilityLabel={"Ti\u1ebfn \u0111\u1ed9 bu\u1ed5i h\u1ecdc"} style={styles.progressTrack} />
+          accessibilityLabel={tr("Tiến độ buổi học")} style={styles.progressTrack} />
         <Pressable accessibilityRole="button"
-          accessibilityLabel="Mở cài đặt học"
+          accessibilityLabel={tr("Mở cài đặt học")}
           onPress={() => setSettingsOpen(true)}
           hitSlop={10}
           style={styles.gear}
@@ -307,16 +310,12 @@ export default function LearnSession() {
           />
         </Pressable>
       </View>
-      <Text style={styles.progressLabel}>
-        Học từ mới · lượt {pass}/3 · {completed} đã hoàn tất
-      </Text>
+      <Text style={styles.progressLabel}>{tr("Học từ mới · lượt {value1}/3 · {value2} đã hoàn tất", { value1: pass, value2: completed })}</Text>
 
       <StudyTransition turnKey={`${index}:${pass}:${word.id}`} testID="chinese-learn-question" style={[themedCard(theme), styles.wordCard, answerMethod === "pinyin" && { paddingVertical: 16, gap: 8 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' }}>
         <Text style={[styles.encodingBadge, { flex: 1 }]}>
-          {pass === 1
-            ? "LƯỢT 1 · ĐÁP ÁN HIỂN THỊ"
-            : `LƯỢT ${pass} · TỰ NHỚ CHỮ HÁN`}
+          {pass === 1 ? tr("LƯỢT 1 · ĐÁP ÁN HIỂN THỊ") : tr("LƯỢT {value1} · TỰ NHỚ CHỮ HÁN", { value1: pass })}
         </Text>
         </View>
         <Text testID="chinese-learn-meaning" style={styles.meaning}>
@@ -328,7 +327,7 @@ export default function LearnSession() {
           </>
         ) : (
           <Text style={styles.hiddenAnswer}>
-            {answerMethod === "pinyin" ? "Ghép chữ Hán tương ứng với nghĩa trên" : "Viết chữ Hán tương ứng với nghĩa trên"}
+            {answerMethod === "pinyin" ? tr("Ghép chữ Hán tương ứng với nghĩa trên") : tr("Viết chữ Hán tương ứng với nghĩa trên")}
           </Text>
         )}
         <View style={styles.pronounce}><PinyinText value={word.pinyin} visible style={styles.pinyin} /><AudioButton text={word.simplified} size={24} /></View>
@@ -346,10 +345,10 @@ export default function LearnSession() {
         ) : null}
       </StudyTransition>
 
-      {example && answerMethod === "pinyin" ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: exampleExpanded }} onPress={() => setExampleExpanded(value => !value)} style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, minHeight: 44 }}><Ionicons name="chatbubble-ellipses-outline" size={18} color={theme.primaryText} /><Text style={{ color: theme.primaryText }}>Ví dụ</Text><Ionicons name={exampleExpanded ? "chevron-up" : "chevron-down"} size={16} color={theme.primaryText} /></Pressable> : null}
+      {example && answerMethod === "pinyin" ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: exampleExpanded }} onPress={() => setExampleExpanded(value => !value)} style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, minHeight: 44 }}><Ionicons name="chatbubble-ellipses-outline" size={18} color={theme.primaryText} /><Text style={{ color: theme.primaryText }}>{tr("Ví dụ")}</Text><Ionicons name={exampleExpanded ? "chevron-up" : "chevron-down"} size={16} color={theme.primaryText} /></Pressable> : null}
       {example && (answerMethod === "handwriting" || exampleExpanded) ? (
       <View style={[themedCard(theme), styles.example]}>
-          <Text style={styles.exampleLabel}>VÍ DỤ NGỮ CẢNH</Text>
+          <Text style={styles.exampleLabel}>{tr("VÍ DỤ NGỮ CẢNH")}</Text>
           {pass === 1 ? (
             <Text style={styles.exampleChinese}>{example.chinese}</Text>
           ) : null}
@@ -360,12 +359,10 @@ export default function LearnSession() {
       ) : null}
 
       <Text style={styles.instruction}>
-        {answerMethod === "pinyin" ? "Nhập pinyin, rồi chọn chữ Hán để hoàn thành." : pass === 1
-          ? "Quan sát đáp án rồi viết và chọn đúng chữ Hán một lần."
-          : `Dựa vào nghĩa tiếng Việt và pinyin, tự viết chữ Hán ở lượt ${pass}/3.`}
+        {answerMethod === "pinyin" ? tr("Nhập pinyin, rồi chọn chữ Hán để hoàn thành.") : pass === 1 ? tr("Quan sát đáp án rồi viết và chọn đúng chữ Hán một lần.") : tr("Dựa vào nghĩa tiếng Việt và pinyin, tự viết chữ Hán ở lượt {value1}/3.", { value1: pass })}
       </Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        {(["handwriting", "pinyin"] as const).map(method => <Pressable key={method} accessibilityRole="radio" accessibilityLabel={method === "handwriting" ? "Viết tay" : "Nhập pinyin"} accessibilityState={{ selected: answerMethod === method }} onPress={() => { setAnswerMethod(method); clearPinyinAnswer(); }} style={{ flex: 1, minHeight: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: answerMethod === method ? theme.primarySoft : theme.surface, borderWidth: 1, borderColor: answerMethod === method ? theme.primary : theme.border }}><Ionicons name={method === "handwriting" ? "brush-outline" : "keypad-outline"} size={19} color={theme.primaryText} /><Text style={{ color: theme.primaryText, fontWeight: "700" }}>{method === "handwriting" ? "Viết tay" : "Nhập pinyin"}</Text></Pressable>)}
+        {(["handwriting", "pinyin"] as const).map(method => <Pressable key={method} accessibilityRole="radio" accessibilityLabel={method === "handwriting" ? tr("Viết tay") : tr("Nhập pinyin")} accessibilityState={{ selected: answerMethod === method }} onPress={() => { setAnswerMethod(method); clearPinyinAnswer(); }} style={{ flex: 1, minHeight: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: answerMethod === method ? theme.primarySoft : theme.surface, borderWidth: 1, borderColor: answerMethod === method ? theme.primary : theme.border }}><Ionicons name={method === "handwriting" ? "brush-outline" : "keypad-outline"} size={19} color={theme.primaryText} /><Text style={{ color: theme.primaryText, fontWeight: "700" }}>{method === "handwriting" ? tr("Viết tay") : tr("Nhập pinyin")}</Text></Pressable>)}
       </View>
       {answerMethod === "handwriting" ? <View style={[themedCard(theme), styles.padCard]}>
         <HanziHandwritingPad
@@ -386,13 +383,11 @@ export default function LearnSession() {
         />
         {recognizedHanzi ? (
           <View style={styles.recognized}>
-            <Text style={styles.recognizedLabel}>CHỮ ĐÃ CHỌN</Text>
+            <Text style={styles.recognizedLabel}>{tr("CHỮ ĐÃ CHỌN")}</Text>
             <Text style={styles.recognizedText}>{recognizedHanzi}</Text>
             <AudioButton text={word.simplified} size={24} />
             <Text style={recognizedCorrect ? styles.good : styles.bad}>
-              {recognizedCorrect
-                ? "Đúng chữ. Có thể hoàn tất bước ghi nhớ."
-                : "Chưa khớp với từ đang học."}
+              {recognizedCorrect ? tr("Đúng chữ. Có thể hoàn tất bước ghi nhớ.") : tr("Chưa khớp với từ đang học.")}
             </Text>
           </View>
         ) : null}
@@ -417,15 +412,13 @@ export default function LearnSession() {
         <AnswerFeedbackIcon correct={positiveFeedback} turnKey={`${index}:${pass}:${feedbackText}`} active={focused} />
         <View style={{ flex: 1, gap: 8 }}>
           <Text style={[styles.feedbackText, positiveFeedback ? styles.feedbackTextGood : styles.feedbackTextBad]}>{feedbackText}</Text>
-          {mismatchedComposition ? <Text style={{ color: theme.textPrimary }}>Bạn đã ghép: {recognizedHanzi}</Text> : null}
-          {!positiveFeedback && word.simplified.trim() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><AudioButton text={word.simplified} /><Text style={{ flex: 1, color: theme.textSecondary }}>Nghe lại và đối chiếu cách đọc.</Text></View> : null}
+          {mismatchedComposition ? <Text style={{ color: theme.textPrimary }}>{tr("Bạn đã ghép: {value1}", { value1: recognizedHanzi })}</Text> : null}
+          {!positiveFeedback && word.simplified.trim() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><AudioButton text={word.simplified} /><Text style={{ flex: 1, color: theme.textSecondary }}>{tr("Nghe lại và đối chiếu cách đọc.")}</Text></View> : null}
         </View>
       </StudyTransition> : null}
       <PrimaryButton
         label={
-          pass < 3
-            ? `Xác nhận · sang lượt ${pass + 1}`
-            : "Hoàn tất 3 lượt · lưu Cấp 1"
+          pass < 3 ? tr("Xác nhận · sang lượt {value1}", { value1: pass + 1 }) : tr("Hoàn tất 3 lượt · lưu Cấp 1")
         }
         disabled={!recognizedHanzi || !recognizedCorrect}
         loading={saving}
@@ -435,20 +428,21 @@ export default function LearnSession() {
         <View style={{ flexDirection: "row", gap: 10 }}>
           <PrimaryButton
             variant="secondary"
-            label="Đã biết"
+            label={tr("Đã biết")}
             style={{ flex: 1 }}
             loading={saving}
             onPress={() => void markKnown()}
           />
           <PrimaryButton
             variant="ghost"
-            label="Bỏ qua từ này"
+            label={tr("Bỏ qua từ này")}
             style={{ flex: 1 }}
             loading={saving}
             onPress={() => void skip()}
           />
         </View>
       ) : null}
+      {pass === 1 ? <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 19 }}>{tr('Đã biết → Cấp 1 · ôn sau {value1}.', { value1: formatDueInterval(initialLearningSchedule(new Date(), settings?.reviewSchedule).nextReviewAt, undefined, getIntlLocale()) })}</Text> : null}
       <StudySettingsSheet
         visible={settingsOpen}
         settings={settings}

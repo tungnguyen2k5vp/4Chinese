@@ -12,14 +12,14 @@ export type ChineseSpeechResult =
   { ok: true; voice: string } | { ok: false; reason: ChineseSpeechFailure };
 
 async function getBestChineseVoice(): Promise<Speech.Voice | null> {
-  if (!chineseVoice) {
-    chineseVoice = Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        return selectBestMandarinVoice(voices);
-      })
-      .catch(() => null);
+  const lookup = chineseVoice ??= Speech.getAvailableVoicesAsync()
+    .then(selectBestMandarinVoice).catch(() => null);
+  const voice = await lookup;
+  // A voice pack can be installed or an engine can recover while the app stays open.
+  if (!voice && chineseVoice === lookup) {
+    chineseVoice = null;
   }
-  return chineseVoice;
+  return voice;
 }
 
 export async function speakChinese(
@@ -45,10 +45,14 @@ export async function speakChinese(
     rate: clampSpeechRate(options.rate ?? 0.82),
     pitch: 1,
     volume: 1,
-    onStart: options.onStart,
+    onStart: () => { if (request === activeRequest) options.onStart?.(); },
     onDone: options.onDone,
     onStopped: options.onStopped,
-    onError: options.onError,
+    onError: (error) => {
+      if (request !== activeRequest) return;
+      chineseVoice = null;
+      options.onError?.(error);
+    },
   });
 
   return { ok: true, voice: voice.identifier };

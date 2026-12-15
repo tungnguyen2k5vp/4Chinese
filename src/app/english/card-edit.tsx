@@ -22,12 +22,14 @@ import {
 } from "@/db/english/card-editor";
 import type { EnglishCard } from "@/db/english/learner";
 import { replaceVisibleEnglishNotes, visibleEnglishNotes } from '@/services/english/reading-context';
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useEnglishDatabase } from "@/services/languages/LanguageRuntime";
 import { useLanguageProtection } from "@/services/languages/use-language-protection";
 import { useTheme } from "@/theme/ThemeProvider";
 import { getEnglishPalette } from "@/theme/english-tokens";
 
 export default function EnglishCardEditor() {
+  const tr = useTranslate();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = typeof params.id === "string" ? params.id : "";
   const db = useEnglishDatabase();
@@ -177,11 +179,11 @@ export default function EnglishCardEditor() {
   };
 
   const labels = {
-    headword: "Từ hoặc cụm tiếng Anh",
-    meaning_vi: "Nghĩa tiếng Việt",
-    pos: "Từ loại (tùy chọn)",
-    ipa: "Phiên âm IPA (tùy chọn)",
-    notes: "Ghi chú cá nhân",
+    headword: tr("Từ hoặc cụm tiếng Anh"),
+    meaning_vi: tr("Nghĩa tiếng Việt"),
+    pos: tr("Từ loại (tùy chọn)"),
+    ipa: tr("Phiên âm IPA (tùy chọn)"),
+    notes: tr("Ghi chú cá nhân"),
   };
 
   const limits = {
@@ -194,8 +196,8 @@ export default function EnglishCardEditor() {
 
   return (
     <Screen
-      title="Chỉnh sửa thẻ tiếng Anh"
-      subtitle="Chỉnh sửa nội dung thẻ · Bảo toàn 100% tiến độ SRS"
+      title={tr("Chỉnh sửa thẻ tiếng Anh")}
+      subtitle={tr("Chỉnh sửa nội dung thẻ · Bảo toàn 100% tiến độ SRS")}
       hideTitle
       avoidKeyboard
     >
@@ -210,18 +212,14 @@ export default function EnglishCardEditor() {
         ]}
       >
         <Ionicons name="shield-checkmark-outline" size={18} color={palette.primary} />
-        <Text style={[styles.infoText, { color: palette.textSecondary }]}>
-          Thay đổi từ hoặc nghĩa không đặt lại lịch ôn, không đổi ID thẻ và không làm mất tiến độ học tập.
-        </Text>
+        <Text style={[styles.infoText, { color: palette.textSecondary }]}>{tr("Thay đổi từ hoặc nghĩa không đặt lại lịch ôn, không đổi ID thẻ và không làm mất tiến độ học tập.")}</Text>
       </View>
 
       {/* Loading */}
       {screenLoading ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={palette.primary} />
-          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>
-            Đang mở thông tin thẻ…
-          </Text>
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>{tr("Đang mở thông tin thẻ…")}</Text>
         </View>
       ) : null}
 
@@ -240,18 +238,14 @@ export default function EnglishCardEditor() {
         >
           <Ionicons name="information-circle-outline" size={18} color={palette.primary} />
           <Text style={[styles.alertText, { color: palette.textSecondary }]}>
-            {visibleLoadIssue === "missing-id"
-              ? "Đường dẫn chưa có mã thẻ. Không có dữ liệu nào bị thay đổi."
-              : visibleLoadIssue === "missing-card"
-                ? "Không tìm thấy thẻ này trong bộ từ hiện tại. Thẻ không bị thay đổi."
-                : "Chưa tải được thẻ do lỗi tạm thời. Bản nháp và dữ liệu vẫn được giữ nguyên."}
+            {visibleLoadIssue === "missing-id" ? tr("Đường dẫn chưa có mã thẻ. Không có dữ liệu nào bị thay đổi.") : visibleLoadIssue === "missing-card" ? tr("Không tìm thấy thẻ này trong bộ từ hiện tại. Thẻ không bị thay đổi.") : tr("Chưa tải được thẻ do lỗi tạm thời. Bản nháp và dữ liệu vẫn được giữ nguyên.")}
           </Text>
         </View>
       ) : null}
 
       {!card && !screenLoading ? (
         <PrimaryButton
-          label={visibleLoadIssue === "load-failed" ? "Thử tải lại" : "Quay về bộ từ"}
+          label={visibleLoadIssue === "load-failed" ? tr("Thử tải lại") : tr("Quay về bộ từ")}
           onPress={() =>
             visibleLoadIssue === "load-failed"
               ? setAttempt((n) => n + 1)
@@ -277,7 +271,7 @@ export default function EnglishCardEditor() {
                 {labels[field]}
               </Text>
               <TextInput
-                accessibilityLabel={`Sửa ${labels[field]}`}
+                accessibilityLabel={tr("Sửa {value1}", { value1: labels[field] })}
                 value={field === 'notes' ? visibleEnglishNotes(draft.notes) : draft[field]}
                 onChangeText={(text) => change(field, text)}
                 editable={
@@ -310,7 +304,7 @@ export default function EnglishCardEditor() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Lưu thay đổi thẻ tiếng Anh"
+            accessibilityLabel={tr("Lưu thay đổi thẻ tiếng Anh")}
             disabled={
               busy ||
               !dirty ||
@@ -344,9 +338,7 @@ export default function EnglishCardEditor() {
                           : "#FFFFFF",
                     },
                   ]}
-                >
-                  Lưu thay đổi thẻ
-                </Text>
+                >{tr("Lưu thay đổi thẻ")}</Text>
               </>
             )}
           </Pressable>
@@ -360,21 +352,17 @@ export default function EnglishCardEditor() {
                     { backgroundColor: palette.errorLight, borderColor: palette.error },
                   ]}
                 >
-                  <Text style={[styles.discardText, { color: palette.error }]}>
-                    Bỏ các thay đổi chưa lưu của thẻ này? Thẻ đã lưu và lịch ôn không bị thay đổi.
-                  </Text>
+                  <Text style={[styles.discardText, { color: palette.error }]}>{tr("Bỏ các thay đổi chưa lưu của thẻ này? Thẻ đã lưu và lịch ôn không bị thay đổi.")}</Text>
                   <View style={styles.discardBtnRow}>
                     <Pressable
                       onPress={() => setConfirmDiscard(false)}
                       style={[styles.cancelDiscardBtn, { borderColor: palette.border }]}
                     >
-                      <Text style={[styles.cancelDiscardText, { color: palette.textSecondary }]}>
-                        Giữ lại
-                      </Text>
+                      <Text style={[styles.cancelDiscardText, { color: palette.textSecondary }]}>{tr("Giữ lại")}</Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Xác nhận bỏ bản nháp"
+                      accessibilityLabel={tr("Xác nhận bỏ bản nháp")}
                       disabled={busy}
                       onPress={() => {
                         if (lock.current) return;
@@ -398,21 +386,19 @@ export default function EnglishCardEditor() {
                       }}
                       style={[styles.confirmDiscardBtn, { backgroundColor: palette.error }]}
                     >
-                      <Text style={styles.confirmDiscardText}>Xác nhận bỏ</Text>
+                      <Text style={styles.confirmDiscardText}>{tr("Xác nhận bỏ")}</Text>
                     </Pressable>
                   </View>
                 </View>
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Bỏ bản nháp chỉnh sửa"
+                  accessibilityLabel={tr("Bỏ bản nháp chỉnh sửa")}
                   disabled={busy}
                   onPress={() => setConfirmDiscard(true)}
                   style={[styles.discardToggleBtn, { borderColor: palette.border }]}
                 >
-                  <Text style={[styles.discardToggleText, { color: palette.error }]}>
-                    Bỏ bản nháp & Đọc lại thẻ cũ
-                  </Text>
+                  <Text style={[styles.discardToggleText, { color: palette.error }]}>{tr("Bỏ bản nháp & Đọc lại thẻ cũ")}</Text>
                 </Pressable>
               )}
             </View>

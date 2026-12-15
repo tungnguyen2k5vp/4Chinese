@@ -8,6 +8,7 @@ import {
   EnglishSpeechPlayer,
   type EnglishAccent,
 } from "@/services/audio/english-speech";
+import { useTranslate } from '@/services/i18n/use-translate';
 import { useTheme } from "@/theme/ThemeProvider";
 
 export function EnglishAudioButton({
@@ -23,6 +24,7 @@ export function EnglishAudioButton({
   autoPlayKey?: string;
   single?: boolean;
 }) {
+  const tr = useTranslate();
   const theme = useTheme();
   const [player] = useState(() => new EnglishSpeechPlayer(Speech));
   const [speakingAccent, setSpeakingAccent] = useState<EnglishAccent | null>(
@@ -106,9 +108,9 @@ export function EnglishAudioButton({
               key={accent}
               accessibilityRole="button"
               accessibilityLabel={
-                isSpeaking ? `Dừng giọng ${longName}` : single ? "Nghe lại phát âm" : `Nghe giọng ${longName}`
+                isSpeaking ? tr("Dừng giọng {value1}", { value1: longName }) : single ? tr("Nghe lại phát âm") : tr("Nghe giọng {value1}", { value1: longName })
               }
-              accessibilityHint={isDefault ? "Giọng mặc định" : undefined}
+              accessibilityHint={isDefault ? tr("Giọng mặc định") : undefined}
               accessibilityState={{
                 selected: isDefault,
                 busy: isSpeaking,
@@ -135,21 +137,19 @@ export function EnglishAudioButton({
                   { color: isSpeaking ? theme.onPrimary : theme.primaryText },
                 ]}
               >
-                {isSpeaking ? "Dừng" : single ? "Nghe lại" : shortName}
+                {isSpeaking ? tr("Dừng") : single ? tr("Nghe lại") : shortName}
               </Text>
             </Pressable>
           );
         })}
       </View>
-      {!compact ? <Text style={[styles.sourceNote, { color: theme.textMuted }]}>
-        Giọng đọc máy
-      </Text> : null}
+      {!compact ? <Text style={[styles.sourceNote, { color: theme.textMuted }]}>{tr("Giọng đọc máy")}</Text> : null}
       {message ? (
         <Text
           accessibilityLiveRegion="polite"
           style={[styles.message, { color: theme.textPrimary }]}
         >
-          {message}
+          {tr(message)}
         </Text>
       ) : null}
     </View>
